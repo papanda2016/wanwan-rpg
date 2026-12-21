@@ -1,361 +1,522 @@
-'use strict';
-
+const express = require('express');
 const http = require('http');
+const WebSocket = require('ws');
 const fs = require('fs');
 const path = require('path');
-const WebSocket = require('ws');
 
-const PORT = Number(process.env.PORT || 3000);
-const GAME_FILE = path.join(__dirname, 'wanwan-rpg-lan.html');
-const rooms = new Map();
-const clients = new Set();
-let lockdownUntil = 0, lockdownTimer = null;
-function lockTimeText(ts){const d=new Date(ts);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
-function setLockdown(until){lockdownUntil=Number(until)||0;if(lockdownTimer)clearTimeout(lockdownTimer);const now=Date.now();if(lockdownUntil<=now){lockdownUntil=0;for(const c of clients)send(c,{type:'global_unfreeze'});return}for(const c of clients)send(c,{type:'global_freeze',until:lockdownUntil,time:lockTimeText(lockdownUntil)});lockdownTimer=setTimeout(()=>{if(lockdownUntil&&Date.now()>=lockdownUntil){lockdownUntil=0;for(const c of clients)send(c,{type:'global_unfreeze'});}},Math.min(2147483000,lockdownUntil-now));}
+const app = express();
+const server = http.createServer(app);
+const wss = new WebSocket.Server({ server });
 
-function send(ws, data) {
-  if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(data));
-}
-function roomKey(player) {
-  return `${Number(player.z) || 0}:${player.dg ? 1 : 0}`;
-}
-function getRoom(key) {
-  if (!rooms.has(key)) rooms.set(key, { key, players: new Set(), host: null, enemies: new Map(), bullets: [], deadBullets: new Set(), bossRespawns: new Map() });
-  return rooms.get(key);
-}
-function roomBroadcast(room, data, except = null) {
-  for (const client of room.players) if (client !== except) send(client, data);
-}
-function worldMessage(room) {
-  return {
-    type: 'enemy_world',
-    room: room.key,
-    enemies: [...room.enemies.values()],
-    bullets: room.bullets
-  };
-}
-function broadcastOnline() {
-  // ゲーム内（位置情報を送ってきた）プレイヤーの人数を全員に知らせる
-  let n = 0;
-  for (const c of clients) if (c.player) n++;
-  for (const c of clients) send(c, { type: 'online_count', n });
-}
-function leaveRoom(ws) {
-  const key = ws.roomKey;
-  if (!key) return;
-  const room = rooms.get(key);
-  ws.roomKey = null;
-  if (!room) return;
-  room.players.delete(ws);
-  if (room.host === ws) {
-    room.host = room.players.values().next().value || null;
-    if (room.host) {
-      send(room.host, { type: 'net_role', host: true, room: room.key });
-      send(room.host, worldMessage(room));
-    }
-  }
-  if (room.players.size === 0) {
-    for (const timer of room.bossRespawns.values()) clearTimeout(timer);
-    rooms.delete(key);
-  }
-}
-function enterRoom(ws, player) {
-  const key = roomKey(player);
-  if (ws.roomKey === key) return;
-  leaveRoom(ws);
-  const room = getRoom(key);
-  ws.roomKey = key;
-  room.players.add(ws);
-  if (!room.host) room.host = ws;
-  send(ws, { type: 'net_role', host: room.host === ws, room: key });
-  send(ws, worldMessage(room));
-  for (const other of room.players) {
-    if (other !== ws && other.player) {
-      send(ws, { type: 'pos', ...other.player });
-      if (ws.player) send(other, { type: 'pos', ...ws.player });
-    }
-  }
-}
+// server.js と同じフォルダにある wanwan-rpg-lan.html を配信
+const HTML_PATH = path.join(__dirname, 'wanwan-rpg-lan.html');
 
-// ===== パーティー（最大4人・リーダー制）=====
-const parties = new Map();   // partyId -> { id, leader, members: [playerId] }
-const partyOf = new Map();   // playerId -> party
-const invites = new Map();   // "from>to" -> 招待した時刻
-const PARTY_MAX = 4;
-const RECONNECT_GRACE_MS = 10000;   // 切断してもこの時間内に戻ればパーティーに復帰できる
-const pendingLeave = new Map();     // playerId -> 解除タイマー
-const lastName = new Map();         // playerId -> 最後に分かっている名前
-function nameOf(id) { return findClient(id)?.player?.name || lastName.get(id) || '？'; }
-let partySeq = 1;
-function findClient(id) {
-  for (const c of clients) if (c.player && c.player.id === id) return c;
-  return null;
-}
-function partyState(p) {
-  if (!p) return null;
-  return { leader: p.leader, members: p.members.map(id => ({ id, name: nameOf(id), off: !findClient(id) })) };
-}
-function sendParty(p) {
-  const st = partyState(p);
-  for (const id of p.members) { const c = findClient(id); if (c) send(c, { type: 'party_state', party: st }); }
-}
-function partyNote(ws, text) { if (ws) send(ws, { type: 'party_note', text }); }
-function removeFromParty(id, kicked = false) {
-  const p = partyOf.get(id);
-  if (!p) return;
-  partyOf.delete(id);
-  p.members = p.members.filter(m => m !== id);
-  const gone = findClient(id);
-  if (gone) { send(gone, { type: 'party_state', party: null }); if (kicked) partyNote(gone, 'パーティーから ついほうされたよ'); }
-  if (p.members.length <= 1) {
-    for (const m of p.members) {
-      partyOf.delete(m);
-      const c = findClient(m);
-      if (c) { send(c, { type: 'party_state', party: null }); partyNote(c, 'パーティーがかいさんしたよ'); }
-    }
-    parties.delete(p.id);
+app.get('/', (req, res) => {
+  if (!fs.existsSync(HTML_PATH)) {
+    res
+      .status(500)
+      .send('ゲームHTMLを読み込めません。server.jsとwanwan-rpg-lan.htmlを同じフォルダに置いてください。');
     return;
   }
-  if (p.leader === id) p.leader = p.members[0];
-  sendParty(p);
-  for (const m of p.members) partyNote(findClient(m), nameOf(id) + (kicked ? 'が ついほうされたよ' : 'がパーティーをぬけたよ'));
-}
-function handleParty(ws, msg) {
-  const me = ws.player;
-  if (!me) return;
-  if (msg.type === 'party_invite') {
-    const to = String(msg.to || '');
-    const target = findClient(to);
-    if (!target || target === ws) return;
-    const mp = partyOf.get(me.id);
-    if (mp && mp.leader !== me.id) return partyNote(ws, 'パーティーのリーダーだけがさそえるよ');
-    if (mp && mp.members.length >= PARTY_MAX) return partyNote(ws, 'パーティーは ' + PARTY_MAX + 'にんまでだよ');
-    if (partyOf.has(to)) return partyNote(ws, target.player.name + 'は すでにパーティーにいるよ');
-    const now = Date.now();
-    for (const [k, t] of invites) if (now - t > 60000) invites.delete(k);
-    invites.set(me.id + '>' + to, now);
-    send(target, { type: 'party_invite', from: me.id, name: me.name });
-    partyNote(ws, target.player.name + 'を パーティーにさそったよ');
-    return;
-  }
-  if (msg.type === 'party_reply') {
-    const from = String(msg.from || '');
-    const key = from + '>' + me.id;
-    const t = invites.get(key);
-    invites.delete(key);
-    const inviter = findClient(from);
-    if (!t || Date.now() - t > 35000) return partyNote(ws, 'しょうたいの じかんがきれたよ');
-    if (!msg.accept) return partyNote(inviter, me.name + 'は ことわったよ');
-    if (!inviter || !inviter.player) return partyNote(ws, 'しょうたいした人がいないよ');
-    if (partyOf.has(me.id)) return;
-    let p = partyOf.get(from);
-    if (p && p.members.length >= PARTY_MAX) { partyNote(ws, 'パーティーが まんいんだよ'); return partyNote(inviter, 'パーティーが まんいんだよ'); }
-    if (!p) {
-      p = { id: partySeq++, leader: from, members: [from] };
-      parties.set(p.id, p);
-      partyOf.set(from, p);
-    }
-    p.members.push(me.id);
-    partyOf.set(me.id, p);
-    sendParty(p);
-    for (const m of p.members) partyNote(findClient(m), me.name + 'が パーティーにはいったよ');
-    return;
-  }
-  if (msg.type === 'party_leave') { removeFromParty(me.id); return; }
-  if (msg.type === 'party_kick') {
-    const p = partyOf.get(me.id);
-    const to = String(msg.to || '');
-    if (!p || p.leader !== me.id || to === me.id || !p.members.includes(to)) return;
-    removeFromParty(to, true);
-    return;
-  }
-  if (msg.type === 'party_leader') {
-    const p = partyOf.get(me.id);
-    const to = String(msg.to || '');
-    if (!p || p.leader !== me.id || to === me.id || !p.members.includes(to)) return;
-    p.leader = to;
-    sendParty(p);
-    for (const m of p.members) partyNote(findClient(m), nameOf(to) + 'が あたらしいリーダーだよ');
-  }
-}
-
-const server = http.createServer((req, res) => {
-  const pathname = new URL(req.url, `http://${req.headers.host || 'localhost'}`).pathname;
-  if (pathname === '/' || pathname === '/wanwan-rpg-lan.html') {
-    fs.readFile(GAME_FILE, (err, data) => {
-      if (err) {
-        res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
-        res.end('ゲームHTMLを読み込めません。server.jsとwanwan-rpg-lan.htmlを同じフォルダに置いてください。');
-        return;
-      }
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-      res.end(data);
-    });
-    return;
-  }
-  res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-  res.end('Not Found');
+  res.sendFile(HTML_PATH);
 });
 
-const wss = new WebSocket.Server({ server });
+app.use(express.static(__dirname));
+
+// プレイヤー管理: ws -> { ws, id, name, lv, room, z, dg, ins, ... }
+const clients = new Map();
+// 部屋ごとの敵・弾管理: roomKey -> { hostWs, enemies: Map, bullets: Map }
+const rooms = new Map();
+// パーティー管理: partyId -> { id, leader, members: [{ id, name }] }
+const parties = new Map();
+// プレイヤーID -> partyId
+const playerParty = new Map();
+
+// 一斉凍結状態
+let globalFreezeUntil = 0;
+
+function getRoom(roomKey) {
+  if (!rooms.has(roomKey)) {
+    rooms.set(roomKey, {
+      hostWs: null,
+      enemies: new Map(),
+      bullets: new Map(),
+    });
+  }
+  return rooms.get(roomKey);
+}
+
+function safeSend(ws, obj) {
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify(obj));
+  }
+}
+
+function broadcastAll(obj, excludeWs = null) {
+  const data = JSON.stringify(obj);
+  wss.clients.forEach((client) => {
+    if (client !== excludeWs && client.readyState === WebSocket.OPEN) {
+      client.send(data);
+    }
+  });
+}
+
+function broadcastRoom(roomKey, obj, excludeWs = null) {
+  const data = JSON.stringify(obj);
+  clients.forEach((info, ws) => {
+    if (info.room === roomKey && ws !== excludeWs && ws.readyState === WebSocket.OPEN) {
+      ws.send(data);
+    }
+  });
+}
+
+function findClientById(playerId) {
+  for (const [ws, info] of clients.entries()) {
+    if (info.id === playerId && ws.readyState === WebSocket.OPEN) {
+      return { ws, info };
+    }
+  }
+  return null;
+}
+
+function broadcastOnlineCount() {
+  const activeCount = [...clients.values()].filter((c) => !!c.id).length;
+  broadcastAll({ type: 'online_count', n: activeCount });
+}
+
+function electRoomHost(roomKey) {
+  const room = rooms.get(roomKey);
+  if (!room) return;
+
+  const members = [...clients.entries()].filter(
+    ([ws, info]) => info.room === roomKey && ws.readyState === WebSocket.OPEN
+  );
+
+  if (members.length === 0) {
+    rooms.delete(roomKey);
+    return;
+  }
+
+  // 今のホストがまだこの部屋にいればそのまま維持
+  if (room.hostWs && clients.get(room.hostWs)?.room === roomKey && room.hostWs.readyState === WebSocket.OPEN) {
+    return;
+  }
+
+  // 先頭のプレイヤーを新しい敵管理役（ホスト）にする
+  const [newHostWs] = members[0];
+  room.hostWs = newHostWs;
+
+  for (const [ws] of members) {
+    safeSend(ws, {
+      type: 'net_role',
+      host: ws === newHostWs,
+      room: roomKey,
+    });
+  }
+}
+
+function sendPartyState(partyId) {
+  const party = parties.get(partyId);
+  if (!party) return;
+
+  const membersView = party.members.map((m) => ({
+    id: m.id,
+    name: m.name,
+    off: !findClientById(m.id),
+  }));
+
+  for (const m of party.members) {
+    const target = findClientById(m.id);
+    if (target) {
+      safeSend(target.ws, {
+        type: 'party_state',
+        party: {
+          leader: party.leader,
+          members: membersView,
+        },
+      });
+    }
+  }
+}
+
+function leaveParty(playerId) {
+  const partyId = playerParty.get(playerId);
+  if (!partyId) return;
+  const party = parties.get(partyId);
+  playerParty.delete(playerId);
+
+  const leaving = findClientById(playerId);
+  if (leaving) {
+    safeSend(leaving.ws, { type: 'party_state', party: null });
+  }
+
+  if (!party) return;
+  party.members = party.members.filter((m) => m.id !== playerId);
+
+  if (party.members.length <= 1) {
+    for (const m of party.members) {
+      playerParty.delete(m.id);
+      const t = findClientById(m.id);
+      if (t) {
+        safeSend(t.ws, { type: 'party_state', party: null });
+        safeSend(t.ws, { type: 'party_note', text: 'パーティーが解散されました' });
+      }
+    }
+    parties.delete(partyId);
+    return;
+  }
+
+  if (party.leader === playerId) {
+    party.leader = party.members[0].id;
+  }
+  sendPartyState(partyId);
+}
+
+function formatTimeHHMM(ts) {
+  const d = new Date(ts);
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${hh}:${mm}`;
+}
+
 wss.on('connection', (ws) => {
-  if(lockdownUntil>Date.now()){send(ws,{type:'global_freeze',until:lockdownUntil,time:lockTimeText(lockdownUntil)});setTimeout(()=>{try{ws.close(4001,'game temporarily closed')}catch{}},250);return}
-  if(lockdownUntil)lockdownUntil=0;
-  clients.add(ws);
+  clients.set(ws, {
+    ws,
+    id: null,
+    name: 'ゆうしゃ',
+    lv: 1,
+    room: null,
+    z: 0,
+    dg: 0,
+  });
+
+  // 一斉凍結中なら通知
+  if (globalFreezeUntil > Date.now()) {
+    safeSend(ws, {
+      type: 'global_freeze',
+      until: globalFreezeUntil,
+      time: formatTimeHHMM(globalFreezeUntil),
+    });
+  }
+
   ws.on('message', (raw) => {
     let msg;
-    try { msg = JSON.parse(raw.toString()); } catch { return; }
-    if (!msg || typeof msg.type !== 'string') return;
+    try {
+      msg = JSON.parse(raw);
+    } catch {
+      return;
+    }
+    if (!msg || !msg.type) return;
 
-    if (msg.type === 'admin_list_players') {
-      const players=[...clients].filter(c=>c.player&&c.readyState===WebSocket.OPEN).map(c=>({id:c.player.id,name:c.player.name,lv:c.player.lv}));
-      send(ws,{type:'admin_player_list',players});return;
-    }
-    if (msg.type === 'admin_freeze_player') {
-      const target=String(msg.targetId||'');if(!target||!ws.player||target===ws.player.id)return;
-      const victim=[...clients].find(c=>c!==ws&&c.player&&c.player.id===target);if(victim){send(victim,{type:'forced_freeze'});setTimeout(()=>{try{victim.close(4002,'removed once by author')}catch{}},350);}return;
-    }
-    if (msg.type === 'admin_clear_enemies') {
-      const key=ws.roomKey;if(!key)return;const room=rooms.get(key);if(!room)return;room.enemies.clear();room.bullets=[];room.deadBullets.clear();roomBroadcast(room,{type:'enemy_world',room:room.key,enemies:[],bullets:[],clearAll:true});send(ws,{type:'admin_clear_done'});return;
-    }
-    if (msg.type === 'admin_lockdown') {setLockdown(msg.until);return;}
+    const info = clients.get(ws);
+    if (!info) return;
 
+    // 1. プレイヤー位置同期・部屋管理
     if (msg.type === 'pos') {
-      const ride = ['c1', 'c2', 'c3'].includes(msg.ride) ? msg.ride : null;
-      const ridingWith = msg.ridingWith ? String(msg.ridingWith).slice(0, 16) : null;
-      const player = {
-        id: String(msg.id || ''),
-        name: String(msg.name || 'プレイヤー').slice(0, 8),
-        k: Math.max(0, Math.min(3, Number(msg.k) || 0)),
-        x: Number(msg.x) || 0,
-        y: Number(msg.y) || 0,
-        d: Number(msg.d) || 0,
-        an: Number(msg.an) || 0,
-        z: Number(msg.z) || 0,
-        dg: !!msg.dg,
-        ins: !!msg.ins,
-        lv: Math.max(1, Number(msg.lv) || 1),
-        ride,
-        ridingWith,
-        tr: !!msg.tr,
-        dd: !!msg.dd,
-        em: [1, 2, 3, 4, 5, 6, 7, 8, 9].includes(msg.em) ? msg.em : 0,
-        ei: Number(msg.ei) || 0
-      };
-      // 同じIDの古い接続が残っていたら切り離す（再接続時）
-      for (const c of clients) if (c !== ws && c.player && c.player.id === player.id) { c.player = null; c.terminate(); }
-      const firstPos = !ws.player;
-      ws.player = player;
-      lastName.set(player.id, player.name);
-      if (firstPos) {
-        // 切断から10秒以内に戻ってきたら、パーティーに復帰させる
-        const timer = pendingLeave.get(player.id);
-        if (timer) { clearTimeout(timer); pendingLeave.delete(player.id); }
-        const pp = partyOf.get(player.id);
-        if (pp) { sendParty(pp); partyNote(ws, 'パーティーに ふっきしたよ'); }
-        broadcastOnline();
-      }
-      enterRoom(ws, player);
-      const room = rooms.get(ws.roomKey);
-      roomBroadcast(room, { type: 'pos', ...player }, ws);
-      // 同乗者は運転手が別エリア（別の部屋）へ移動しても位置を受け取り、追従できるようにする
-      for (const c of clients) {
-        if (c !== ws && c.player && c.player.ridingWith === player.id && c.roomKey !== ws.roomKey) send(c, { type: 'pos', ...player });
-      }
-      return;
-    }
+      const firstJoin = !info.id && !!msg.id;
+      if (msg.id) info.id = msg.id;
+      if (msg.name) info.name = msg.name;
+      if (typeof msg.lv === 'number') info.lv = msg.lv;
+      info.z = Number(msg.z) || 0;
+      info.dg = msg.dg ? 1 : 0;
 
-    if (msg.type.startsWith('party_')) { handleParty(ws, msg); return; }
+      const nextRoom = `${info.z}:${info.dg}`;
+      if (info.room !== nextRoom) {
+        const oldRoom = info.room;
+        info.room = nextRoom;
 
-    const room = ws.roomKey && rooms.get(ws.roomKey);
-    if (!room) return;
+        // 前の部屋から抜けた場合のホスト再選出
+        if (oldRoom && rooms.has(oldRoom)) {
+          const old = rooms.get(oldRoom);
+          if (old.hostWs === ws) old.hostWs = null;
+          electRoomHost(oldRoom);
+        }
 
-    if (msg.type === 'world_snapshot' && ws === room.host) {
-      // 部屋移動直後の古いスナップショット（別エリアの敵）を受け取らない
-      if (msg.rk !== room.key) return;
-      if (Array.isArray(msg.enemies)) {
-        for (const incoming of msg.enemies) {
-          if (!incoming || !incoming.id || !Number.isFinite(Number(incoming.x)) || !Number.isFinite(Number(incoming.y))) continue;
-          const id = String(incoming.id);
-          const previous = room.enemies.get(id);
-          const clean = { ...incoming };
-          // HP is owned by the server once an enemy has been registered.
-          if (previous) clean.hp = previous.hp;
-          clean.hp = Math.max(0, Math.min(Number(clean.mh) || 1, Number(clean.hp) || 0));
-          room.enemies.set(id, clean);
+        // 新しい部屋に参加
+        const room = getRoom(nextRoom);
+        electRoomHost(nextRoom);
+
+        // すでにホストでない場合、部屋内のホスト役・協力プレイヤー表示を通知
+        if (room.hostWs !== ws) {
+          safeSend(ws, { type: 'net_role', host: false, room: nextRoom });
+          // 既存の敵・弾を先に送る
+          safeSend(ws, {
+            type: 'enemy_world',
+            room: nextRoom,
+            enemies: [...room.enemies.values()],
+            bullets: [...room.bullets.values()],
+          });
         }
       }
-      if (Array.isArray(msg.bullets)) {
-        room.bullets = msg.bullets.slice(0, 300).filter(b => b && b.id && !room.deadBullets.has(String(b.id)) && Number.isFinite(Number(b.x)) && Number.isFinite(Number(b.y))).map(b => ({ ...b }));
+
+      if (firstJoin) {
+        broadcastOnlineCount();
       }
-      roomBroadcast(room, worldMessage(room), ws);
+
+      broadcastAll(msg, ws);
       return;
     }
 
-    if (msg.type === 'bullet_hit') {
-      const bulletId = String(msg.bulletId || '');
-      if (!bulletId) return;
-      room.deadBullets.add(bulletId);
-      room.bullets = room.bullets.filter(b => b.id !== bulletId);
-      roomBroadcast(room, { type: 'bullet_removed', bulletId, room: room.key });
-      return;
-    }
-
-    if (msg.type === 'enemy_hit') {
-      const id = String(msg.enemyId || '');
-      const enemy = room.enemies.get(id);
-      if (!enemy) return;
-      const damage = Math.max(1, Math.min(100000000, Math.round(Number(msg.damage) || 1)));
-      enemy.hp = Math.max(0, Number(enemy.hp) - damage);
-      if (enemy.hp <= 0) {
-        room.enemies.delete(id);
-        roomBroadcast(room, { type: 'enemy_removed', room: room.key, enemy, killer: ws.player?.id || '' });
-
-        // BOSSだけは撃破から60秒後に復活させる。
-        // 現在の敵管理役に復活を依頼し、通常のworld_snapshotで全員に同期する。
-        if (enemy.b) {
-          const oldTimer = room.bossRespawns.get(id);
-          if (oldTimer) clearTimeout(oldTimer);
-          const timer = setTimeout(() => {
-            room.bossRespawns.delete(id);
-            if (rooms.get(room.key) !== room || room.players.size === 0 || !room.host) return;
-            send(room.host, { type: 'boss_respawn', room: room.key, enemy: { ...enemy, hp: Number(enemy.mh) || Number(enemy.hp) || 1 } });
-          }, 60_000);
-          room.bossRespawns.set(id, timer);
-        }
-      } else {
-        roomBroadcast(room, { type: 'enemy_state', room: room.key, enemy });
-      }
-      return;
-    }
-
+    // 2. チャット・ニュース（右上フィード）
     if (msg.type === 'feed') {
-      const text = String(msg.text || '').slice(0, 120);
-      roomBroadcast(room, { type: 'feed', text, chat: !!msg.chat }, ws);
+      broadcastAll(
+        {
+          type: 'feed',
+          id: msg.id || info.id,
+          text: msg.text,
+          chat: !!msg.chat,
+        },
+        ws
+      );
+      return;
+    }
+
+    // 3. 敵管理役（ホスト）からのワールド同期
+    if (msg.type === 'world_snapshot') {
+      const roomKey = msg.rk || info.room;
+      if (!roomKey) return;
+      const room = getRoom(roomKey);
+      if (room.hostWs !== ws) return;
+
+      const enemies = Array.isArray(msg.enemies) ? msg.enemies : [];
+      const bullets = Array.isArray(msg.bullets) ? msg.bullets : [];
+
+      room.enemies.clear();
+      for (const e of enemies) {
+        if (e && e.id) room.enemies.set(e.id, e);
+      }
+      room.bullets.clear();
+      for (const b of bullets) {
+        if (b && b.id) room.bullets.set(b.id, b);
+      }
+
+      broadcastRoom(
+        roomKey,
+        {
+          type: 'enemy_world',
+          room: roomKey,
+          enemies,
+          bullets,
+        },
+        ws
+      );
+      return;
+    }
+
+    // 4. 敵への攻撃共有
+    if (msg.type === 'enemy_hit') {
+      const roomKey = info.room;
+      if (!roomKey || !rooms.has(roomKey)) return;
+      const room = rooms.get(roomKey);
+      const enemy = room.enemies.get(msg.enemyId);
+      if (!enemy) return;
+
+      const dmg = Math.max(1, Number(msg.damage) || 1);
+      enemy.hp = (Number(enemy.hp) || 0) - dmg;
+
+      // ノックバック（簡易）
+      const dirs = [
+        [0, -1],
+        [0, 1],
+        [-1, 0],
+        [1, 0],
+      ];
+      const v = dirs[msg.direction] || [0, 0];
+      enemy.x = (Number(enemy.x) || 0) + v[0] * 5;
+      enemy.y = (Number(enemy.y) || 0) + v[1] * 5;
+
+      if (enemy.hp <= 0) {
+        room.enemies.delete(enemy.id);
+        broadcastRoom(roomKey, {
+          type: 'enemy_removed',
+          room: roomKey,
+          enemy,
+          killer: info.id,
+        });
+      } else {
+        room.enemies.set(enemy.id, enemy);
+        broadcastRoom(roomKey, {
+          type: 'enemy_state',
+          room: roomKey,
+          enemy,
+        });
+      }
+      return;
+    }
+
+    // 5. 敵の弾に当たったときの消去共有
+    if (msg.type === 'bullet_hit') {
+      const roomKey = info.room;
+      if (!roomKey || !rooms.has(roomKey)) return;
+      const room = rooms.get(roomKey);
+      if (msg.bulletId && room.bullets.has(msg.bulletId)) {
+        room.bullets.delete(msg.bulletId);
+        broadcastRoom(roomKey, {
+          type: 'bullet_removed',
+          room: roomKey,
+          bulletId: msg.bulletId,
+        });
+      }
+      return;
+    }
+
+    // 6. パーティー機能
+    if (msg.type === 'party_invite') {
+      if (!info.id || !msg.to) return;
+      if (playerParty.has(info.id)) {
+        const pid = playerParty.get(info.id);
+        const party = parties.get(pid);
+        if (!party || party.members.length >= 4) {
+          safeSend(ws, { type: 'party_note', text: 'パーティーは4人までだよ' });
+          return;
+        }
+      }
+      const target = findClientById(msg.to);
+      if (!target) {
+        safeSend(ws, { type: 'party_note', text: '相手が見つかりません' });
+        return;
+      }
+      if (playerParty.has(msg.to)) {
+        safeSend(ws, { type: 'party_note', text: '相手はすでにパーティーに入っています' });
+        return;
+      }
+      safeSend(target.ws, {
+        type: 'party_invite',
+        from: info.id,
+        name: info.name,
+      });
+      safeSend(ws, { type: 'party_note', text: `${target.info.name}さんをさそったよ！` });
+      return;
+    }
+
+    if (msg.type === 'party_reply') {
+      const inviter = findClientById(msg.from);
+      if (!msg.accept) {
+        if (inviter) {
+          safeSend(inviter.ws, { type: 'party_note', text: `${info.name}さんにことわられました` });
+        }
+        return;
+      }
+      if (!inviter || !info.id) return;
+
+      let partyId = playerParty.get(inviter.info.id);
+      if (!partyId) {
+        partyId = 'p-' + Math.random().toString(36).slice(2, 9);
+        parties.set(partyId, {
+          id: partyId,
+          leader: inviter.info.id,
+          members: [{ id: inviter.info.id, name: inviter.info.name }],
+        });
+        playerParty.set(inviter.info.id, partyId);
+      }
+
+      const party = parties.get(partyId);
+      if (party.members.length >= 4) {
+        safeSend(ws, { type: 'party_note', text: 'パーティーがいっぱいです' });
+        return;
+      }
+      if (!party.members.some((m) => m.id === info.id)) {
+        party.members.push({ id: info.id, name: info.name });
+        playerParty.set(info.id, partyId);
+      }
+      sendPartyState(partyId);
+      return;
+    }
+
+    if (msg.type === 'party_leave') {
+      if (info.id) leaveParty(info.id);
+      return;
+    }
+
+    if (msg.type === 'party_leader') {
+      const partyId = playerParty.get(info.id);
+      if (!partyId) return;
+      const party = parties.get(partyId);
+      if (!party || party.leader !== info.id) return;
+      if (party.members.some((m) => m.id === msg.to)) {
+        party.leader = msg.to;
+        sendPartyState(partyId);
+      }
+      return;
+    }
+
+    if (msg.type === 'party_kick') {
+      const partyId = playerParty.get(info.id);
+      if (!partyId) return;
+      const party = parties.get(partyId);
+      if (!party || party.leader !== info.id || msg.to === info.id) return;
+      leaveParty(msg.to);
+      return;
+    }
+
+    // 7. 作者コマンド（凍結・敵消滅・一斉凍結）
+    if (msg.type === 'admin_list_players') {
+      const list = [...clients.values()]
+        .filter((c) => !!c.id)
+        .map((c) => ({ id: c.id, name: c.name, lv: c.lv }));
+      safeSend(ws, { type: 'admin_player_list', players: list });
+      return;
+    }
+
+    if (msg.type === 'admin_freeze_player') {
+      const target = findClientById(msg.targetId);
+      if (target) {
+        safeSend(target.ws, { type: 'forced_freeze' });
+      }
+      return;
+    }
+
+    if (msg.type === 'admin_clear_enemies') {
+      const roomKey = msg.room || info.room;
+      if (roomKey && rooms.has(roomKey)) {
+        const room = rooms.get(roomKey);
+        room.enemies.clear();
+        room.bullets.clear();
+        broadcastRoom(roomKey, { type: 'admin_clear_done', room: roomKey });
+      }
+      return;
+    }
+
+    if (msg.type === 'admin_lockdown') {
+      const until = Number(msg.until) || 0;
+      if (until > Date.now()) {
+        globalFreezeUntil = until;
+        broadcastAll({
+          type: 'global_freeze',
+          until: globalFreezeUntil,
+          time: formatTimeHHMM(globalFreezeUntil),
+        });
+        setTimeout(() => {
+          if (globalFreezeUntil === until && Date.now() >= globalFreezeUntil) {
+            globalFreezeUntil = 0;
+            broadcastAll({ type: 'global_unfreeze' });
+          }
+        }, Math.max(500, until - Date.now() + 500));
+      }
+      return;
     }
   });
 
   ws.on('close', () => {
-    const room = ws.roomKey && rooms.get(ws.roomKey);
-    if (room && ws.player) roomBroadcast(room, { type: 'peer_left', id: ws.player.id }, ws);
-    const leftId = ws.player ? ws.player.id : null;
-    leaveRoom(ws);
+    const info = clients.get(ws);
     clients.delete(ws);
-    if (leftId && partyOf.has(leftId)) {
-      // すぐには解除せず、10秒だけ復帰を待つ
-      sendParty(partyOf.get(leftId));
-      const old = pendingLeave.get(leftId);
-      if (old) clearTimeout(old);
-      pendingLeave.set(leftId, setTimeout(() => {
-        pendingLeave.delete(leftId);
-        if (!findClient(leftId)) removeFromParty(leftId);
-      }, RECONNECT_GRACE_MS));
+
+    if (info) {
+      if (info.id) {
+        broadcastAll({ type: 'peer_left', id: info.id });
+        leaveParty(info.id);
+      }
+      if (info.room && rooms.has(info.room)) {
+        const room = rooms.get(info.room);
+        if (room.hostWs === ws) room.hostWs = null;
+        electRoomHost(info.room);
+      }
     }
-    broadcastOnline();
+    broadcastOnlineCount();
   });
 });
 
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`ワンワンRPGサーバー起動: http://localhost:${PORT}`);
-  console.log('同じWi-Fiの友達には、MacのローカルIPアドレスとポート3000を伝えてください。');
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => {
+  console.log(`ワンワンRPGサーバーが起動しました (port ${PORT})`);
 });
