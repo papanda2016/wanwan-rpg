@@ -21,7 +21,7 @@ app.get('/', (req, res) => {
   res.sendFile(HTML_PATH);
 });
 
-app.use(express.static(__dirname));
+// server.js などのソースは公開しない（HTMLだけを配信）
 
 // プレイヤー管理: ws -> { ws, id, name, lv, room, z, dg, ins, ... }
 const clients = new Map();
@@ -173,13 +173,22 @@ function leaveParty(playerId) {
 }
 
 function formatTimeHHMM(ts) {
-  const d = new Date(ts);
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
-  return `${hh}:${mm}`;
+  // Renderのサーバー時刻はUTCなので、日本時間を指定して表示する
+  return new Date(ts).toLocaleTimeString('ja-JP', {
+    timeZone: 'Asia/Tokyo',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
 }
 
 wss.on('connection', (ws) => {
+  ws.isAlive = true;
+  ws.on('pong', () => {
+    ws.isAlive = true;
+  });
+  ws.on('error', (err) => console.error('WebSocketエラー:', err.message));
+
   clients.set(ws, {
     ws,
     id: null,
@@ -516,7 +525,16 @@ wss.on('connection', (ws) => {
   });
 });
 
+// 切れた接続を30秒ごとに片付ける
+setInterval(() => {
+  wss.clients.forEach((ws) => {
+    if (!ws.isAlive) return ws.terminate();
+    ws.isAlive = false;
+    ws.ping();
+  });
+}, 30000);
+
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => {
+server.listen(PORT, '0.0.0.0', () => {
   console.log(`ワンワンRPGサーバーが起動しました (port ${PORT})`);
 });
