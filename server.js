@@ -7,7 +7,7 @@ const crypto = require('crypto');
 
 const app = express();
 const server = http.createServer(app);
-const wss = new WebSocket.Server({ server });
+const wss = new WebSocket.Server({ server, maxPayload: 16 * 1024 });
 
 // server.js と同じフォルダにある wanwan-rpg-lan.html を配信
 const HTML_PATH = path.join(__dirname, 'wanwan-rpg-lan.html');
@@ -251,46 +251,70 @@ wss.on('connection', (ws) => {
     // 1. プレイヤー位置同期・部屋管理
     if (msg.type === 'pos') {
       const firstJoin = !info.id && !!msg.id;
-      if (msg.id) info.id = msg.id;
-      if (msg.name) info.name = msg.name;
-      if (typeof msg.lv === 'number') info.lv = msg.lv;
-      info.z = Number(msg.z) || 0;
+      if (msg.id && typeof msg.id === 'string') info.id = msg.id.slice(0, 32);
+      if (typeof msg.name === 'string') info.name = msg.name.slice(0, 24);
+      if (typeof msg.lv === 'number' && Number.isFinite(msg.lv)) info.lv = Math.max(1, Math.min(9999, Math.floor(msg.lv)));
+      info.z = Number.isFinite(Number(msg.z)) ? Math.max(0, Math.min(999, Math.floor(Number(msg.z)))) : 0;
       info.dg = msg.dg ? 1 : 0;
 
+      // 部屋キーはサーバー側で決定し、クライアント申告の room は信用しない。
       const nextRoom = `${info.z}:${info.dg}`;
-      if (info.room !== nextRoom) {
-        const oldRoom = info.room;
-        info.room = nextRoom;
+      const oldRoom = info.room;
+      const roomChanged = oldRoom !== nextRoom;
 
-        // 前の部屋から抜けた場合のホスト再選出
-        if (oldRoom && rooms.has(oldRoom)) {
+      if (roomChanged) {
+        if (oldRoom) {
+          // エリア移動を旧エリアだけに通知し、旧エリアの表示から即時削除。
+          broadcastRoom(oldRoom, { type: 'peer_left', id: info.id, room: oldRoom }, ws);
           const old = rooms.get(oldRoom);
-          if (old.hostWs === ws) old.hostWs = null;
-          electRoomHost(oldRoom);
+          if (old && old.hostWs === ws) old.hostWs = null;
         }
 
-        // 新しい部屋に参加
+        info.room = nextRoom;
         const room = getRoom(nextRoom);
         electRoomHost(nextRoom);
 
-        // すでにホストでない場合、部屋内のホスト役・協力プレイヤー表示を通知
-        if (room.hostWs !== ws) {
-          safeSend(ws, { type: 'net_role', host: false, room: nextRoom });
-          // 既存の敵・弾を先に送る
+        // 新エリアにいる既存プレイヤーを、参加者本人にだけ送る。
+        clients.forEach((other, otherWs) => {
+          if (otherWs !== ws && other.room === nextRoom && other.id && otherWs.readyState === WebSocket.OPEN) {
+            safeSend(ws, {
+              type: 'pos', id: other.id, name: other.name, lv: other.lv,
+              x: other.x || 0, y: other.y || 0, d: other.d || 0, an: other.an || 0,
+              z: other.z, dg: other.dg, ins: !!other.ins, tr: !!other.tr,
+              jh: other.jh || 0, dd: !!other.dd, em: other.em || '', ei: other.ei || 0,
+              ride: other.ride || null, ridingWith: other.ridingWith || null,
+              room: nextRoom,
+            });
+          }
+        });
+
+        // ホスト役・協力プレイヤー表示を通知（ホスト本人にも送る）。
+        const currentRoom = rooms.get(nextRoom);
+        safeSend(ws, { type: 'net_role', host: currentRoom.hostWs === ws, room: nextRoom });
+        if (currentRoom.hostWs !== ws) {
           safeSend(ws, {
-            type: 'enemy_world',
-            room: nextRoom,
-            enemies: [...room.enemies.values()],
-            bullets: [...room.bullets.values()],
+            type: 'enemy_world', room: nextRoom,
+            enemies: [...currentRoom.enemies.values()],
+            bullets: [...currentRoom.bullets.values()],
           });
         }
       }
 
-      if (firstJoin) {
-        broadcastOnlineCount();
+      // 同期対象の値を保持し、新規参加者への初期同期に使う。
+      for (const key of ['x', 'y', 'd', 'an', 'jh', 'ei']) {
+        if (typeof msg[key] === 'number' && Number.isFinite(msg[key])) info[key] = msg[key];
       }
+      info.ins = !!msg.ins;
+      info.tr = !!msg.tr;
+      info.dd = !!msg.dd;
+      info.em = typeof msg.em === 'string' ? msg.em.slice(0, 24) : '';
+      info.ride = msg.ride && typeof msg.ride === 'string' ? msg.ride.slice(0, 24) : null;
+      info.ridingWith = msg.ridingWith && typeof msg.ridingWith === 'string' ? msg.ridingWith.slice(0, 32) : null;
 
-      broadcastAll(msg, ws);
+      if (firstJoin) broadcastOnlineCount();
+
+      // 位置情報は同じエリア（部屋）のプレイヤーにだけ配信する。
+      broadcastRoom(nextRoom, { ...msg, room: nextRoom }, ws);
       return;
     }
 
@@ -545,7 +569,7 @@ wss.on('connection', (ws) => {
 
     if (info) {
       if (info.id) {
-        broadcastAll({ type: 'peer_left', id: info.id });
+        if (info.room) broadcastRoom(info.room, { type: 'peer_left', id: info.id, room: info.room }, ws);
         leaveParty(info.id);
       }
       if (info.room && rooms.has(info.room)) {
