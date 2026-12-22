@@ -3,6 +3,7 @@ const http = require('http');
 const WebSocket = require('ws');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const app = express();
 const server = http.createServer(app);
@@ -34,6 +35,33 @@ const playerParty = new Map();
 
 // 一斉凍結状態
 let globalFreezeUntil = 0;
+
+// 作者コマンド用パスワード（Renderの環境変数で設定。未設定なら作者コマンドは無効）
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+const PARTY_PFX_HEAD = '§PARTY§';
+let adminFails = 0;
+let adminFailSince = 0;
+
+const sha256 = (s) => crypto.createHash('sha256').update(String(s)).digest();
+
+// 10分間に20回まちがえると、しばらく受け付けない
+function checkAdmin(ws, password) {
+  const now = Date.now();
+  if (now - adminFailSince > 10 * 60 * 1000) {
+    adminFails = 0;
+    adminFailSince = now;
+  }
+  const ok =
+    !!ADMIN_PASSWORD &&
+    adminFails < 20 &&
+    typeof password === 'string' &&
+    crypto.timingSafeEqual(sha256(password), sha256(ADMIN_PASSWORD));
+  if (!ok) {
+    adminFails++;
+    safeSend(ws, { type: 'admin_denied' });
+  }
+  return ok;
+}
 
 function getRoom(roomKey) {
   if (!rooms.has(roomKey)) {
@@ -268,6 +296,9 @@ wss.on('connection', (ws) => {
 
     // 2. チャット・ニュース（右上フィード）
     if (msg.type === 'feed') {
+      // パーティー開催の通知は作者だけが送れる
+      if (String(msg.text).startsWith(PARTY_PFX_HEAD) && !checkAdmin(ws, msg.password)) return;
+
       broadcastAll(
         {
           type: 'feed',
@@ -459,6 +490,8 @@ wss.on('connection', (ws) => {
     }
 
     // 7. 作者コマンド（凍結・敵消滅・一斉凍結）
+    if (String(msg.type).startsWith('admin_') && !checkAdmin(ws, msg.password)) return;
+
     if (msg.type === 'admin_list_players') {
       const list = [...clients.values()]
         .filter((c) => !!c.id)
