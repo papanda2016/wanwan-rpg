@@ -90,6 +90,7 @@ ws.onmessage=ev=>{try{const m=JSON.parse(ev.data);if(!m)return;
   if(m.type==='global_unfreeze'){globalFrozen=false;globalFreezeUntil=0;$('globalFreeze').style.display='none';toast('ゲームを再開しました！',3000);return}
   if(m.type==='admin_clear_done'){en=[];ebs=[];toast('このエリアの敵をすべて消しました！');return}
   if(m.type==='pos'&&m.id!==myId){if(m.room!==rk())return;const o=peers[m.id];peers[m.id]={...m,last:Date.now(),emS:m.em?(o&&o.em===m.em&&o.ei===m.ei&&o.emS?o.emS:Date.now()):0}}
+  if(m.type==='ride_transfer'&&ridingWith===m.id&&m.room){nxt=m.dg?1:0;build(m.z);S.x=Number(m.x)||0;S.y=Number(m.y)||0;S.d=Number(m.d)||0;S.an=Number(m.an)||0;peers[m.id]={...m,last:Date.now()};localPeerRoom=rk();toast('運転手といっしょにエリア移動！',2200)}
   if(m.type==='peer_left'&&m.id){if(m.room&&m.room!==rk())return;if(ridingWith===m.id){ridingWith=null;toast('運転手が離脱したため車から降りました')}delete peers[m.id];}
   if(m.type==='feed'&&!partyMsg(m.text))feedAddLocal(m.text,!!m.chat);
   if(m.type==='online_count'){onlineN=Number(m.n)||0;if(onlineN>=2&&gb){gb=null;en=en.filter(e=>!e.gb);toast('2人以上がゲーム中になったので グランドバトルを中止したよ',3000)}}

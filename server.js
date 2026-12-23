@@ -267,6 +267,17 @@ wss.on('connection', (ws) => {
 
       if (roomChanged) {
         if (oldRoom) {
+          // 同乗者には先に運転手の移動先を通知し、同乗状態のまま新エリアへ移す。
+          clients.forEach((passenger, passengerWs) => {
+            if (passengerWs !== ws && passenger.room === oldRoom && passenger.ridingWith === info.id && passengerWs.readyState === WebSocket.OPEN) {
+              safeSend(passengerWs, {
+                type: 'ride_transfer', id: info.id, name: info.name, lv: info.lv,
+                x: Number(msg.x) || 0, y: Number(msg.y) || 0, d: Number(msg.d) || 0,
+                an: Number(msg.an) || 0, z: info.z, dg: info.dg,
+                ins: !!msg.ins, ride: msg.ride || null, room: nextRoom,
+              });
+            }
+          });
           // エリア移動を旧エリアだけに通知し、旧エリアの表示から即時削除。
           broadcastRoom(oldRoom, { type: 'peer_left', id: info.id, room: oldRoom }, ws);
           const old = rooms.get(oldRoom);
