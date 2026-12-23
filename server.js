@@ -32,6 +32,9 @@ const rooms = new Map();
 const parties = new Map();
 // プレイヤーID -> partyId
 const playerParty = new Map();
+// プレゼント申請: token -> { fromId, toId, itemId, fromName, timer }
+const pendingGifts = new Map();
+const GIFTABLE_ITEMS = new Set(['b1','b2','b3','b4','m1','m2','m3','c1','c2','c3','ms','xp','gr','sm','hu','hd','rs','cr','sr','sb','sg','sw','sk','bk','sp','dg','gs','bm']);
 
 // 一斉凍結状態
 let globalFreezeUntil = 0;
@@ -424,6 +427,63 @@ wss.on('connection', (ws) => {
       return;
     }
 
+    // 5. アイテムプレゼント（受け取り承認後に両者へ確定通知）
+    if (msg.type === 'gift_send') {
+      const itemId = typeof msg.itemId === 'string' ? msg.itemId : '';
+      const targetId = typeof msg.to === 'string' ? msg.to : '';
+      if (!info.id || !targetId || targetId === info.id || !GIFTABLE_ITEMS.has(itemId)) {
+        safeSend(ws, { type: 'gift_result', clientGiftId: typeof msg.clientGiftId === 'string' ? msg.clientGiftId.slice(0, 80) : '', reason: 'このプレゼントは送れません' });
+        return;
+      }
+      const target = findClientById(targetId);
+      if (!target || !info.room || target.info.room !== info.room) {
+        safeSend(ws, { type: 'gift_result', clientGiftId: typeof msg.clientGiftId === 'string' ? msg.clientGiftId.slice(0, 80) : '', reason: '相手が見つからないか、同じエリアにいません' });
+        return;
+      }
+      const alreadyPending = [...pendingGifts.values()].some((g) => g.fromId === info.id && g.toId === targetId);
+      if (alreadyPending) {
+        safeSend(ws, { type: 'gift_result', clientGiftId: typeof msg.clientGiftId === 'string' ? msg.clientGiftId.slice(0, 80) : '', reason: 'その人へのプレゼント確認を待っているよ' });
+        return;
+      }
+      const token = crypto.randomBytes(12).toString('hex');
+      const clientGiftId = typeof msg.clientGiftId === 'string' ? msg.clientGiftId.slice(0, 80) : '';
+      if (!clientGiftId) { safeSend(ws, { type: 'gift_note', text: 'プレゼント情報が正しくありません' }); return; }
+      const gift = { fromId: info.id, toId: targetId, itemId, fromName: info.name, clientGiftId };
+      gift.timer = setTimeout(() => {
+        if (!pendingGifts.has(token)) return;
+        pendingGifts.delete(token);
+        const sender = findClientById(gift.fromId);
+        if (sender) safeSend(sender.ws, { type: 'gift_result', clientGiftId: gift.clientGiftId, reason: 'プレゼントの返事がなかったよ' });
+        const receiver = findClientById(gift.toId);
+        if (receiver) safeSend(receiver.ws, { type: 'gift_note', text: 'プレゼントの受け取り期限がすぎたよ' });
+      }, 60000);
+      pendingGifts.set(token, gift);
+      safeSend(target.ws, { type: 'gift_offer', token, itemId, fromId: info.id, fromName: info.name });
+      safeSend(ws, { type: 'gift_note', text: `${target.info.name}さんにプレゼントを申しこんだよ！` });
+      return;
+    }
+
+    if (msg.type === 'gift_reply') {
+      const token = typeof msg.token === 'string' ? msg.token : '';
+      const gift = pendingGifts.get(token);
+      if (!gift || gift.toId !== info.id) return;
+      clearTimeout(gift.timer);
+      pendingGifts.delete(token);
+      const sender = findClientById(gift.fromId);
+      if (!msg.accept) {
+        if (sender) safeSend(sender.ws, { type: 'gift_result', clientGiftId: gift.clientGiftId, reason: `${info.name}さんにプレゼントをことわられたよ` });
+        return;
+      }
+      if (!sender || !sender.info.room || sender.info.room !== info.room) {
+        safeSend(ws, { type: 'gift_note', text: '送り主が同じエリアにいないため、プレゼントはキャンセルされたよ' });
+        if (sender) safeSend(sender.ws, { type: 'gift_result', clientGiftId: gift.clientGiftId, reason: '相手とエリアが離れたためキャンセルされたよ' });
+        return;
+      }
+      safeSend(sender.ws, { type: 'gift_complete', clientGiftId: gift.clientGiftId, itemId: gift.itemId, toId: info.id, name: info.name });
+      safeSend(ws, { type: 'gift_deliver', itemId: gift.itemId, fromId: gift.fromId, fromName: gift.fromName });
+      return;
+    }
+
     // 6. パーティー機能
     if (msg.type === 'party_invite') {
       if (!info.id || !msg.to) return;
@@ -569,6 +629,15 @@ wss.on('connection', (ws) => {
 
     if (info) {
       if (info.id) {
+        for (const [token, gift] of pendingGifts) {
+          if (gift.fromId === info.id || gift.toId === info.id) {
+            clearTimeout(gift.timer);
+            pendingGifts.delete(token);
+            const otherId = gift.fromId === info.id ? gift.toId : gift.fromId;
+            const other = findClientById(otherId);
+            if (other) { if (gift.fromId === otherId) safeSend(other.ws, { type: 'gift_result', clientGiftId: gift.clientGiftId, reason: '相手がログアウトしたためプレゼントはキャンセルされたよ' }); else safeSend(other.ws, { type: 'gift_note', text: '送り主がログアウトしたためプレゼントはキャンセルされたよ' }); }
+          }
+        }
         if (info.room) broadcastRoom(info.room, { type: 'peer_left', id: info.id, room: info.room }, ws);
         leaveParty(info.id);
       }
