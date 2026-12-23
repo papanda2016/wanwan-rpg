@@ -400,6 +400,25 @@ wss.on('connection', (ws) => {
           enemy,
           killer: info.id,
         });
+        // 通常エリアのボスは撃破から30秒後に同じ場所へ復活
+        if (enemy.b && !enemy.gb && !enemy.ch && !enemy.arena) {
+          const bossCopy = JSON.parse(JSON.stringify(enemy));
+          const area = Number(String(roomKey).split(':')[0]);
+          setTimeout(() => {
+            const currentRoom = rooms.get(roomKey);
+            if (!currentRoom) return;
+            const alreadyAlive = [...currentRoom.enemies.values()].some((e) => e && e.b && e.bn === bossCopy.bn);
+            if (alreadyAlive) return;
+            bossCopy.hp = Number(bossCopy.mh) || Number(bossCopy.hp) || 1;
+            currentRoom.enemies.set(bossCopy.id, bossCopy);
+            broadcastRoom(roomKey, {
+              type: 'boss_respawn',
+              room: roomKey,
+              area,
+              enemy: bossCopy,
+            });
+          }, 30000);
+        }
       } else {
         room.enemies.set(enemy.id, enemy);
         broadcastRoom(roomKey, {
