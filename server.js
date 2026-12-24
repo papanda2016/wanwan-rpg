@@ -251,6 +251,27 @@ wss.on('connection', (ws) => {
     const info = clients.get(ws);
     if (!info) return;
 
+    // 駅の行き先を選んだ運転手から、同乗者をその場に残して自動で降ろす。
+    if (msg.type === 'ride_dismount_all') {
+      if (!info.id || !info.room) return;
+      // 駅の行き先を選んだ時点で、次のエリア移動では同乗者を絶対に追従させない。
+      // フラグを先に立てることで、同乗者の状態同期とのタイミング競合も防ぐ。
+      info.keepPassengersInOldRoomOnNextTransfer = true;
+      clients.forEach((passengerWs, passenger) => {
+        if (passengerWs === ws || passenger.room !== info.room || passenger.ridingWith !== info.id || passengerWs.readyState !== WebSocket.OPEN) return;
+        passenger.ridingWith = null;
+        passenger.x = (Number(info.x) || 0) + 20;
+        passenger.y = Number(info.y) || 0;
+        passenger.d = Number(info.d) || 0;
+        passenger.an = Number(info.an) || 0;
+        safeSend(passengerWs, {
+          type: 'ride_dismount', id: info.id,
+          x: passenger.x, y: passenger.y, d: passenger.d, an: passenger.an,
+        });
+      });
+      return;
+    }
+
     // 1. プレイヤー位置同期・部屋管理
     if (msg.type === 'pos') {
       const firstJoin = !info.id && !!msg.id;
@@ -267,17 +288,20 @@ wss.on('connection', (ws) => {
 
       if (roomChanged) {
         if (oldRoom) {
-          // 同乗者には先に運転手の移動先を通知し、同乗状態のまま新エリアへ移す。
-          clients.forEach((passenger, passengerWs) => {
-            if (passengerWs !== ws && passenger.room === oldRoom && passenger.ridingWith === info.id && passengerWs.readyState === WebSocket.OPEN) {
-              safeSend(passengerWs, {
-                type: 'ride_transfer', id: info.id, name: info.name, lv: info.lv,
-                x: Number(msg.x) || 0, y: Number(msg.y) || 0, d: Number(msg.d) || 0,
-                an: Number(msg.an) || 0, z: info.z, dg: info.dg,
-                ins: !!msg.ins, ride: msg.ride || null, room: nextRoom,
-              });
-            }
-          });
+          // 通常のエリア移動では同乗者も追従する。駅で降車処理済みなら追従させない。
+          if (!info.keepPassengersInOldRoomOnNextTransfer) {
+            clients.forEach((passenger, passengerWs) => {
+              if (passengerWs !== ws && passenger.room === oldRoom && passenger.ridingWith === info.id && passengerWs.readyState === WebSocket.OPEN) {
+                safeSend(passengerWs, {
+                  type: 'ride_transfer', id: info.id, name: info.name, lv: info.lv,
+                  x: Number(msg.x) || 0, y: Number(msg.y) || 0, d: Number(msg.d) || 0,
+                  an: Number(msg.an) || 0, z: info.z, dg: info.dg,
+                  ins: !!msg.ins, ride: msg.ride || null, room: nextRoom,
+                });
+              }
+            });
+          }
+          info.keepPassengersInOldRoomOnNextTransfer = false;
           // エリア移動を旧エリアだけに通知し、旧エリアの表示から即時削除。
           broadcastRoom(oldRoom, { type: 'peer_left', id: info.id, room: oldRoom }, ws);
           const old = rooms.get(oldRoom);
