@@ -102,7 +102,7 @@ ws.onmessage=ev=>{try{const m=JSON.parse(ev.data);if(!m)return;
   if(m.type==='gift_offer')giftOffer(m);
   if(m.type==='gift_result'){if(m.clientGiftId)giftRestore(m.clientGiftId);toast(m.reason||'プレゼントは成立しなかったよ',3200)}
   if(m.type==='gift_complete'){if(m.clientGiftId)giftReservations.delete(m.clientGiftId);if(m.itemId==='bm'||m.itemId==='gs'){try{localStorage.setItem('ww_item_'+m.itemId,S?.it?.[m.itemId]||0)}catch(_){}}toast(m.name+'さんに '+giftItemName(m.itemId)+'をプレゼントしたよ！',4200)}
-  if(m.type==='gift_deliver'){if(S&&giftItem(m.itemId)){S.it[m.itemId]=(S.it[m.itemId]||0)+1;if(m.itemId==='bm'||m.itemId==='gs'){try{localStorage.setItem('ww_item_'+m.itemId,S.it[m.itemId])}catch(_){}}toast(m.fromName+'さんから '+giftItemName(m.itemId)+'をもらったよ！',4200)}}
+  if(m.type==='gift_deliver'){if(S&&giftItem(m.itemId)){S.it[m.itemId]=(S.it[m.itemId]||0)+1;const gc=IT.find(i=>i.id===m.itemId);if(gc&&gc.tm&&!(S.rem[gc.id]>0))S.rem[gc.id]=gc.tm;if(m.itemId==='bm'||m.itemId==='gs'){try{localStorage.setItem('ww_item_'+m.itemId,S.it[m.itemId])}catch(_){}}toast(m.fromName+'さんから '+giftItemName(m.itemId)+'をもらったよ！',4200)}}
   if(m.type==='gift_note')toast(m.text||'プレゼントのお知らせ',3000);
   if(m.type==='net_role'){netHost=!!m.host;netRoom=m.room||'';$('netStatus').textContent=netHost?'オンライン・敵管理役':'オンライン・協力プレイヤー';}
   if(m.room&&m.room!==rk()&&(m.type.startsWith('enemy_')||m.type==='bullet_removed'||m.type==='boss_respawn'))return;
@@ -552,7 +552,7 @@ S.hpb=o.hpb||0;S.q=o.q||0;S.qp=o.qp||0;S.name=o.name||'ゆうしゃ';S.rg2=o.rg2
 function copyText(txt){const fb=()=>{try{const a=document.createElement('textarea');a.value=txt;a.setAttribute('readonly','');a.style.cssText='position:fixed;left:-9999px;top:0;opacity:0';document.body.appendChild(a);a.select();a.setSelectionRange(0,txt.length);const ok=document.execCommand('copy');document.body.removeChild(a);return ok}catch(_){return false}};if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(txt).then(()=>true,()=>fb());return Promise.resolve(fb())}
 function saveM(){tip='';openM('セーブ',()=>[{t:'コードをコピー',k:1,f:()=>{copyText(enc2()).then(ok=>{tip=ok?'コピーしたよ！':'コピーできなかったよ。書き写してね';mn&&rM()})}},{t:'データをリセット',k:1,f:askReset},{t:'とじる'}],()=>'セーブコード（'+NC13+'もじ）<br><b style="word-break:break-all;font-size:16px;letter-spacing:1px">'+enc2()+'</b><br>'+tip+'<br><small>タイトルの「つづきから」にいれてね。いまいるエリアの入口からはじまるよ。</small>')}
 $('ld').onclick=()=>{const o=dec2($('cd').value);if(!o){$('le').textContent='セーブコードがまちがっているよ';return}load(o)};
-function bestCar(){return['c3','c2','c1'].find(c=>S.it[c]>0&&S.rem[c]>0)}
+function bestCar(){for(const c of['c3','c2','c1'])if(S.it[c]>0&&S.rem[c]==null)S.rem[c]=IT.find(i=>i.id==c).tm;return['c3','c2','c1'].find(c=>S.it[c]>0&&S.rem[c]>0)}
 function rideTarget(){
   const now=Date.now();
   return Object.values(peers).filter(p=>now-p.last<=10000&&p.ride&&!p.ridingWith&&p.z===z&&!!p.dg===!!dg&&!p.ins&&!ins&&Math.hypot(p.x-S.x,p.y-S.y)<=24).sort((a,b)=>Math.hypot(a.x-S.x,a.y-S.y)-Math.hypot(b.x-S.x,b.y-S.y))[0]||null;
@@ -865,6 +865,7 @@ for(const s of signs){const x=s.x*T-cx,y=s.y*T-cy;if(x<-60||x>380||y<-30||y>270)
 partyDraw();npcDraw();if(gb&&city(z)){for(const h of hs){const x=h.x*T-cx,y=h.y*T-cy;web(x-2,y,1,12);web(x+h.w*T+2,y,-1,12)}for(const b of blds){if(b.t>=5)continue;const x=b.x*T-cx,y=b.y*T-cy,w=b.w*T;web(x-2,y,1,16);web(x+w+2,y,-1,16);R('#e8e8f8',x+w/2,y+T*1.1,1,10);R('#222',x+w/2-1,y+T*1.1+10,3,3)}if(wt){const x=wt.x*T-cx,y=wt.y*T-cy;web(x+2,y+2,1,16);web(x+7*T-2,y+2,-1,16);web(x+60,y+8,1,14);web(x+86,y+8,-1,14);R('#e8e8f8',x+57,y+4,1,10);R('#222',x+56,y+14,3,3)}}
 const now=Date.now(),activePeers=Object.values(peers).filter(p=>now-p.last<=5000&&!p.ins&&!ins&&!p.tr&&p.z===z&&!!p.dg===!!dg&&p.room===rk());
 const ridersByDriver={};for(const p of activePeers)if(p.ridingWith){(ridersByDriver[p.ridingWith]=ridersByDriver[p.ridingWith]||[]).push(p)}
+  if(ridingWith)(ridersByDriver[ridingWith]=ridersByDriver[ridingWith]||[]).push(S);
 const nearCar=!ridingWith&&!S.ride?rideTarget():null;
 const L=[...en,S,...(cp?[cp]:[]),...activePeers.filter(p=>!p.ridingWith)].sort((a,b)=>a.y-b.y);
 for(const e of L){if(e.mao&&!mao)continue;g.globalAlpha=1;
