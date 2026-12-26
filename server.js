@@ -89,6 +89,19 @@ function joinRaid(ws, info, z) {
   else for (const w of q) safeSend(w, { type: 'raid_wait', n: q.size });
 }
 
+// ===== 不適切な言葉のフィルター（言葉を足すときは NG_WORDS に「|ことば」を追加） =====
+// ひらがな・カタカナ・全角半角・あいだの空白や記号の違いは、そろえてから調べる
+const NG_WORDS = /死ね|氏ね|^しね|(お前|おまえ|てめえ|あんた|きみ|君|はやく|早く)は?しね|しねしね|殺す|ころすぞ|ぶっころ|しんで(くれ|ほし)|死んで(くれ|ほし)|消えろ|きえろ|自殺しろ|じさつしろ|ばか(?!り)|馬鹿|あほ(?!うどり)|阿呆|くそ|糞|かすが|きもい|きしょい|うざい|うぜえ|ぶさいく|(?<!つ)ぶす|でぶ|くず(?!もち|れ|し)|ごみ(人間|野郎)|がいじ|池沼|きちがい|基地外|せっくす|sex|ちんこ|ちんぽ|まんこ|おっぱい|えろい|えろ画像|れいぷ|fuck|shit|bitch|住所(を)?おしえ|住所(を)?教え|じゅうしょおしえ|電話番号|でんわばんごう|らいんid|lineid|裸|はだか(の)?(写真|画像)/;
+function isBadText(value) {
+  const t = String(value).normalize('NFKC').toLowerCase()
+    .replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 96));
+  // 個人情報（メールアドレス・URL・電話番号）
+  if (/[\w.+-]+@[\w-]+\.\w+|https?:|www\./.test(t)) return true;
+  if (/(?<!\d)0\d{1,4}[-\s.]?\d{1,4}[-\s.]?\d{4}(?!\d)/.test(t)) return true;
+  return NG_WORDS.test(t.replace(/[\s・.,。、_\-ー〜~*!！?？'"]/g, ''));
+}
+const NG_NOTE = '不適切な言葉や個人情報がふくまれているので送れません';
+
 // 一斉凍結状態
 let globalFreezeUntil = 0;
 
@@ -267,6 +280,7 @@ function formatTimeHHMM(ts) {
 }
 
 wss.on('connection', (ws) => {
+  safeSend(ws, { type: 'online_count', n: [...clients.values()].filter((c) => !!c.id).length });
   ws.isAlive = true;
   ws.on('pong', () => {
     ws.isAlive = true;
@@ -428,6 +442,11 @@ wss.on('connection', (ws) => {
     if (msg.type === 'feed') {
       // パーティー開催の通知は作者だけが送れる
       if (String(msg.text).startsWith(PARTY_PFX_HEAD) && !checkAdmin(ws, msg.password)) return;
+
+      if (!String(msg.text).startsWith(PARTY_PFX_HEAD) && isBadText(msg.text)) {
+        if (msg.chat) safeSend(ws, { type: 'dm_note', text: NG_NOTE });
+        return;
+      }
 
       broadcastAll(
         {
@@ -659,6 +678,21 @@ wss.on('connection', (ws) => {
         if (!removed) { removed = new Set(); pendingFriendRemovals.set(targetId, removed); }
         removed.add(info.id);
       }
+      return;
+    }
+
+    // DM：指定した相手ひとりにだけ届ける
+    if (msg.type === 'dm') {
+      const targetId = typeof msg.to === 'string' ? msg.to.slice(0, 64) : '';
+      const text = typeof msg.text === 'string' ? msg.text.trim().slice(0, 60) : '';
+      if (!info.id || !targetId || targetId === info.id || !text) return;
+      if (isBadText(text)) return safeSend(ws, { type: 'dm_note', text: NG_NOTE });
+      if (Date.now() - (info.lastDm || 0) < 1000) return safeSend(ws, { type: 'dm_note', text: '少し待ってから送ってね' });
+      const target = findClientById(targetId);
+      if (!target) return safeSend(ws, { type: 'dm_note', text: '相手がオンラインではありません' });
+      info.lastDm = Date.now();
+      safeSend(target.ws, { type: 'dm', from: info.id, name: info.name, text });
+      safeSend(ws, { type: 'dm_sent', to: targetId, name: target.info?.name ?? '', text });
       return;
     }
 
