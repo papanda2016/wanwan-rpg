@@ -276,7 +276,19 @@ wss.on('connection', (ws) => {
     if (msg.type === 'pos') {
       const firstJoin = !info.id && !!msg.id;
       if (msg.id && typeof msg.id === 'string') info.id = msg.id.slice(0, 32);
-      if (typeof msg.name === 'string') info.name = msg.name.slice(0, 24);
+      if (typeof msg.name === 'string') {
+        const newName = msg.name.slice(0, 24);
+        if (newName !== info.name) {
+          info.name = newName;
+          // パーティー内の表示名も更新する
+          const partyId = playerParty.get(info.id);
+          const member = parties.get(partyId)?.members.find((m) => m.id === info.id);
+          if (member) {
+            member.name = newName;
+            sendPartyState(partyId);
+          }
+        }
+      }
       if (typeof msg.lv === 'number' && Number.isFinite(msg.lv)) info.lv = Math.max(1, Math.min(9999, Math.floor(msg.lv)));
       info.z = Number.isFinite(Number(msg.z)) ? Math.max(0, Math.min(999, Math.floor(Number(msg.z)))) : 0;
       info.dg = msg.dg ? 1 : 0;
@@ -594,6 +606,21 @@ wss.on('connection', (ws) => {
         if (!removed) { removed = new Set(); pendingFriendRemovals.set(targetId, removed); }
         removed.add(info.id);
       }
+      return;
+    }
+
+    // フレンドの位置。おたがいにフレンド登録している相手だけを返す
+    if (msg.type === 'friend_sync' || msg.type === 'friend_locate') {
+      const ids = Array.isArray(msg.friends) ? msg.friends.filter((v) => typeof v === 'string').slice(0, 200) : [];
+      info.friends = new Set(ids);
+      if (msg.type === 'friend_sync' || !info.id) return;
+      const list = [];
+      for (const other of clients.values()) {
+        if (!other.id || !other.room || !info.friends.has(other.id) || !other.friends?.has(info.id)) continue;
+        list.push({ id: other.id, name: other.name, lv: other.lv, z: other.z, dg: other.dg,
+          x: other.x || 0, y: other.y || 0, ins: !!other.ins, tr: !!other.tr });
+      }
+      safeSend(ws, { type: 'friend_locations', list });
       return;
     }
 
