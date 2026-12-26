@@ -39,6 +39,56 @@ const pendingFriendRequests = new Map();
 const pendingFriendRemovals = new Map();
 const GIFTABLE_ITEMS = new Set(['b1','b2','b3','b4','m1','m2','m3','c1','c2','c3','ms','xp','gr','sm','hu','hd','rs','cr','sr','sb','sg','sw','sk','bk','sp','dg','gs','bm']);
 
+// レイド: エリア番号 -> 開催する曜日（0=日 … 6=土）。時間は日本時間の8:00〜20:00
+const RAID_DAYS = {
+  0: [0,1,2,3,4,5,6], 4: [3,5], 6: [1,2,3], 8: [3,6], 10: [1,4], 12: [6,0], 13: [4,5],
+  15: [3,6], 17: [1,0], 18: [3,0], 20: [5,6], 22: [1,5], 23: [1,4], 32: [1,6],
+};
+const raidQueues = new Map(); // エリア番号 -> 待機中のwsのSet
+
+function raidOpen(z) {
+  const jst = new Date(Date.now() + 9 * 3600 * 1000);
+  const h = jst.getUTCHours();
+  return !!RAID_DAYS[z]?.includes(jst.getUTCDay()) && h >= 8 && h < 20;
+}
+
+function leaveRaidQueues(ws) {
+  for (const [z, q] of raidQueues) {
+    if (q.delete(ws)) for (const w of q) safeSend(w, { type: 'raid_wait', n: q.size });
+  }
+}
+
+function startRaid(members, z) {
+  const id = crypto.randomBytes(8).toString('hex');
+  for (const w of members) {
+    leaveRaidQueues(w);
+    clients.get(w).raid = id;
+    safeSend(w, { type: 'raid_start', id, z });
+  }
+}
+
+function joinRaid(ws, info, z) {
+  if (!info.id || !RAID_DAYS[z] || info.room !== `${z}:0`) return;
+  const note = (text) => safeSend(ws, { type: 'raid_note', text });
+  if (!raidOpen(z)) return note('今はレイドが開催していません。');
+  const party = parties.get(playerParty.get(info.id));
+  if (party) {
+    if (party.leader !== info.id) return note('パーティーを解除しないと入れません。');
+    startRaid(party.members.map((m) => findClientById(m.id)?.ws).filter(Boolean), z);
+    return;
+  }
+  if (!raidQueues.has(z)) raidQueues.set(z, new Set());
+  const q = raidQueues.get(z);
+  q.add(ws);
+  // 移動した人・切断した人・パーティーに入った人は待機から外す
+  for (const w of q) {
+    const c = clients.get(w);
+    if (!c || c.room !== `${z}:0` || playerParty.has(c.id) || w.readyState !== WebSocket.OPEN) q.delete(w);
+  }
+  if (q.size >= 3) startRaid([...q].slice(0, 3), z);
+  else for (const w of q) safeSend(w, { type: 'raid_wait', n: q.size });
+}
+
 // 一斉凍結状態
 let globalFreezeUntil = 0;
 
@@ -294,7 +344,9 @@ wss.on('connection', (ws) => {
       info.dg = msg.dg ? 1 : 0;
 
       // 部屋キーはサーバー側で決定し、クライアント申告の room は信用しない。
-      const nextRoom = `${info.z}:${info.dg}`;
+      // レイド中は、サーバーが決めたメンバーだけの専用部屋にする。
+      if (info.room?.startsWith('raid:') && msg.rd !== info.raid) info.raid = null;
+      const nextRoom = info.raid && msg.rd === info.raid ? `raid:${info.raid}` : `${info.z}:${info.dg}`;
       const oldRoom = info.room;
       const roomChanged = oldRoom !== nextRoom;
 
@@ -452,7 +504,8 @@ wss.on('connection', (ws) => {
           killer: info.id,
         });
         // 通常エリアのボスは撃破から30秒後に同じ場所へ復活
-        if (enemy.b && !enemy.gb && !enemy.ch && !enemy.arena) {
+        if (roomKey.startsWith('raid:') && enemy.raid) broadcastRoom(roomKey, { type: 'raid_clear', room: roomKey });
+        if (!roomKey.startsWith('raid:') && enemy.b && !enemy.gb && !enemy.ch && !enemy.arena) {
           const bossCopy = JSON.parse(JSON.stringify(enemy));
           const area = Number(String(roomKey).split(':')[0]);
           setTimeout(() => {
@@ -608,6 +661,9 @@ wss.on('connection', (ws) => {
       }
       return;
     }
+
+    if (msg.type === 'raid_join') return joinRaid(ws, info, Number(msg.z));
+    if (msg.type === 'raid_cancel') return leaveRaidQueues(ws);
 
     // フレンドの位置。おたがいにフレンド登録している相手だけを返す
     if (msg.type === 'friend_sync' || msg.type === 'friend_locate') {
@@ -766,6 +822,7 @@ wss.on('connection', (ws) => {
   ws.on('close', () => {
     const info = clients.get(ws);
     clients.delete(ws);
+    leaveRaidQueues(ws);
 
     if (info) {
       if (info.id) {
