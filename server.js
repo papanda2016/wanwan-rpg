@@ -34,6 +34,9 @@ const parties = new Map();
 const playerParty = new Map();
 // プレゼント申請: token -> { fromId, toId, itemId, fromName, timer }
 const pendingGifts = new Map();
+// フレンド申請: 相手ID -> 申請者IDのSet（フレンド一覧そのものは各ブラウザに保存）
+const pendingFriendRequests = new Map();
+const pendingFriendRemovals = new Map();
 const GIFTABLE_ITEMS = new Set(['b1','b2','b3','b4','m1','m2','m3','c1','c2','c3','ms','xp','gr','sm','hu','hd','rs','cr','sr','sb','sg','sw','sk','bk','sp','dg','gs','bm']);
 
 // 一斉凍結状態
@@ -254,9 +257,6 @@ wss.on('connection', (ws) => {
     // 駅の行き先を選んだ運転手から、同乗者をその場に残して自動で降ろす。
     if (msg.type === 'ride_dismount_all') {
       if (!info.id || !info.room) return;
-      // 駅の行き先を選んだ時点で、次のエリア移動では同乗者を絶対に追従させない。
-      // フラグを先に立てることで、同乗者の状態同期とのタイミング競合も防ぐ。
-      info.keepPassengersInOldRoomOnNextTransfer = true;
       clients.forEach((passengerWs, passenger) => {
         if (passengerWs === ws || passenger.room !== info.room || passenger.ridingWith !== info.id || passengerWs.readyState !== WebSocket.OPEN) return;
         passenger.ridingWith = null;
@@ -288,20 +288,17 @@ wss.on('connection', (ws) => {
 
       if (roomChanged) {
         if (oldRoom) {
-          // 通常のエリア移動では同乗者も追従する。駅で降車処理済みなら追従させない。
-          if (!info.keepPassengersInOldRoomOnNextTransfer) {
-            clients.forEach((passenger, passengerWs) => {
-              if (passengerWs !== ws && passenger.room === oldRoom && passenger.ridingWith === info.id && passengerWs.readyState === WebSocket.OPEN) {
-                safeSend(passengerWs, {
-                  type: 'ride_transfer', id: info.id, name: info.name, lv: info.lv,
-                  x: Number(msg.x) || 0, y: Number(msg.y) || 0, d: Number(msg.d) || 0,
-                  an: Number(msg.an) || 0, z: info.z, dg: info.dg,
-                  ins: !!msg.ins, ride: msg.ride || null, room: nextRoom,
-                });
-              }
-            });
-          }
-          info.keepPassengersInOldRoomOnNextTransfer = false;
+          // 同乗者には先に運転手の移動先を通知し、同乗状態のまま新エリアへ移す。
+          clients.forEach((passenger, passengerWs) => {
+            if (passengerWs !== ws && passenger.room === oldRoom && passenger.ridingWith === info.id && passengerWs.readyState === WebSocket.OPEN) {
+              safeSend(passengerWs, {
+                type: 'ride_transfer', id: info.id, name: info.name, lv: info.lv,
+                x: Number(msg.x) || 0, y: Number(msg.y) || 0, d: Number(msg.d) || 0,
+                an: Number(msg.an) || 0, z: info.z, dg: info.dg,
+                ins: !!msg.ins, ride: msg.ride || null, room: nextRoom,
+              });
+            }
+          });
           // エリア移動を旧エリアだけに通知し、旧エリアの表示から即時削除。
           broadcastRoom(oldRoom, { type: 'peer_left', id: info.id, room: oldRoom }, ws);
           const old = rooms.get(oldRoom);
@@ -349,7 +346,14 @@ wss.on('connection', (ws) => {
       info.ride = msg.ride && typeof msg.ride === 'string' ? msg.ride.slice(0, 24) : null;
       info.ridingWith = msg.ridingWith && typeof msg.ridingWith === 'string' ? msg.ridingWith.slice(0, 32) : null;
 
-      if (firstJoin) broadcastOnlineCount();
+      if (firstJoin) {
+        broadcastOnlineCount();
+        const removed = pendingFriendRemovals.get(info.id);
+        if (removed && removed.size) {
+          for (const friendId of removed) safeSend(ws, { type: 'friend_removed', friendId, friendName: 'フレンド' });
+          pendingFriendRemovals.delete(info.id);
+        }
+      }
 
       // 位置情報は同じエリア（部屋）のプレイヤーにだけ配信する。
       broadcastRoom(nextRoom, { ...msg, room: nextRoom }, ws);
@@ -538,7 +542,62 @@ wss.on('connection', (ws) => {
       return;
     }
 
-    // 6. パーティー機能
+    // 6. フレンド機能（フレンドID一覧は各ブラウザのlocalStorageに保存）
+    if (msg.type === 'friend_request') {
+      const targetId = typeof msg.to === 'string' ? msg.to.slice(0, 64) : '';
+      if (!info.id || !targetId || targetId === info.id) return;
+      const target = findClientById(targetId);
+      if (!target) {
+        safeSend(ws, { type: 'friend_note', text: '相手がオンラインではありません' });
+        return;
+      }
+      let requests = pendingFriendRequests.get(targetId);
+      if (!requests) { requests = new Set(); pendingFriendRequests.set(targetId, requests); }
+      if (requests.has(info.id)) {
+        safeSend(ws, { type: 'friend_note', text: 'フレンド申請は送信済みだよ' });
+        return;
+      }
+      requests.add(info.id);
+      safeSend(target.ws, { type: 'friend_request', from: info.id, name: info.name });
+      safeSend(ws, { type: 'friend_note', text: target.info.name + 'さんにフレンド申請を送ったよ！' });
+      return;
+    }
+
+    if (msg.type === 'friend_reply') {
+      const fromId = typeof msg.from === 'string' ? msg.from.slice(0, 64) : '';
+      const requests = pendingFriendRequests.get(info.id);
+      if (!fromId || !requests || !requests.has(fromId)) return;
+      requests.delete(fromId);
+      if (!requests.size) pendingFriendRequests.delete(info.id);
+      const requester = findClientById(fromId);
+      if (!msg.accept) {
+        if (requester) safeSend(requester.ws, { type: 'friend_note', text: info.name + 'さんは申請をことわったよ' });
+        return;
+      }
+      if (!requester) {
+        safeSend(ws, { type: 'friend_note', text: '申請した人がオフラインになったよ' });
+        return;
+      }
+      safeSend(requester.ws, { type: 'friend_added', friendId: info.id, friendName: info.name });
+      safeSend(ws, { type: 'friend_added', friendId: requester.info.id, friendName: requester.info.name });
+      return;
+    }
+
+    if (msg.type === 'friend_remove') {
+      const targetId = typeof msg.to === 'string' ? msg.to.slice(0, 64) : '';
+      if (!info.id || !targetId || targetId === info.id) return;
+      const target = findClientById(targetId);
+      if (target) {
+        safeSend(target.ws, { type: 'friend_removed', friendId: info.id, friendName: info.name });
+      } else {
+        let removed = pendingFriendRemovals.get(targetId);
+        if (!removed) { removed = new Set(); pendingFriendRemovals.set(targetId, removed); }
+        removed.add(info.id);
+      }
+      return;
+    }
+
+    // 7. パーティー機能
     if (msg.type === 'party_invite') {
       if (!info.id || !msg.to) return;
       if (playerParty.has(info.id)) {
@@ -627,7 +686,7 @@ wss.on('connection', (ws) => {
       return;
     }
 
-    // 7. 作者コマンド（凍結・敵消滅・一斉凍結）
+    // 8. 作者コマンド（凍結・敵消滅・一斉凍結）
     if (String(msg.type).startsWith('admin_') && !checkAdmin(ws, msg.password)) return;
 
     if (msg.type === 'admin_list_players') {
@@ -683,6 +742,12 @@ wss.on('connection', (ws) => {
 
     if (info) {
       if (info.id) {
+        // 切断したプレイヤーが関係する未処理のフレンド申請を片付ける。
+        pendingFriendRequests.delete(info.id);
+        for (const [targetId, requests] of pendingFriendRequests) {
+          requests.delete(info.id);
+          if (!requests.size) pendingFriendRequests.delete(targetId);
+        }
         for (const [token, gift] of pendingGifts) {
           if (gift.fromId === info.id || gift.toId === info.id) {
             clearTimeout(gift.timer);
