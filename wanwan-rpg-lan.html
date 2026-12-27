@@ -115,7 +115,7 @@ ws.onmessage=ev=>{try{const m=JSON.parse(ev.data);if(!m)return;
   if(m.type==='push_token')onPushToken(m.token);
   if(m.type==='friend_token'&&isFriend(m.id)&&friendTokens[m.id]!==m.token){friendTokens[m.id]=m.token;saveTokens()}
   if(m.type==='friend_token_gone'){delete friendTokens[m.id];saveTokens()}
-  if(m.type==='deco_state'&&Array.isArray(m.deco)){sharedDeco=m.deco;saveDeco()}
+  if(m.type==='deco_state'&&Array.isArray(m.deco)){sharedDeco=m.deco.map(decoList);saveDeco()}
   if(m.type==='friend_request')friendInvite(m.from,m.name);
   if(m.type==='friend_added'){addFriend(m.friendId);toast((m.friendName||'プレイヤー')+'さんとフレンドになったよ！',3200)}
   if(m.type==='friend_removed'){removeFriendLocal(m.friendId);toast((m.friendName||'フレンド')+'さんとのフレンドを解除したよ',2800)}
@@ -1550,11 +1550,16 @@ function xhatTick(){
   if(now!==S.xhLast){S.xhLast=now;try{localStorage.setItem(key,now)}catch(_){}}
 }
 // ===== 花壇の外にかざった花（全員に見える。同じ場所は、後からかざった花になる） =====
-let sharedDeco=Array(6).fill(null);
-try{const v=JSON.parse(localStorage.getItem('ww_deco_shared'));if(Array.isArray(v))sharedDeco=v}catch(_){}
+const DECO_MAX=10; // 1か所にかざれる本数。こえたら古い順に消える
+const decoList=v=>(Array.isArray(v)?v:v?[v]:[]).filter(d=>d&&d.k).slice(-DECO_MAX); // 前の形式（1本だけ）も読める
+let sharedDeco=Array.from({length:6},()=>[]);
+try{const v=JSON.parse(localStorage.getItem('ww_deco_shared'));if(Array.isArray(v))sharedDeco=sharedDeco.map((_,i)=>decoList(v[i]))}catch(_){}
 const saveDeco=()=>{try{localStorage.setItem('ww_deco_shared',JSON.stringify(sharedDeco))}catch(_){}};
-const decoK=i=>sharedDeco[i]&&FLOWERS[sharedDeco[i].k]?sharedDeco[i].k:null;
-function setDeco(i,k){sharedDeco[i]={k,t:Date.now()};saveDeco();wsSend({type:'deco_set',i,k})}
+const decoKs=i=>decoList(sharedDeco[i]).map(d=>d.k).filter(k=>FLOWERS[k]);
+function setDeco(i,k){
+  if(ws.readyState===1){wsSend({type:'deco_set',i,k});return} // オンラインならサーバーの返事で反映する
+  sharedDeco[i]=decoList([...decoList(sharedDeco[i]),{k,t:Date.now()}]);saveDeco();
+}
 // ===== 花壇（自分だけの花壇。この端末に保存） =====
 const FLOWERS={};
 for(const [p,kind,price,list] of [['t','チューリップ',100,[['r','赤','#e83a3a'],['y','黄','#ffd93a'],['w','白','#ffffff'],['p','ピンク','#ff8fc0']]],['r','バラ',150,[['r','赤','#d61f3a'],['y','黄','#f5c518'],['p','ピンク','#ff77a8'],['k','黒','#3a2a36'],['g','金','#d4a017']]]])
@@ -1583,7 +1588,7 @@ function flowerShop(){
     {t:'🪣 水桶　100G',k:1,f:()=>{msg=buyBucket(100)}},{t:'💐 ガーデニングする',k:1,f:()=>gardening()},{t:'とじる'}],()=>'もっているお金：'+S.gold+'G　'+msg);
 }
 function gardening(){
-  openM('どこに かざる？',()=>[...SPOTS.map((n,i)=>({t:n+(decoK(i)?'<br><small>いま：'+FLOWERS[decoK(i)].n+'</small>':''),k:1,f:()=>pickFlower(i)})),{t:'もどる',k:1,f:()=>flowerShop()}]);
+  openM('どこに かざる？',()=>[...SPOTS.map((n,i)=>({t:n+'<br><small>いま：'+decoKs(i).length+'本（'+DECO_MAX+'本まで）</small>',k:1,f:()=>pickFlower(i)})),{t:'もどる',k:1,f:()=>flowerShop()}]);
 }
 function pickFlower(i){
   openM(SPOTS[i],()=>{const G=gd(),L=Object.entries(G.flowers).filter(([,n])=>n>0).map(([k,n])=>({t:FLOWERS[k].n+'　x'+n,f:()=>{G.flowers[k]--;gdSave();setDeco(i,k);toast(SPOTS[i]+'に '+FLOWERS[k].n+'を かざった！',2500)}}));
@@ -1636,14 +1641,19 @@ function drawGarden(){
     if(left>0){TX(mmss(left),x+16,y-4,'#fff',7,'center');if(p.w)R('#40a0ff',x+28,y+2,3,4)}});
   TX('花壇',X(19*T),Y(4*T+4),'#fff',9,'center');
   const wx=X(WELL.x),wy=Y(WELL.y);R('#8a8a96',wx+4,wy+14,24,16);R('#a8a8b4',wx+2,wy+12,28,4);R('#2a6aa8',wx+8,wy+15,16,4);R('#7a4a22',wx+4,wy-2,3,16);R('#7a4a22',wx+25,wy-2,3,16);R('#c0392b',wx,wy-8,32,7);TX('井戸',wx+16,wy-11,'#fff',8,'center');
-  const row=(k,x,y,n,dx=10,dy=0)=>{for(let i=0;i<n;i++)bloom(X(x+i*dx),Y(y+i*dy),k)};
-  const d=SPOTS.map((_,i)=>decoK(i)),home=hs.find(q=>q.m);
-  if(d[0]){row(d[0],(MW/2-6)*T,24,5);row(d[0],(MW/2+3)*T,24,5)}
-  if(d[1]){row(d[1],60,84,11,13);row(d[1],60,194,11,13);row(d[1],52,98,7,0,14);row(d[1],196,98,7,0,14)}
-  if(d[2])row(d[2],328,176,3);
-  if(d[3])row(d[3],424,176,3);
-  if(d[4]&&home){row(d[4],home.x*T,(home.y+home.h)*T,3,9);row(d[4],(home.x+home.w)*T-24,(home.y+home.h)*T,3,9)}
-  if(d[5]){const y=(CASTLE.y+CASTLE.h)*T+2;row(d[5],(MW/2-8)*T,y,9);row(d[5],(MW/2+3)*T,y,9)}
+  // 場所ごとに10本分の位置を決め、古い花から順に並べる
+  const home=hs.find(q=>q.m),grid=(x,y,dx,dy)=>Array.from({length:10},(_,i)=>[x+(i%5)*dx,y+(i/5|0)*dy]);
+  const sides=(x1,x2,y,dx)=>Array.from({length:10},(_,i)=>[(i&1?x2:x1)+(i>>1)*dx,y]);
+  const cy2=(CASTLE.y+CASTLE.h)*T+2;
+  const places=[
+    sides((MW/2-6)*T,(MW/2+3)*T,24,10),
+    [[68,84],[100,84],[132,84],[164,84],[68,194],[100,194],[132,194],[164,194],[52,140],[196,140]],
+    grid(304,170,10,14),
+    grid(424,170,10,14),
+    home?grid(home.x*T,(home.y+home.h)*T,(home.w*T-6)/4,12):[],
+    sides((MW/2-8)*T,(MW/2+3)*T,cy2,15),
+  ];
+  places.forEach((list,i)=>decoKs(i).forEach((k,n)=>{if(list[n])bloom(X(list[n][0]),Y(list[n][1]),k)}));
 }
 const onCity0=()=>z===0&&!dg&&!ins&&!raidNow&&!arena;
 const gardenGround=seaGround;

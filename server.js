@@ -188,10 +188,21 @@ app.get('/manifest.json', (req, res) => res.json({ name: 'ワンワンRPG', shor
 // ===== 花壇の外のガーデニング（全員で共有） =====
 const DECO_KEYS = new Set(['t_r', 't_y', 't_w', 't_p', 'r_r', 'r_y', 'r_p', 'r_k', 'r_g', 'st']);
 const DECO_FILE = path.join(__dirname, 'garden-deco.json');
-let sharedDeco = Array(6).fill(null);
+const DECO_MAX = 10; // 1か所の本数。こえたら古い順に消える
+// 古い順に並べて、重複を除き、新しい DECO_MAX 本だけ残す（前の形式の1本だけの保存も読める）
+function cleanDeco(...values) {
+  const map = new Map();
+  for (const d of values.flat()) {
+    if (!d || !DECO_KEYS.has(d.k) || !Number.isFinite(d.t)) continue;
+    const t = Math.min(d.t, Date.now());
+    map.set(`${t}:${d.k}`, { k: d.k, t });
+  }
+  return [...map.values()].sort((a, b) => a.t - b.t).slice(-DECO_MAX);
+}
+let sharedDeco = Array.from({ length: 6 }, () => []);
 try {
   const saved = JSON.parse(fs.readFileSync(DECO_FILE, 'utf8'));
-  if (Array.isArray(saved)) sharedDeco = sharedDeco.map((_, i) => saved[i] || null);
+  if (Array.isArray(saved)) sharedDeco = sharedDeco.map((_, i) => cleanDeco(saved[i]));
 } catch (_) {}
 function sendDeco() {
   for (const w of clients.keys()) safeSend(w, { type: 'deco_state', deco: sharedDeco });
@@ -202,17 +213,17 @@ function saveSharedDeco() {
 function handleDeco(ws, msg) {
   if (msg.type === 'deco_set') {
     if (!Number.isInteger(msg.i) || msg.i < 0 || msg.i > 5 || !DECO_KEYS.has(msg.k)) return;
-    sharedDeco[msg.i] = { k: msg.k, t: Date.now() };
+    // 同じ瞬間の花が1本にまとまらないように、時刻は必ず前より後にする
+    const last = sharedDeco[msg.i].at(-1);
+    sharedDeco[msg.i] = [...sharedDeco[msg.i], { k: msg.k, t: Math.max(Date.now(), (last?.t || 0) + 1) }].slice(-DECO_MAX);
     saveSharedDeco();
     return sendDeco();
   }
   // サーバーが再起動して消えた分は、プレイヤーの端末に残っている新しい方で戻す
   let changed = false;
   for (let i = 0; i < 6; i++) {
-    const d = Array.isArray(msg.deco) ? msg.deco[i] : null;
-    if (!d || !DECO_KEYS.has(d.k) || !Number.isFinite(d.t)) continue;
-    const t = Math.min(d.t, Date.now());
-    if (!sharedDeco[i] || t > sharedDeco[i].t) { sharedDeco[i] = { k: d.k, t }; changed = true; }
+    const merged = cleanDeco(sharedDeco[i], Array.isArray(msg.deco) ? msg.deco[i] : null);
+    if (JSON.stringify(merged) !== JSON.stringify(sharedDeco[i])) { sharedDeco[i] = merged; changed = true; }
   }
   if (changed) { saveSharedDeco(); return sendDeco(); }
   safeSend(ws, { type: 'deco_state', deco: sharedDeco });
