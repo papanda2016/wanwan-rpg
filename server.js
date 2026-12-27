@@ -43,7 +43,9 @@ const GIFTABLE_ITEMS = new Set(['b1','b2','b3','b4','m1','m2','m3','c1','c2','c3
 const RAID_DAYS = {
   0: [0,1,2,3,4,5,6], 4: [3,5], 6: [1,2,3], 8: [3,6], 10: [1,4], 12: [6,0], 13: [4,5],
   15: [3,6], 17: [1,0], 18: [3,0], 20: [5,6], 22: [1,5], 23: [1,4], 32: [1,6],
+  5901: [0,1,2,3,4,5,6], 5902: [0,1,2,3,4,5,6], 5903: [0,1,2,3,4,5,6],
 };
+const raidArea = (k) => (k > 100 ? Math.floor(k / 100) : k);
 const raidQueues = new Map(); // エリア番号 -> 待機中のwsのSet
 
 function raidOpen(z) {
@@ -68,7 +70,7 @@ function startRaid(members, z) {
 }
 
 function joinRaid(ws, info, z) {
-  if (!info.id || !RAID_DAYS[z] || info.room !== `${z}:0`) return;
+  if (!info.id || !RAID_DAYS[z] || info.room !== `${raidArea(z)}:0`) return;
   const note = (text) => safeSend(ws, { type: 'raid_note', text });
   if (!raidOpen(z)) return note('今はレイドが開催していません。');
   const party = parties.get(playerParty.get(info.id));
@@ -83,7 +85,7 @@ function joinRaid(ws, info, z) {
   // 移動した人・切断した人・パーティーに入った人は待機から外す
   for (const w of q) {
     const c = clients.get(w);
-    if (!c || c.room !== `${z}:0` || playerParty.has(c.id) || w.readyState !== WebSocket.OPEN) q.delete(w);
+    if (!c || c.room !== `${raidArea(z)}:0` || playerParty.has(c.id) || w.readyState !== WebSocket.OPEN) q.delete(w);
   }
   if (q.size >= 3) startRaid([...q].slice(0, 3), z);
   else for (const w of q) safeSend(w, { type: 'raid_wait', n: q.size });
@@ -235,16 +237,19 @@ function handleBerry(ws, info, msg) {
   if (!info.id) return;
   const best = Math.max(0, Math.min(999, Math.floor(Number(msg.best) || 0)));
   const friends = new Set(Array.isArray(msg.friends) ? msg.friends.filter((v) => typeof v === 'string').slice(0, 200) : []);
-  const old = berryRecords.get(info.id);
-  berryRecords.set(info.id, { name: info.name, best: Math.max(best, old?.best || 0), friends });
+  const game = msg.game === 'train' ? 'train' : 'berry';
+  const key = `${game}:${info.id}`;
+  const old = berryRecords.get(key);
+  berryRecords.set(key, { name: info.name, best: Math.max(best, old?.best || 0), friends });
   const party = parties.get(playerParty.get(info.id));
   const inParty = new Set((party?.members || []).map((m) => m.id));
   const list = [];
-  for (const [id, r] of berryRecords) {
-    if (id === info.id || !r.best) continue;
+  for (const [k, r] of berryRecords) {
+    const id = k.slice(game.length + 1);
+    if (!k.startsWith(`${game}:`) || id === info.id || !r.best) continue;
     if (inParty.has(id) || (friends.has(id) && r.friends.has(info.id))) list.push({ name: r.name, best: r.best });
   }
-  safeSend(ws, { type: 'berry_rank', list: list.sort((a, b) => b.best - a.best).slice(0, 50) });
+  safeSend(ws, { type: 'berry_rank', game, list: list.sort((a, b) => b.best - a.best).slice(0, 50) });
 }
 
 // 一斉凍結状態
