@@ -129,7 +129,7 @@ function openToken(token) {
 }
 function notifyOnline(ws, info, ownerId) {
   const data = openToken(info.tokens?.get(ownerId) || '');
-  if (!pushReady || !info.id || !info.name || !data || data.o !== ownerId || !info.friends?.has(ownerId)) return;
+  if (!pushReady || info.quiet || !info.id || !info.name || !data || data.o !== ownerId || !info.friends?.has(ownerId)) return;
   const key = ownerId + '<' + info.id;
   if (Date.now() - (pushSentAt.get(key) || 0) < 10 * 60 * 1000) return;
   pushSentAt.set(key, Date.now());
@@ -790,6 +790,7 @@ wss.on('connection', (ws) => {
     if (msg.type === 'friend_sync' || msg.type === 'friend_locate') {
       const ids = Array.isArray(msg.friends) ? msg.friends.filter((v) => typeof v === 'string').slice(0, 200) : [];
       info.friends = new Set(ids);
+      if (msg.type === 'friend_sync') info.quiet = !!msg.quiet;
       if (msg.type === 'friend_sync' || !info.id) return;
       const list = [];
       for (const other of clients.values()) {
