@@ -102,6 +102,86 @@ function isBadText(value) {
 }
 const NG_NOTE = '不適切な言葉や個人情報がふくまれているので送れません';
 
+// ===== フレンドのオンライン通知（Webプッシュ） =====
+let webpush = null;
+try { webpush = require('web-push'); } catch (_) { console.warn('web-push が未インストールのため通知は使えません'); }
+const VAPID_PUBLIC = process.env.VAPID_PUBLIC_KEY || '';
+const VAPID_PRIVATE = process.env.VAPID_PRIVATE_KEY || '';
+const pushReady = !!(webpush && VAPID_PUBLIC && VAPID_PRIVATE);
+const tokenKey = crypto.createHash('sha256').update('push:' + VAPID_PRIVATE).digest();
+const pushSentAt = new Map(); // 同じ人の通知は10分に1回まで
+const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)$/;
+
+// 通知の宛先は暗号化して相手の端末に預ける（サーバーが再起動しても使えるように）
+function sealToken(data) {
+  const iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv('aes-256-gcm', tokenKey, iv);
+  const body = Buffer.concat([c.update(JSON.stringify(data), 'utf8'), c.final()]);
+  return Buffer.concat([iv, c.getAuthTag(), body]).toString('base64url');
+}
+function openToken(token) {
+  try {
+    const b = Buffer.from(token, 'base64url');
+    const d = crypto.createDecipheriv('aes-256-gcm', tokenKey, b.subarray(0, 12));
+    d.setAuthTag(b.subarray(12, 28));
+    return JSON.parse(Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8'));
+  } catch (_) { return null; }
+}
+function notifyOnline(ws, info, ownerId) {
+  const data = openToken(info.tokens?.get(ownerId) || '');
+  if (!pushReady || !info.id || !info.name || !data || data.o !== ownerId || !info.friends?.has(ownerId)) return;
+  const key = ownerId + '<' + info.id;
+  if (Date.now() - (pushSentAt.get(key) || 0) < 10 * 60 * 1000) return;
+  pushSentAt.set(key, Date.now());
+  const payload = JSON.stringify({ from: info.id, body: `フレンドの${info.name}さんがオンラインです！` });
+  webpush.sendNotification(data.s, payload, {
+    TTL: 300,
+    vapidDetails: { subject: 'https://github.com', publicKey: VAPID_PUBLIC, privateKey: VAPID_PRIVATE },
+  }).catch((e) => {
+    if (e.statusCode === 404 || e.statusCode === 410) safeSend(ws, { type: 'friend_token_gone', id: ownerId });
+    else console.warn('通知の送信に失敗', e.statusCode || e.message);
+  });
+}
+function handlePush(ws, info, msg) {
+  if (msg.type === 'push_register') {
+    const s = msg.sub;
+    let url = null;
+    try { url = new URL(s.endpoint); } catch (_) {}
+    if (!pushReady || !info.id || url?.protocol !== 'https:' || !PUSH_HOSTS.test(url.hostname)
+      || typeof s.keys?.p256dh !== 'string' || typeof s.keys?.auth !== 'string') {
+      return safeSend(ws, { type: 'push_token', token: null });
+    }
+    const sub = { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh.slice(0, 200), auth: s.keys.auth.slice(0, 100) } };
+    return safeSend(ws, { type: 'push_token', token: sealToken({ o: info.id, s: sub }) });
+  }
+  if (typeof msg.token !== 'string' || msg.token.length > 4000) return;
+  if (msg.type === 'push_share') {
+    // おたがいにフレンドで、いまオンラインの相手にだけ宛先を預ける
+    if (!info.id || openToken(msg.token)?.o !== info.id) return;
+    for (const [w, c] of clients) {
+      if (c.id && info.friends?.has(c.id) && c.friends?.has(info.id)) safeSend(w, { type: 'friend_token', id: info.id, token: msg.token });
+    }
+    return;
+  }
+  if (msg.type === 'push_friend' && typeof msg.id === 'string') {
+    info.tokens = info.tokens || new Map();
+    if (info.tokens.size < 200) info.tokens.set(msg.id, msg.token);
+    notifyOnline(ws, info, msg.id);
+  }
+}
+app.get('/push-key', (req, res) => res.json({ key: pushReady ? VAPID_PUBLIC : null }));
+app.get('/sw.js', (req, res) => res.type('application/javascript').send(`
+self.addEventListener('push', (e) => {
+  const d = e.data ? e.data.json() : {};
+  e.waitUntil(self.registration.showNotification('ワンワンRPG', { body: d.body || '', tag: 'friend-' + d.from }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(clients.matchAll({ type: 'window' }).then((l) => (l[0] ? l[0].focus() : clients.openWindow('/'))));
+});
+`));
+app.get('/manifest.json', (req, res) => res.json({ name: 'ワンワンRPG', short_name: 'ワンワンRPG', start_url: '/', display: 'standalone' }));
+
 // 一斉凍結状態
 let globalFreezeUntil = 0;
 
@@ -356,6 +436,8 @@ wss.on('connection', (ws) => {
       if (typeof msg.lv === 'number' && Number.isFinite(msg.lv)) info.lv = Math.max(1, Math.min(9999, Math.floor(msg.lv)));
       info.z = Number.isFinite(Number(msg.z)) ? Math.max(0, Math.min(999, Math.floor(Number(msg.z)))) : 0;
       info.dg = msg.dg ? 1 : 0;
+      info.col = Math.max(0, Math.min(9, Math.floor(Number(msg.col) || 0)));
+      if (firstJoin) for (const owner of info.tokens?.keys() || []) setImmediate(notifyOnline, ws, info, owner);
 
       // 部屋キーはサーバー側で決定し、クライアント申告の room は信用しない。
       // レイド中は、サーバーが決めたメンバーだけの専用部屋にする。
@@ -373,7 +455,7 @@ wss.on('connection', (ws) => {
                 type: 'ride_transfer', id: info.id, name: info.name, lv: info.lv,
                 x: Number(msg.x) || 0, y: Number(msg.y) || 0, d: Number(msg.d) || 0,
                 an: Number(msg.an) || 0, z: info.z, dg: info.dg,
-                ins: !!msg.ins, ride: msg.ride || null, room: nextRoom,
+                ins: !!msg.ins, ride: msg.ride || null, col: info.col, room: nextRoom,
               });
             }
           });
@@ -395,7 +477,7 @@ wss.on('connection', (ws) => {
               x: other.x || 0, y: other.y || 0, d: other.d || 0, an: other.an || 0,
               z: other.z, dg: other.dg, ins: !!other.ins, tr: !!other.tr,
               jh: other.jh || 0, dd: !!other.dd, em: other.em || '', ei: other.ei || 0,
-              ride: other.ride || null, ridingWith: other.ridingWith || null,
+              ride: other.ride || null, col: other.col || 0, ridingWith: other.ridingWith || null,
               room: nextRoom,
             });
           }
@@ -695,6 +777,8 @@ wss.on('connection', (ws) => {
       safeSend(ws, { type: 'dm_sent', to: targetId, name: target.info?.name ?? '', text });
       return;
     }
+
+    if (msg.type === 'push_register' || msg.type === 'push_share' || msg.type === 'push_friend') return handlePush(ws, info, msg);
 
     if (msg.type === 'raid_join') return joinRaid(ws, info, Number(msg.z));
     if (msg.type === 'raid_cancel') return leaveRaidQueues(ws);

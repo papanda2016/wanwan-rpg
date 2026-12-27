@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>ワンワンRPG</title>
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><link rel="manifest" href="/manifest.json"><title>ワンワンRPG</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
 <style>
@@ -60,7 +60,7 @@ const FRIEND_KEY='ww_friend_ids_v1';let friendIds=new Set();try{const a=JSON.par
 function saveFriendIds(){try{localStorage.setItem(FRIEND_KEY,JSON.stringify([...friendIds]))}catch(_){}wsSend({type:'friend_sync',friends:[...friendIds]})}
 function isFriend(id){return friendIds.has(String(id))}
 function addFriend(id){if(!id||id===myId)return;friendIds.add(String(id));saveFriendIds()}
-function removeFriendLocal(id){friendIds.delete(String(id));saveFriendIds()}
+function removeFriendLocal(id){friendIds.delete(String(id));saveFriendIds();forgetFriendPush(String(id))}
 // 通信できない環境（HTMLを直接開いた場合など）では、通信なしの普通のゲームとして動かす
 const wsUrl=(/^https?:$/.test(location.protocol)&&location.host)?(location.protocol==='https:'?'wss://':'ws://')+location.host:null;
 const dummyWs=()=>({readyState:3,send(){},close(){}});
@@ -85,7 +85,7 @@ function applyEnemyWorld(m){
   }
 }
 function bindWs(){
-ws.onopen=()=>{wsEverOpen=true;wsSend({type:'friend_sync',friends:[...friendIds]});hideNetWait();$('netStatus').textContent='サーバーにつながったよ（ゲーム開始で参加）'};
+ws.onopen=()=>{wsEverOpen=true;wsSend({type:'friend_sync',friends:[...friendIds]});sendFriendTokens();hideNetWait();$('netStatus').textContent='サーバーにつながったよ（ゲーム開始で参加）'};
 ws.onclose=()=>{for(const key of [...giftReservations.keys()])giftRestore(key);for(const id in peers)delete peers[id];localPeerRoom='';raidWait=null;if(raidNow)warp(raidNow.z);if(!arenaOffline)showNetWait();$('netStatus').textContent='未接続（再接続をこころみ中…）';netHost=false;onlineN=0;ridingWith=null;party=null;partyRender();if(wsEverOpen&&!arenaOffline)setTimeout(connectWs,2000);else $('netStatus').textContent=arenaOffline?'闘技場：オフライン':'未接続（オフライン）'};
 ws.onerror=()=>{if(!arenaOffline)showNetWait();$('netStatus').textContent='接続エラー'};
 ws.onmessage=ev=>{try{const m=JSON.parse(ev.data);if(!m)return;
@@ -112,6 +112,9 @@ ws.onmessage=ev=>{try{const m=JSON.parse(ev.data);if(!m)return;
   if(m.type==='dm'){dmAdd({id:m.from,name:m.name,text:m.text});toast('✉ '+m.name+'さんからDMがきたよ',3000)}
   if(m.type==='dm_sent'){dmAdd({id:m.to,name:m.name,text:m.text,mine:true});toast('DMを送ったよ',1500)}
   if(m.type==='dm_note')toast(m.text,2500);
+  if(m.type==='push_token')onPushToken(m.token);
+  if(m.type==='friend_token'&&isFriend(m.id)&&friendTokens[m.id]!==m.token){friendTokens[m.id]=m.token;saveTokens()}
+  if(m.type==='friend_token_gone'){delete friendTokens[m.id];saveTokens()}
   if(m.type==='friend_request')friendInvite(m.from,m.name);
   if(m.type==='friend_added'){addFriend(m.friendId);toast((m.friendName||'プレイヤー')+'さんとフレンドになったよ！',3200)}
   if(m.type==='friend_removed'){removeFriendLocal(m.friendId);toast((m.friendName||'フレンド')+'さんとのフレンドを解除したよ',2800)}
@@ -251,7 +254,23 @@ function drawCar(r,x,y,d,an){
     R('#bbb',x+14,y+14,2,2);
   }
 }
-function chr(c,k,x,y,d,fr){y+=fr?1:0;const u=(o,a,b,w,h)=>R(o,x+a,y+b,w,h,c),ex=d==2?-1:d==3?1:0,bk=d==0;
+// ===== キャラの色 =====
+// 並び順：0まるまる 1ワンコ 2にゃんこ 3ボールくん。2つ目は、もとの色→変更後の色
+const BLOB=(to)=>[['ノーマル',{}],['しろ','#f4f4f8','#ffffff','#ffc6d8','#c8c8d4'],['くろ','#3a3a44','#6a6a78','#8a5a6a','#202028'],['きいろ','#ffd93a','#fff3a0','#ff9aa8','#d9ac10'],['あか','#e8413a','#ff9a90','#ffc0b0','#b02018'],['ちゃいろ','#9a5f2e','#c68a52','#e8a090','#6e4018'],['きんいろ','#e6b422','#fff6b0','#ff9a70','#a87808']]
+  .map(v=>{if(v[1]&&typeof v[1]==='object')return v;const [n,body,hi,cheek,shade]=v,m={[to[0]]:body,[to[1]]:hi,[to[3]]:shade,'#ffd9cc':hi};if(to[2])m[to[2]]=cheek;if(n==='くろ')m['#222']='#ffe066';return [n,m]});
+const cat=(w,o,b,eye)=>{const m={'#fff6e8':w,'#f0a040':o,'#3a3a3a':b};if(eye)m['#222']=eye;return m};
+const dog=(f,dk,lt,more)=>({'#9a5f2e':f,'#7b4520':dk,'#c68a52':lt,...more});
+const COLORS=[
+  BLOB(['#7fd4ff','#c9f1ff','#ffc6d8','#5ab0e0']),
+  [['ノーマル',{}],['クリーム',dog('#f0d49a','#dcb878','#fff0cc')],['ブラック',dog('#33313a','#222028','#6a5a50',{'#222':'#ffe066'})],['ホワイト&ブラウン',dog('#fbf6ee','#9a5f2e','#ffffff')],['ホワイト',dog('#fbfbff','#dcdce6','#ffffff')]],
+  [['ノーマル',{}],['くろぶち',cat('#fff6e8','#33313a','#33313a')],['ちゃぶち',cat('#fff6e8','#9a5f2e','#7b4520')],['ホワイト',cat('#fbfbff','#fbfbff','#e4e4ee')],['グレー',cat('#a8a8b4','#8a8a98','#70707e')],['ブラック',cat('#3a3a44','#2c2c36','#202028','#ffe066')]],
+  BLOB(['#ff6b4a','#ffb59e',null,'#d9472a']),
+];
+let colSaved={},tint=null; // tint：ほかのプレイヤーやNPCを描くときの色番号
+try{colSaved=JSON.parse(localStorage.getItem('ww_colors'))||{}}catch(_){}
+const myCol=k=>COLORS[k]&&COLORS[k][colSaved[k]]?colSaved[k]:0;
+const colMap=k=>(COLORS[k]&&COLORS[k][tint??myCol(k)]||COLORS[0][0])[1];
+function chr(c,k,x,y,d,fr){y+=fr?1:0;const pal=colMap(k),u=(o,a,b,w,h)=>R(pal[o]||o,x+a,y+b,w,h,c),ex=d==2?-1:d==3?1:0,bk=d==0;
 if(k==0){const b='#7fd4ff';u(b,3,2,10,2);u(b,1,4,14,9);u(b,3,13,10,2);u('#c9f1ff',3,4,3,2);if(!bk){u('#222',4+ex,7,2,3);u('#222',10+ex,7,2,3);u('#fff',4+ex,7,1,1);u('#fff',10+ex,7,1,1);u('#ffc6d8',2,10,2,2);u('#ffc6d8',12,10,2,2)}}
 else if(k==1){const f='#9a5f2e',dk='#7b4520',lt='#c68a52';u(dk,1,3,3,7);u(dk,12,3,3,7);u(f,3,1,10,2);u(f,2,3,12,8);u(lt,5,0,6,2);u(f,3,11,10,4);u(lt,3,14,3,2);u(lt,10,14,3,2);u(dk,13,11,2,2);if(!bk){u('#222',5+ex,6,2,2);u('#222',9+ex,6,2,2);u('#222',7+ex,8,2,2);u('#ff8fa3',7,10,2,1)}}
 else if(k==3){const b='#ff6b4a';u(b,5,1,6,1);u(b,3,2,10,1);u(b,2,3,12,1);u(b,1,4,14,8);u(b,2,12,12,1);u(b,3,13,10,1);u(b,5,14,6,1);u('#ffd9cc',fr?9:4,3,2,10);u('#ffb59e',3,3,3,2);u('#d9472a',2,11,12,1);if(!bk){u('#222',5+ex,7,2,3);u('#222',9+ex,7,2,3);u('#fff',5+ex,7,1,1);u('#fff',9+ex,7,1,1)}}
@@ -260,7 +279,7 @@ const jumpH=o=>o&&o.jp>0?Math.sin((1-o.jp/.6)*Math.PI)*14:0;
 function jump(){if(ins||S.ride||ridingWith){toast('ここではジャンプできないよ');return}if(S.jp>0||S.jcd>0)return;raidJump();S.jp=.6;S.jcd=.9;myEmo=null}
 function emote(k){if(ins||S.ride||ridingWith){toast('ここではエモートできないよ');return}myEmo={k,t:Date.now(),x:S.x,y:S.y,n:++emoN};if(k===1)partyDance()}
 function emoK(){if(!myEmo)return 0;if(Date.now()-myEmo.t>(myEmo.k==3?30000:4000)||S.x!==myEmo.x||S.y!==myEmo.y||S.ride||ins||ridingWith){myEmo=null;return 0}return myEmo.k}
-function chrDown(k,x,y){const bc=k==0?'#7fd4ff':k==1?'#9a5f2e':k==3?'#ff6b4a':'#fff6e8',ea=k==0?[4,10]:k==3?[5,9]:[5,9],ey=k==0||k==3?7:6,eh=k==0||k==3?3:2;R('#0002',x+1,y+12,15,3,g);g.save();g.translate(x+8,y+11);g.rotate(Math.PI/2);chr(g,k,-8,-8,1,0);for(const a of ea){R(bc,-8+a,-8+ey,2,eh,g);R('#222',-8+a,-8+ey+1,2,1,g)}g.restore()}
+function chrDown(k,x,y){const bc=k==0?'#7fd4ff':k==1?'#9a5f2e':k==3?'#ff6b4a':'#fff6e8',ea=k==0?[4,10]:k==3?[5,9]:[5,9],ey=k==0||k==3?7:6,eh=k==0||k==3?3:2;R('#0002',x+1,y+12,15,3,g);g.save();g.translate(x+8,y+11);g.rotate(Math.PI/2);chr(g,k,-8,-8,1,0);for(const a of ea){R(colMap(k)[bc]||bc,-8+a,-8+ey,2,eh,g);R(colMap(k)['#222']||'#222',-8+a,-8+ey+1,2,1,g)}g.restore()}
 function emoBub(x,y,t,c,w){const l=x+8-w/2;R('#333',l-1,y-25,w+2,14,g);R('#fff',l,y-24,w,12,g);R('#333',x+6,y-11,4,2,g);R('#fff',x+7,y-11,2,1,g);TX(t,x+8,y-14,c,8,'center')}
 function chrE(k,x,y,d,fr,em,t0){const te=Date.now()-(t0||0);if(!em||!t0||te>(em==3?30500:4500)){chr(g,k,x,y,d,fr);return}
 if(em==1){const ph=te/140,dx=Math.round(Math.sin(ph)*2),dy=-Math.round(Math.abs(Math.sin(ph))*3),dd=[1,2,1,3][(te/220|0)%4];chr(g,k,x+dx,y+dy,dd,(te/110|0)%2);const s=(te/300|0)%2;TX(s?'♪':'♫',x+(s?-3:19),y-3-((te/70|0)%6),'#ff9ad5',9,'center');TX(s?'♫':'♪',x+(s?19:-3),y-9-((te/90|0)%6),'#ffe066',8,'center')}
@@ -682,7 +701,7 @@ function applyUi(){
   uiStyle.textContent='#onl,#hud,#kk,#questPanel,#menu,#toast,#feed,#chat,#sk,#zoomb,#pty,#pinv,#frinv,#giftPick,#giftOffer,#floc,#dmbox,#pm>*,#tc button{zoom:'+UIS[uiI][0]+'}#menu{z-index:20;max-height:98%}body,#gameLayout{align-items:safe center;justify-content:safe center}#gameLayout{max-height:none}';
 }
 applyUi();
-function setM(){openM('せってい',()=>[{t:'画面演出レベル：<b>'+FXN[fxl]+'</b><br><small>'+FXD[fxl]+'</small>',k:1,f:()=>{fxl=(fxl+1)%3;try{localStorage.setItem('wwfx',fxl)}catch(e){}}},{t:'UIのサイズ：<b>'+UIS[uiI][1]+'（'+Math.round(UIS[uiI][0]*100)+'%）</b><br><small>文字・ボタン・メニューの大きさ</small>',k:1,f:()=>{uiI=(uiI+1)%UIS.length;try{localStorage.setItem('ww_uisize',uiI)}catch(_){}applyUi()}},{t:'ゲーム画面のわく線：<b>'+(frameOn?'ON':'OFF')+'</b><br><small>画面のまわりの線を 出す／消す</small>',k:1,f:()=>{frameOn=!frameOn;try{localStorage.setItem('wwframe',frameOn?'1':'0')}catch(e){}applyFrame()}},...(S&&mode==='play'?[{t:'プレイヤー名を変える<br><small>いま：'+S.name+'</small>',f:()=>{cM();renamePlayer()}}]:[]),...(raidNow?[{t:'レイドから出る',f:()=>{cM();warp(raidNow.z)}}]:[]),{t:'とじる'}],()=>'えらぶたびに 重量→普通→軽量 とかわるよ')}
+function setM(){openM('せってい',()=>[{t:'画面演出レベル：<b>'+FXN[fxl]+'</b><br><small>'+FXD[fxl]+'</small>',k:1,f:()=>{fxl=(fxl+1)%3;try{localStorage.setItem('wwfx',fxl)}catch(e){}}},...(S?[{t:'キャラの色：<b>'+COLORS[S.k][myCol(S.k)][0]+'</b>',k:1,f:()=>{colSaved[S.k]=(myCol(S.k)+1)%COLORS[S.k].length;try{localStorage.setItem('ww_colors',JSON.stringify(colSaved))}catch(_){}}}]:[]),{t:'フレンドのオンライン通知：<b>'+(pushToken?'ON':'OFF')+'</b><br><small>'+pushNote+'</small>',k:1,f:togglePush},{t:'UIのサイズ：<b>'+UIS[uiI][1]+'（'+Math.round(UIS[uiI][0]*100)+'%）</b><br><small>文字・ボタン・メニューの大きさ</small>',k:1,f:()=>{uiI=(uiI+1)%UIS.length;try{localStorage.setItem('ww_uisize',uiI)}catch(_){}applyUi()}},{t:'ゲーム画面のわく線：<b>'+(frameOn?'ON':'OFF')+'</b><br><small>画面のまわりの線を 出す／消す</small>',k:1,f:()=>{frameOn=!frameOn;try{localStorage.setItem('wwframe',frameOn?'1':'0')}catch(e){}applyFrame()}},...(S&&mode==='play'?[{t:'プレイヤー名を変える<br><small>いま：'+S.name+'</small>',f:()=>{cM();renamePlayer()}}]:[]),...(raidNow?[{t:'レイドから出る',f:()=>{cM();warp(raidNow.z)}}]:[]),{t:'とじる'}],()=>'えらぶたびに 重量→普通→軽量 とかわるよ')}
 $('st').onclick=setM;
 function web(x,y,d,s){g.globalAlpha=.9;const c='#f4f4ff';for(let i=0;i<s;i++){R(c,x+d*i,y,1,1);R(c,x,y+i,1,1);R(c,x+d*i,y+i,1,1);R(c,x+d*i,y+Math.round(i/2),1,1);R(c,x+d*Math.round(i/2),y+i,1,1)}for(const r of[s*.4,s*.7])for(let a=0;a<=90;a+=12){const rad=a*Math.PI/180;R(c,x+d*Math.round(r*Math.cos(rad)),y+Math.round(r*Math.sin(rad)),1,1)}g.globalAlpha=1}
 function nb(x,y,w,h,pl){return pl&&!gb&&npcs.some(n=>ov([x,y,w,h],[n.x+3,n.y+7,10,8]))}
@@ -736,7 +755,7 @@ function arenaFinish(win){
 function npcNear(){if(gb)return null;let b=null,bd=26;for(const n of (ins?ins.list||[ins.npc,ins.npc2].filter(Boolean):npcs)){const d=Math.hypot(n.x-S.x,n.y-S.y);if(d<bd){bd=d;b=n}}return b}
 function talk(n){if(n.fn){n.fn();return}let i=0;openM(n.name,()=>[{t:n.lines[i]+'<br><small>（スペースキー：'+(i<n.lines.length-1?'つぎへ':'おわり')+'）</small>',k:1,f:()=>{i++;if(i>=n.lines.length){cM();if(n.after)n.after()}}}])}
 function npcDraw(){if(gb)return;const near=npcNear();for(const n of npcs){const x=n.x-cx,y=n.y-cy;if(x<-20||x>VW+20||y<-20||y>VH+20)continue;const bob=n.sit?0:(Math.sin(t/20+n.x)>.6?1:0),[sk,hr,sh]=n.c;R('#0002',x+2,y+14,12,3);
-if(n.pr)pr(x,y,1);else if(n.an!=null)chr(g,n.an,x,y,n.d,0);else if(n.sit){R(sh,x+3,y+9,10,6);R(sk,x+4,y+3,8,7);R(hr,x+3,y+2,10,3);R('#5a4a6a',x+2,y+14,12,2);R('#222',x+5,y+6,2,1);R('#222',x+9,y+6,2,1);TX('zzz',x+15,y-1-(Math.floor(t/15)%4)*2,'#fff',8,'left')}
+if(n.pr)pr(x,y,1);else if(n.an!=null)(tint=0,chr(g,n.an,x,y,n.d,0),tint=null);else if(n.sit){R(sh,x+3,y+9,10,6);R(sk,x+4,y+3,8,7);R(hr,x+3,y+2,10,3);R('#5a4a6a',x+2,y+14,12,2);R('#222',x+5,y+6,2,1);R('#222',x+9,y+6,2,1);TX('zzz',x+15,y-1-(Math.floor(t/15)%4)*2,'#fff',8,'left')}
 else{R('#5a4a6a',x+4,y+14,3,2);R('#5a4a6a',x+9,y+14,3,2);R(sh,x+3,y+8+bob,10,6);R(sk,x+4,y+1+bob,8,7);R(hr,x+3,y+bob,10,3);if(n.d==0)R(hr,x+4,y+3+bob,8,4);else{const e=n.d==2?-1:n.d==3?1:0;R('#222',x+5+e,y+5+bob,2,2);R('#222',x+9+e,y+5+bob,2,2)}R(sk,x+1,y+9+bob,2,4);R(sk,x+13,y+9+bob,2,4);if(n.granny){R('#8a5a2b',x+14,y+3+bob,1,12);R('#ff7fd0',x+13,y+1+bob,3,3);R('#ddd',x+6,y-2+bob,4,3)}if(n.hero){R('#d84a4a',x+3,y+7+bob,10,2);R('#ffd36a',x+12,y+bob,3,2);R('#ccd',x+13,y+2+bob,1,7)}if(n.old){R('#fff',x+5,y+6+bob,6,3);R('#8a5a2b',x+14,y+4+bob,1,11)}if(n.uni){R('#2a3f8f',x+3,y-1+bob,10,3);R('#1a2a6f',x+2,y+2+bob,12,1);R('#ffd36a',x+7,y+bob,2,2);R('#fff',x+1,y+12+bob,2,2);R('#fff',x+13,y+12+bob,2,2)}}
 if(n.name==='闘技場の受付')TX('闘技場',x+8,y-13,'#ffe066',8,'center');if(n===near)TX('スペースで はなす',x+8,y-6,'#fff',7,'center')}}
 function insHit(x,y){const bx=x+3,by=y+7;if(bx<32||bx+10>288||by<72)return 1;if(by+8>212&&(ins.fl==2||!(bx>=140&&bx+10<=180&&by+8<=224)))return 1;return toyList().some(t=>TOYS[t.k][2]&&ov([bx,by,10,8],[t.x,t.y,TOYS[t.k][0],TOYS[t.k][1]]))||ins.f.some(f=>f[5]!=14&&ov([bx,by,10,8],[f[0],f[1],f[2],f[3]]))||[ins.npc,ins.npc2].some(n=>n&&ov([bx,by,10,8],[n.x+3,n.y+7,10,8]))?1:0}
@@ -922,13 +941,13 @@ const ridersByDriver={};for(const p of activePeers)if(p.ridingWith){(ridersByDri
 const nearCar=!ridingWith&&!S.ride?rideTarget():null;
 const L=[...en,S,...(cp?[cp]:[]),...activePeers.filter(p=>!p.ridingWith)].sort((a,b)=>a.y-b.y);
 const isPl=e=>e===S||!!(e.id&&e.k!==undefined);
-const drawList=list=>{for(const e of list){if(e.mao&&!mao)continue;g.globalAlpha=1;
+const drawList=list=>{for(const e of list){tint=e!==S&&e.id&&e.k!==undefined?e.col||0:null;if(e.mao&&!mao)continue;g.globalAlpha=1;
   if(e.id&&e.k!==undefined){
     const x=e.x-cx,y=e.y-cy,psg=ridersByDriver[e.id]||[];
     if(e.ride){
       drawCar(e.ride,x,y,e.d,e.an);
       chr(g,e.k,x-(psg.length?3:0),y-4,e.d,(e.an/6|0)%2);drawHat(x-(psg.length?3:0),y-4+((e.an/6|0)%2),e.hat);
-      psg.forEach((p,idx)=>{chr(g,p.k,x+4+idx*3,y-4,e.d,(e.an/6|0)%2);drawHat(x+4+idx*3,y-4+((e.an/6|0)%2),p.hat)});
+      psg.forEach((p,idx)=>{(tint=p.col||0,chr(g,p.k,x+4+idx*3,y-4,e.d,(e.an/6|0)%2),tint=e===S?null:e.col||0);drawHat(x+4+idx*3,y-4+((e.an/6|0)%2),p.hat)});
       const names=[e.name,...psg.map(p=>p.name)].join('・');
       TX('Lv'+e.lv+' '+names,x+8,y-10,'#a8e6ff',7,'center');
       if(nearCar&&nearCar.id===e.id)TX('F:同乗する',x+8,y-19,'#ffe066',7,'center');
@@ -953,7 +972,7 @@ const drawList=list=>{for(const e of list){if(e.mao&&!mao)continue;g.globalAlpha
       const ox=myPsg.length?-3:0;
       if(S.sz!=1){g.save();g.translate(x+8+ox,y+12);g.scale(S.sz,S.sz);chr(g,S.k,-8,-16,S.d,(S.an/6|0)%2);drawHat(-8,-16+((S.an/6|0)%2),S.hat??-1);g.restore()}
       else{chr(g,S.k,x+ox,y-4,S.d,(S.an/6|0)%2);drawHat(x+ox,y-4+((S.an/6|0)%2),S.hat??-1)}
-      myPsg.forEach((p,idx)=>{chr(g,p.k,x+4+idx*3,y-4,S.d,(S.an/6|0)%2);drawHat(x+4+idx*3,y-4+((S.an/6|0)%2),p.hat)});
+      myPsg.forEach((p,idx)=>{(tint=p.col||0,chr(g,p.k,x+4+idx*3,y-4,S.d,(S.an/6|0)%2),tint=null);drawHat(x+4+idx*3,y-4+((S.an/6|0)%2),p.hat)});
       if(myPsg.length)TX('同乗: '+myPsg.map(p=>p.name).join('・'),x+8,y-10,'#ffe066',7,'center');
     }else{
       if(mode==='dead'){chrDown(S.k,x,y);continue}
@@ -970,7 +989,7 @@ R('#0002',x+2*u,y+14*u,12*u,2*u);if(/竜|ドラゴン/.test(e.n)){R('#7a5a8a',x-
 const lw=e.hp<=e.mh*.15&&(fxl>=2||(t/5|0)%2),fc=lw?'#ff2020':e.c;if(e.vil)vl(x,y,u,Date.now()/1000);else if(e.hum)hdraw(x,y,u);else if(e.sh)shd(x,y,u,lw);else if(e.gh)ghostDraw(x,y,u,lw);else if(/雪だるま/.test(e.bn))snowDraw(x,y,u,lw?'#ff2020':e.c,/MAX/.test(e.bn));else{R(fc,x+3*u,y+2*u,10*u,2*u);R(fc,x+u,y+4*u,14*u,9*u);R(fc,x+2*u,y+13*u,12*u,2*u);R('#ffffff77',x+3*u,y+4*u,3*u,2*u)}
 if(/魔女/.test(e.n)){R('#4a2a6a',x+2*u,y-2*u,12*u,3*u);R('#4a2a6a',x+5*u,y-7*u,6*u,6*u)}if(/大王|キング|王/.test(e.n)){R('#ffd84d',x+3*u,y-2*u,10*u,3*u);R('#ffd84d',x+3*u,y-4*u,2*u,2*u);R('#ffd36a',x+7*u,y-4*u,2*u,2*u);R('#ffd84d',x+11*u,y-4*u,2*u,2*u)}
 seaDeco(e,x,y,u);const q=S.x>e.x?1:-1;if(!e.sh&&!e.hum&&!e.vil&&!e.gh&&!/雪だるま/.test(e.bn)){R('#fff',x+4*u,y+6*u,3*u,3*u);R('#fff',x+9*u,y+6*u,3*u,3*u);R('#222',x+5*u+q*.5,y+7*u,2*u,2*u);R('#222',x+10*u+q*.5,y+7*u,2*u,2*u)};
-if(e.hp<e.mh){R('#0006',x,y-6,16*u,3);R(e.hp<=e.mh*.2?'#ff2b2b':e.hp<=e.mh*.5?'#ffd800':'#6bd66b',x,y-6,16*u*e.hp/e.mh,3)}{const ly=y-(e.hp<e.mh?8:3)-(/魔女/.test(e.n)?6*u:0),cc=e.b?'#ffe066':'#fff';TX('Lv'+e.lv,x+8*u,ly,cc,8,'center');TX(e.n,x+8*u,ly-9,cc,6,'center')}}};drawList(L.filter(e=>!isPl(e)));
+if(e.hp<e.mh){R('#0006',x,y-6,16*u,3);R(e.hp<=e.mh*.2?'#ff2b2b':e.hp<=e.mh*.5?'#ffd800':'#6bd66b',x,y-6,16*u*e.hp/e.mh,3)}{const ly=y-(e.hp<e.mh?8:3)-(/魔女/.test(e.n)?6*u:0),cc=e.b?'#ffe066':'#fff';TX('Lv'+e.lv,x+8*u,ly,cc,8,'center');TX(e.n,x+8*u,ly-9,cc,6,'center')}}tint=null};drawList(L.filter(e=>!isPl(e)));
 
 for(const f of fxs){const x=f.x-cx,y=f.y-cy;if(f.k=='l'){R('#fff8a0',x-1,y-30,3,12);R('#ffe040',x-5,y-18,3,10);R('#fff8a0',x-1,y-10,3,10);R('#ffe040',x-6,y,5,3);R('#fff',x-2,y,4,4);g.globalAlpha=.4;R('#ffe040',x-12,y-12,24,24);g.globalAlpha=1}else{g.globalAlpha=Math.max(.2,f.t*3);R('#ff7a2a',x-14,y-14,28,28);R('#ffd36a',x-8,y-8,16,16);g.globalAlpha=1}}
 g.globalAlpha=1;if(S.sw>0){R('#fff',S.sa[0]-cx,S.sa[1]-cy,S.sa[2],S.sa[3])}
@@ -1457,10 +1476,46 @@ upd=function(dt){
   decoUpd(dt);
   if(airT>0){airT-=dt;S.ride=null;if(airT<=0){airT=0;toast('レンタル時間が終了！ 飛行艇は自動で返却されたよ',3000)}}
 };
+// ===== フレンドのオンライン通知（初期はOFF） =====
+let pushToken='',friendTokens={},pushNote='ゲームを閉じていても お知らせ',pushWait=null;
+try{pushToken=localStorage.getItem('ww_push')||'';friendTokens=JSON.parse(localStorage.getItem('ww_ptok'))||{}}catch(_){}
+const saveTokens=()=>{try{localStorage.setItem('ww_ptok',JSON.stringify(friendTokens));localStorage.setItem('ww_push',pushToken)}catch(_){}};
+function sendFriendTokens(){for(const id in friendTokens)if(isFriend(id))wsSend({type:'push_friend',id,token:friendTokens[id]})}
+const sharePush=()=>{if(pushToken&&ws.readyState===1)wsSend({type:'push_share',token:pushToken})};
+setInterval(sharePush,20000);
+function onPushToken(token){
+  pushToken=token||'';saveTokens();
+  if(pushWait){pushWait=null;toast(token?'オンライン通知を ONにしたよ':'通知を設定できませんでした',3500)}
+  sharePush();
+}
+async function subscribePush(){
+  const reg=await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;
+  const {key}=await (await fetch('/push-key')).json();
+  if(!key)throw new Error('サーバーの通知設定がまだです');
+  const old=await reg.pushManager.getSubscription();if(old)await old.unsubscribe();
+  const bytes=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+  const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});
+  pushWait=1;wsSend({type:'push_register',sub:sub.toJSON()});
+}
+async function unsubscribePush(){
+  pushToken='';saveTokens();
+  try{const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch(_){}
+}
+async function togglePush(){
+  if(pushToken){await unsubscribePush();toast('オンライン通知を OFFにしたよ',2500);return}
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){toast('この端末・ブラウザでは通知が使えません',3500);return}
+  if(!S||ws.readyState!==1){toast('オンラインでゲームを始めてから ONにしてね',3500);return}
+  try{
+    if(await Notification.requestPermission()!=='granted'){toast('端末の設定で通知を許可してね',3500);return}
+    await subscribePush();
+  }catch(e){toast('通知をONにできませんでした：'+e.message,4000)}
+}
+// フレンドを解除したら、通知の宛先を作り直して、解除した相手の宛先を無効にする
+function forgetFriendPush(id){delete friendTokens[id];saveTokens();if(pushToken)subscribePush().catch(()=>unsubscribePush())}
 let last=0;function loop(ts){requestAnimationFrame(loop);try{step(ts)}catch(e){console.error(e)}}function step(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
 if(mode=='play'&&!paused&&!mn&&!globalFrozen){upd(dt);if(areaT>0)areaT-=dt}
 else if(mode=='intro'){intro.t+=dt;$('sk').style.display='block';if(intro&&intro.t>8)introNext()}else if(mode=='train'){trainT-=dt;$('sk').style.display='block';if(trainT<=0){mode='play';$('sk').style.display='none';warp(trainTo)}}
-if(S&&(mode==='play'||mode==='train'||mode==='dead')&&ws.readyState===1&&(syncT+=dt)>=0.08){syncT=0;if(localPeerRoom!==rk()){for(const id in peers)delete peers[id];localPeerRoom=rk();}wsSend({type:'pos',jh:Math.round(jumpH(S)),dd:mode==='dead',tr:mode==='train',em:emoK(),ei:myEmo?myEmo.n:0,id:myId,name:S.name,k:S.k,x:S.x,y:S.y,d:S.d,an:S.an,z,dg,ins:!!ins,lv:S.lv,hat:S.hat??-1,ride:S.ride||null,ridingWith:ridingWith||null})}
+if(S&&(mode==='play'||mode==='train'||mode==='dead')&&ws.readyState===1&&(syncT+=dt)>=0.08){syncT=0;if(localPeerRoom!==rk()){for(const id in peers)delete peers[id];localPeerRoom=rk();}wsSend({type:'pos',col:myCol(S.k),jh:Math.round(jumpH(S)),dd:mode==='dead',tr:mode==='train',em:emoK(),ei:myEmo?myEmo.n:0,id:myId,name:S.name,k:S.k,x:S.x,y:S.y,d:S.d,an:S.an,z,dg,ins:!!ins,lv:S.lv,hat:S.hat??-1,ride:S.ride||null,ridingWith:ridingWith||null})}
 for(const id in peers)if(Date.now()-peers[id].last>5000)delete peers[id];partyTick(dt);draw();partyBanner();questPanelRender();$('chat').style.display=S?'flex':'none';$('kk').style.display=S&&!TOUCH?'':'none';{const on=TOUCH&&S&&mode==='play';$('tc').style.display=on?'block':'none';$('thome').style.display=on&&!paused&&ins&&ins.home?'block':'none';if(!on)$('tmenu').style.display='none'}{const n=nowD(),s=n.y+'年'+n.m+'月'+n.d+'日（'+'日月火水木金土'[n.w]+'）'+n.h+':'+('0'+n.mi).slice(-2);if($('dt').textContent!==s)$('dt').textContent=s}feedRender();if(S){$('hn').textContent=S.name+'（'+NM[S.k]+'） Lv'+S.lv+' '+JN[S.job||0];$('hb').style.width=Math.max(0,S.hp/mh()*100)+'%';$('xb').style.width=(S.lv>=500?100:Math.min(100,S.exp/(10+S.lv*12)*100))+'%';{const lo=S.hp<=mh()*.2,md=S.hp<=mh()*.5,cl=lo?'#ff2b2b':md?'#e6b800':'';$('hb').style.background=lo?'#ff2b2b':md?'#ffd800':'#6bd66b';$('hg').style.color=cl;$('hn').style.color=cl}$('hg').textContent='HP '+Math.max(0,S.hp)+'/'+mh()+'　'+S.gold+'G　💎'+(S.dia||0)+'　EXP '+(S.lv>=500?'MAX':Math.floor(S.exp)+'/'+(10+S.lv*12));$('ha').textContent=ZD[z][0]+(dg?'（ダンジョン）':'')+(S.mapT>0?'　地図:'+Math.ceil(S.mapT)+'秒':'')+(S.fx.xp>0?'　経験値x1.5 '+Math.ceil(S.fx.xp)+'秒':'')+(S.fx.sz>0?'　サイズ '+Math.ceil(S.fx.sz)+'秒':'')+(S.q<QS.length?'　Q'+(S.q+1)+':'+QS[S.q].n+(QS[S.q].t=='k'?'('+S.qp+'/'+QS[S.q].c+')':''):'')}
 }requestAnimationFrame(loop);
 // ---- オートセーブ（このブラウザに保存） ----
