@@ -85,7 +85,7 @@ function applyEnemyWorld(m){
   }
 }
 function bindWs(){
-ws.onopen=()=>{wsEverOpen=true;syncFriends();sendFriendTokens();hideNetWait();$('netStatus').textContent='サーバーにつながったよ（ゲーム開始で参加）'};
+ws.onopen=()=>{wsEverOpen=true;syncFriends();sendFriendTokens();wsSend({type:'deco_sync',deco:sharedDeco});hideNetWait();$('netStatus').textContent='サーバーにつながったよ（ゲーム開始で参加）'};
 ws.onclose=()=>{for(const key of [...giftReservations.keys()])giftRestore(key);for(const id in peers)delete peers[id];localPeerRoom='';raidWait=null;if(raidNow)warp(raidNow.z);if(!arenaOffline)showNetWait();$('netStatus').textContent='未接続（再接続をこころみ中…）';netHost=false;onlineN=0;ridingWith=null;party=null;partyRender();if(wsEverOpen&&!arenaOffline)setTimeout(connectWs,2000);else $('netStatus').textContent=arenaOffline?'闘技場：オフライン':'未接続（オフライン）'};
 ws.onerror=()=>{if(!arenaOffline)showNetWait();$('netStatus').textContent='接続エラー'};
 ws.onmessage=ev=>{try{const m=JSON.parse(ev.data);if(!m)return;
@@ -115,6 +115,7 @@ ws.onmessage=ev=>{try{const m=JSON.parse(ev.data);if(!m)return;
   if(m.type==='push_token')onPushToken(m.token);
   if(m.type==='friend_token'&&isFriend(m.id)&&friendTokens[m.id]!==m.token){friendTokens[m.id]=m.token;saveTokens()}
   if(m.type==='friend_token_gone'){delete friendTokens[m.id];saveTokens()}
+  if(m.type==='deco_state'&&Array.isArray(m.deco)){sharedDeco=m.deco;saveDeco()}
   if(m.type==='friend_request')friendInvite(m.from,m.name);
   if(m.type==='friend_added'){addFriend(m.friendId);toast((m.friendName||'プレイヤー')+'さんとフレンドになったよ！',3200)}
   if(m.type==='friend_removed'){removeFriendLocal(m.friendId);toast((m.friendName||'フレンド')+'さんとのフレンドを解除したよ',2800)}
@@ -1548,6 +1549,12 @@ function xhatTick(){
   const now=JSON.stringify({own:(S.hats||0)&~127,wear:S.hat>6?S.hat:-1});
   if(now!==S.xhLast){S.xhLast=now;try{localStorage.setItem(key,now)}catch(_){}}
 }
+// ===== 花壇の外にかざった花（全員に見える。同じ場所は、後からかざった花になる） =====
+let sharedDeco=Array(6).fill(null);
+try{const v=JSON.parse(localStorage.getItem('ww_deco_shared'));if(Array.isArray(v))sharedDeco=v}catch(_){}
+const saveDeco=()=>{try{localStorage.setItem('ww_deco_shared',JSON.stringify(sharedDeco))}catch(_){}};
+const decoK=i=>sharedDeco[i]&&FLOWERS[sharedDeco[i].k]?sharedDeco[i].k:null;
+function setDeco(i,k){sharedDeco[i]={k,t:Date.now()};saveDeco();wsSend({type:'deco_set',i,k})}
 // ===== 花壇（自分だけの花壇。この端末に保存） =====
 const FLOWERS={};
 for(const [p,kind,price,list] of [['t','チューリップ',100,[['r','赤','#e83a3a'],['y','黄','#ffd93a'],['w','白','#ffffff'],['p','ピンク','#ff8fc0']]],['r','バラ',150,[['r','赤','#d61f3a'],['y','黄','#f5c518'],['p','ピンク','#ff77a8'],['k','黒','#3a2a36'],['g','金','#d4a017']]]])
@@ -1573,14 +1580,14 @@ function buyBucket(price){
 function flowerShop(){
   let msg='';
   openM('花屋',()=>[...Object.entries(FLOWERS).map(([k,f])=>({t:(k==='st'?'🍓 ':'🌱 ')+f.n+(k==='st'?'':'の種')+'　'+f.p+'G<br><small>もっている：'+(gd().seeds[k]||0)+'</small>',k:1,f:()=>{if(S.gold<f.p){msg='おかねがたりないよ';return}S.gold-=f.p;const G=gd();G.seeds[k]=(G.seeds[k]||0)+1;gdSave();msg=f.n+'をかった！'}})),
-    {t:'🪣 水桶　100G',k:1,f:()=>{msg=buyBucket(100)}},{t:'💐 ガーデニングする',f:()=>gardening()},{t:'とじる'}],()=>'もっているお金：'+S.gold+'G　'+msg);
+    {t:'🪣 水桶　100G',k:1,f:()=>{msg=buyBucket(100)}},{t:'💐 ガーデニングする',k:1,f:()=>gardening()},{t:'とじる'}],()=>'もっているお金：'+S.gold+'G　'+msg);
 }
 function gardening(){
-  openM('どこに かざる？',()=>[...SPOTS.map((n,i)=>({t:n+(gd().deco[i]?'<br><small>いま：'+FLOWERS[gd().deco[i]].n+'</small>':''),f:()=>pickFlower(i)})),{t:'もどる',f:()=>flowerShop()}]);
+  openM('どこに かざる？',()=>[...SPOTS.map((n,i)=>({t:n+(decoK(i)?'<br><small>いま：'+FLOWERS[decoK(i)].n+'</small>':''),k:1,f:()=>pickFlower(i)})),{t:'もどる',k:1,f:()=>flowerShop()}]);
 }
 function pickFlower(i){
-  openM(SPOTS[i],()=>{const G=gd(),L=Object.entries(G.flowers).filter(([,n])=>n>0).map(([k,n])=>({t:FLOWERS[k].n+'　x'+n,f:()=>{G.flowers[k]--;G.deco[i]=k;gdSave();toast(SPOTS[i]+'に '+FLOWERS[k].n+'を かざった！',2500)}}));
-    return [...L,{t:'もどる',f:()=>gardening()}]},()=>Object.values(gd().flowers).some(n=>n>0)?'かざる花を えらんでね':'つんだ花が まだないよ');
+  openM(SPOTS[i],()=>{const G=gd(),L=Object.entries(G.flowers).filter(([,n])=>n>0).map(([k,n])=>({t:FLOWERS[k].n+'　x'+n,f:()=>{G.flowers[k]--;gdSave();setDeco(i,k);toast(SPOTS[i]+'に '+FLOWERS[k].n+'を かざった！',2500)}}));
+    return [...L,{t:'もどる',k:1,f:()=>gardening()}]},()=>Object.values(gd().flowers).some(n=>n>0)?'かざる花を えらんでね':'つんだ花が まだないよ');
 }
 function plant(i){
   openM('花壇に うえる',()=>{const G=gd(),L=Object.entries(G.seeds).filter(([,n])=>n>0).map(([k,n])=>({t:FLOWERS[k].n+(k==='st'?'':'の種')+'　x'+n,f:()=>{G.seeds[k]--;G.beds[i]={k,t:Date.now(),w:0,left:3};gdSave();toast('うえたよ！ 10分で さくよ',2500)}}));
@@ -1630,7 +1637,7 @@ function drawGarden(){
   TX('花壇',X(19*T),Y(4*T+4),'#fff',9,'center');
   const wx=X(WELL.x),wy=Y(WELL.y);R('#8a8a96',wx+4,wy+14,24,16);R('#a8a8b4',wx+2,wy+12,28,4);R('#2a6aa8',wx+8,wy+15,16,4);R('#7a4a22',wx+4,wy-2,3,16);R('#7a4a22',wx+25,wy-2,3,16);R('#c0392b',wx,wy-8,32,7);TX('井戸',wx+16,wy-11,'#fff',8,'center');
   const row=(k,x,y,n,dx=10,dy=0)=>{for(let i=0;i<n;i++)bloom(X(x+i*dx),Y(y+i*dy),k)};
-  const d=G.deco,home=hs.find(q=>q.m);
+  const d=SPOTS.map((_,i)=>decoK(i)),home=hs.find(q=>q.m);
   if(d[0]){row(d[0],(MW/2-6)*T,24,5);row(d[0],(MW/2+3)*T,24,5)}
   if(d[1]){row(d[1],60,84,11,13);row(d[1],60,194,11,13);row(d[1],52,98,7,0,14);row(d[1],196,98,7,0,14)}
   if(d[2])row(d[2],328,176,3);

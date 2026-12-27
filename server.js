@@ -185,6 +185,39 @@ self.addEventListener('notificationclick', (e) => {
 `));
 app.get('/manifest.json', (req, res) => res.json({ name: 'ワンワンRPG', short_name: 'ワンワンRPG', start_url: '/', display: 'standalone' }));
 
+// ===== 花壇の外のガーデニング（全員で共有） =====
+const DECO_KEYS = new Set(['t_r', 't_y', 't_w', 't_p', 'r_r', 'r_y', 'r_p', 'r_k', 'r_g', 'st']);
+const DECO_FILE = path.join(__dirname, 'garden-deco.json');
+let sharedDeco = Array(6).fill(null);
+try {
+  const saved = JSON.parse(fs.readFileSync(DECO_FILE, 'utf8'));
+  if (Array.isArray(saved)) sharedDeco = sharedDeco.map((_, i) => saved[i] || null);
+} catch (_) {}
+function sendDeco() {
+  for (const w of clients.keys()) safeSend(w, { type: 'deco_state', deco: sharedDeco });
+}
+function saveSharedDeco() {
+  fs.writeFile(DECO_FILE, JSON.stringify(sharedDeco), () => {});
+}
+function handleDeco(ws, msg) {
+  if (msg.type === 'deco_set') {
+    if (!Number.isInteger(msg.i) || msg.i < 0 || msg.i > 5 || !DECO_KEYS.has(msg.k)) return;
+    sharedDeco[msg.i] = { k: msg.k, t: Date.now() };
+    saveSharedDeco();
+    return sendDeco();
+  }
+  // サーバーが再起動して消えた分は、プレイヤーの端末に残っている新しい方で戻す
+  let changed = false;
+  for (let i = 0; i < 6; i++) {
+    const d = Array.isArray(msg.deco) ? msg.deco[i] : null;
+    if (!d || !DECO_KEYS.has(d.k) || !Number.isFinite(d.t)) continue;
+    const t = Math.min(d.t, Date.now());
+    if (!sharedDeco[i] || t > sharedDeco[i].t) { sharedDeco[i] = { k: d.k, t }; changed = true; }
+  }
+  if (changed) { saveSharedDeco(); return sendDeco(); }
+  safeSend(ws, { type: 'deco_state', deco: sharedDeco });
+}
+
 // 一斉凍結状態
 let globalFreezeUntil = 0;
 
@@ -782,6 +815,8 @@ wss.on('connection', (ws) => {
     }
 
     if (msg.type === 'push_register' || msg.type === 'push_share' || msg.type === 'push_friend') return handlePush(ws, info, msg);
+
+    if (msg.type === 'deco_set' || msg.type === 'deco_sync') return handleDeco(ws, msg);
 
     if (msg.type === 'raid_join') return joinRaid(ws, info, Number(msg.z));
     if (msg.type === 'raid_cancel') return leaveRaidQueues(ws);
