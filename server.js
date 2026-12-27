@@ -229,6 +229,24 @@ function handleDeco(ws, msg) {
   safeSend(ws, { type: 'deco_state', deco: sharedDeco });
 }
 
+// いちご狩り体験の自己ベスト
+const berryRecords = new Map(); // id -> { name, best, friends }
+function handleBerry(ws, info, msg) {
+  if (!info.id) return;
+  const best = Math.max(0, Math.min(999, Math.floor(Number(msg.best) || 0)));
+  const friends = new Set(Array.isArray(msg.friends) ? msg.friends.filter((v) => typeof v === 'string').slice(0, 200) : []);
+  const old = berryRecords.get(info.id);
+  berryRecords.set(info.id, { name: info.name, best: Math.max(best, old?.best || 0), friends });
+  const party = parties.get(playerParty.get(info.id));
+  const inParty = new Set((party?.members || []).map((m) => m.id));
+  const list = [];
+  for (const [id, r] of berryRecords) {
+    if (id === info.id || !r.best) continue;
+    if (inParty.has(id) || (friends.has(id) && r.friends.has(info.id))) list.push({ name: r.name, best: r.best });
+  }
+  safeSend(ws, { type: 'berry_rank', list: list.sort((a, b) => b.best - a.best).slice(0, 50) });
+}
+
 // 一斉凍結状態
 let globalFreezeUntil = 0;
 
@@ -828,6 +846,8 @@ wss.on('connection', (ws) => {
     if (msg.type === 'push_register' || msg.type === 'push_share' || msg.type === 'push_friend') return handlePush(ws, info, msg);
 
     if (msg.type === 'deco_set' || msg.type === 'deco_sync') return handleDeco(ws, msg);
+
+    if (msg.type === 'berry_best') return handleBerry(ws, info, msg);
 
     if (msg.type === 'raid_join') return joinRaid(ws, info, Number(msg.z));
     if (msg.type === 'raid_cancel') return leaveRaidQueues(ws);
