@@ -105,8 +105,8 @@ const NG_NOTE = '不適切な言葉や個人情報がふくまれているので
 // ===== フレンドのオンライン通知（Webプッシュ） =====
 let webpush = null;
 try { webpush = require('web-push'); } catch (_) { console.warn('web-push が未インストールのため通知は使えません'); }
-const VAPID_PUBLIC = process.env.VAPID_PUBLIC_KEY || '';
-const VAPID_PRIVATE = process.env.VAPID_PRIVATE_KEY || '';
+const VAPID_PUBLIC = (process.env.VAPID_PUBLIC_KEY || '').trim();
+const VAPID_PRIVATE = (process.env.VAPID_PRIVATE_KEY || '').trim();
 const pushReady = !!(webpush && VAPID_PUBLIC && VAPID_PRIVATE);
 const tokenKey = crypto.createHash('sha256').update('push:' + VAPID_PRIVATE).digest();
 const pushSentAt = new Map(); // 同じ人の通知は10分に1回まで
@@ -169,7 +169,10 @@ function handlePush(ws, info, msg) {
     notifyOnline(ws, info, msg.id);
   }
 }
-app.get('/push-key', (req, res) => res.json({ key: pushReady ? VAPID_PUBLIC : null }));
+app.get('/push-key', (req, res) => res.json({
+  key: pushReady ? VAPID_PUBLIC : null,
+  reason: !webpush ? 'package.jsonを差し替えて再デプロイしてください' : !pushReady ? 'RenderのEnvironmentに通知の鍵を2つ追加してください' : '',
+}));
 app.get('/sw.js', (req, res) => res.type('application/javascript').send(`
 self.addEventListener('push', (e) => {
   const d = e.data ? e.data.json() : {};
