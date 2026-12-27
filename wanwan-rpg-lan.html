@@ -127,6 +127,9 @@ ws.onmessage=ev=>{try{const m=JSON.parse(ev.data);if(!m)return;
   if(m.type==='deco_state'&&Array.isArray(m.deco)){sharedDeco=m.deco.map(decoList);saveDeco()}
   if(m.type==='berry_rank'&&m.game==='train'){trainRank=Array.isArray(m.list)?m.list:[];if(mn&&mn.title==='トレーニング場')rM()}
   else if(m.type==='berry_rank'){berryRank=Array.isArray(m.list)?m.list:[];if(mn&&mn.title==='いちご狩り体験')rM()}
+  if(m.type==='board_rank'){boardRank=m.rank;boardFill()}
+  if(m.type==='board_notes'&&Array.isArray(m.notes)){boardNotes=m.notes;notesFill()}
+  if(m.type==='grass')cut(m.z,m.i);
   if(m.type==='friend_request')friendInvite(m.from,m.name);
   if(m.type==='friend_added'){addFriend(m.friendId);toast((m.friendName||'プレイヤー')+'さんとフレンドになったよ！',3200)}
   if(m.type==='friend_removed'){removeFriendLocal(m.friendId);toast((m.friendName||'フレンド')+'さんとのフレンドを解除したよ',2800)}
@@ -256,7 +259,13 @@ const LIBRARY_BOOKS=[
 {n:'世界を救うリサイクル大作戦',d:'みんなでごみを集め、自然エネルギーを増やして世界を元気にする物語。'},
 {n:'光の樹とエンドシティ',d:'不思議な光の樹の向こうに広がる世界と、エンドシティに隠された秘密を描く物語。'}
 ];
+// 帽子は「直前に描いたキャラ」の位置に合わせる（歩き・ジャンプ・ダンスでも、ずれない）
+let lastChr=null;
+const HEAD_TOP=[2,0,2,1]; // まるまる・ワンコ・にゃんこ・ボールくんの頭の上端
+const HAT_BOTTOM={0:-1,1:-1,2:-2,3:-2,4:-1,5:-2,6:1,7:1,10:2,12:2,13:2,14:3,15:2};
 function drawHat(x,y,id,d=1){if(id==null||id<0)return;const h=HATS[id];if(!h)return;const c=h.c;
+if(lastChr){const {k}=lastChr;x=lastChr.x;y=lastChr.y;
+  y+=id in HAT_BOTTOM?(HEAD_TOP[k]??0)+3-HAT_BOTTOM[id]:(k===0||k===3?1:0);} // メガネ類は目の高さに合わせる
 if(id===7){R('#b08850',x+3,y-1,10,2);R('#fff',x+2,y-5,12,4);R('#fff',x+4,y-9,8,4);R('#ddd',x+4,y-5,8,1);R('#ff9a1f',x+6,y-13,4,4);R('#3a9a3a',x+8,y-15,3,2);return}
 if(id===10){R('#fff',x+6,y-8,4,3);R('#fff',x+4,y-5,8,3);R('#fff',x+2,y-2,12,4);R('#2f7a3a',x+5,y-1,6,3);return}
 if(id===11){if(d===0)return;const ex=d===2?-1:d===3?1:0;R('#5a1a7a',x+1+ex,y+5,14,2);for(const a of [2,9]){R('#111',x+a+ex,y+6,5,4);R('#ff40c0',x+a+1+ex,y+7,2,1)}return}
@@ -267,7 +276,7 @@ if(id===15){R(c,x+3,y-5,10,5);R(c,x+1,y,14,2);R('#c8f0a0',x+3,y-2,10,1);return}
 if(id===8||id===9){if(d===0)return;const ex=d===2?-1:d===3?1:0,lens=id===8?'#111':'#dff4ff';for(const a of [3,9]){const X=x+a+ex;if(id===8){R(c,X,y+5,5,5);R(lens,X+1,y+6,3,3)}else{R(c,X,y+4,5,1);R(c,X,y+9,5,1);R(c,X,y+4,1,6);R(c,X+4,y+4,1,6)}}R(c,x+8+ex,y+6,1,1);R(c,x+1,y+6,2+ex,1);R(c,x+14+ex,y+6,2-ex,1);if(id===8){R('#fff8',x+4+ex,y+6,1,1);R('#fff8',x+10+ex,y+6,1,1)}return}
 if(id===6){R(c,x+3,y-6,10,5);R(c,x+8,y-10,5,5);R('#fff',x+2,y-2,12,3);R('#fff',x+12,y-11,3,3)}else if(id===0||id===1){R(c,x+3,y-5,10,4);R(c,x+5,y-8,6,4);R('#fff8',x+6,y-7,2,2)}else if(id===2||id===5){R(c,x+3,y-5,10,3);R(c,x+4,y-9,2,4);R(c,x+7,y-11,2,6);R(c,x+10,y-9,2,4);R('#fff',x+7,y-9,2,2)}else if(id===3){R(c,x+3,y-5,10,3);R(c,x+5,y-8,6,3);R(c,x+7,y-12,3,4);R('#ffe066',x+8,y-12,1,2)}else{R(c,x+3,y-5,4,4);R(c+ '99',x+3,y-9,3,5);R(c,x+9,y-5,4,4);R(c,x+10,y-9,3,5)}}
 function playerDraw(x,y,dir,fr){const jh=jumpH(S);if(S.eq&&S.eq.sc==='gs'){R('#ffd70055',x-4,y-4,24,24);R('#ffe66d',x+3,y+7-jh,10,2)}chrE(S.k,x,y-jh,dir,fr,emoK(),myEmo&&myEmo.t,S.hat??-1);if(!asleep(emoK(),myEmo&&myEmo.t))drawHat(x,y-jh,S.hat??-1,dir)}
-function drawCar(r,x,y,d,an){
+function drawCar(r,x,y,d,an){if(r==='bk'){drawBike(x,y,d,an);return}
   if(!r)return;
   const mv=Math.sin(an*.35)*.6;
   const body={c1:'#ff9a9a',c2:'#ffd866',c3:'#7ae0a6'}[r]||'#ff9a9a';
@@ -318,7 +327,7 @@ let colSaved={},tint=null; // tint：ほかのプレイヤーやNPCを描くと�
 try{colSaved=JSON.parse(localStorage.getItem('ww_colors'))||{}}catch(_){}
 const myCol=k=>COLORS[k]&&COLORS[k][colSaved[k]]?colSaved[k]:0;
 const colMap=k=>(COLORS[k]&&COLORS[k][tint??myCol(k)]||COLORS[0][0])[1];
-function chr(c,k,x,y,d,fr){y+=fr?1:0;const pal=colMap(k),u=(o,a,b,w,h)=>R(pal[o]||o,x+a,y+b,w,h,c),ex=d==2?-1:d==3?1:0,bk=d==0;
+function chr(c,k,x,y,d,fr){y+=fr?1:0;lastChr={k,x,y};const pal=colMap(k),u=(o,a,b,w,h)=>R(pal[o]||o,x+a,y+b,w,h,c),ex=d==2?-1:d==3?1:0,bk=d==0;
 if(k==0){const b='#7fd4ff';u(b,3,2,10,2);u(b,1,4,14,9);u(b,3,13,10,2);u('#c9f1ff',3,4,3,2);if(!bk){u('#222',4+ex,7,2,3);u('#222',10+ex,7,2,3);u('#fff',4+ex,7,1,1);u('#fff',10+ex,7,1,1);u('#ffc6d8',2,10,2,2);u('#ffc6d8',12,10,2,2)}}
 else if(k==1){const f='#9a5f2e',dk='#7b4520',lt='#c68a52';u(dk,1,3,3,7);u(dk,12,3,3,7);u(f,3,1,10,2);u(f,2,3,12,8);u(lt,5,0,6,2);u(f,3,11,10,4);u(lt,3,14,3,2);u(lt,10,14,3,2);u(dk,13,11,2,2);if(!bk){u('#222',5+ex,6,2,2);u('#222',9+ex,6,2,2);u('#222',7+ex,8,2,2);u('#ff8fa3',7,10,2,1)}}
 else if(k==3){const b='#ff6b4a';u(b,5,1,6,1);u(b,3,2,10,1);u(b,2,3,12,1);u(b,1,4,14,8);u(b,2,12,12,1);u(b,3,13,10,1);u(b,5,14,6,1);u('#ffd9cc',fr?9:4,3,2,10);u('#ffb59e',3,3,3,2);u('#d9472a',2,11,12,1);if(!bk){u('#222',5+ex,7,2,3);u('#222',9+ex,7,2,3);u('#fff',5+ex,7,1,1);u('#fff',9+ex,7,1,1)}}
@@ -517,7 +526,7 @@ if(ridingWith){
   }
 }else{
   const dx=(K.ArrowRight?1:0)-(K.ArrowLeft?1:0),dy=(K.ArrowDown?1:0)-(K.ArrowUp?1:0);
-  if(dx||dy){const l=Math.hypot(dx,dy),ball=S.job===5&&K.KeyZ,sp=1.1*f*(ball?1.75:1)*(S.ride?CAR[S.ride]:1)*(airT>0?3:1)*(S.eq.sh?1.2:1)*(S.eq.sc=='sw'?1.5:1);clownBall=ball?1:0;S.d=dy<0?0:dy>0?1:dx<0?2:3;mv(S,dx/l*sp,dy/l*sp,1);S.an+=f}else clownBall=0
+  if(dx||dy){const l=Math.hypot(dx,dy),ball=S.job===5&&K.KeyZ,sp=1.1*f*(ball?1.75:1)*(S.ride?(S.ride==='bk'?1.75:CAR[S.ride]):1)*(airT>0?3:1)*(S.eq.sh?1.2:1)*(S.eq.sc=='sw'?1.5:1);clownBall=ball?1:0;S.d=dy<0?0:dy>0?1:dx<0?2:3;mv(S,dx/l*sp,dy/l*sp,1);S.an+=f}else clownBall=0
 }
 if(S.ride){S.rem[S.ride]-=dt;if(S.rem[S.ride]<=0){S.it[S.ride]=0;S.ride=bestCar()||null;toast(S.ride?'くるまがこわれたので つぎのくるまにのりかえた':'くるまがこわれちゃった…')}}
 if(S.mapT>0){S.mapT-=dt;if(S.mapT<=0){S.mapT=0;warp(0);toast('ふしぎな力で ワンワンシティにもどった！')}}
@@ -556,7 +565,7 @@ function rM(){const L=mn.gen();mn.L=L;mi=Math.min(mi,L.length-1);$('menu').style
 function cM(){mn=null;$('menu').style.display='none'}
 function pick(){const x=mn.L[mi];if(!x)return;if(x.f)x.f();if(!mn)return;if(x.k)rM();else cM()}
 $('menu').onclick=e=>{const d=e.target.closest('[data-i]');if(d){mi=+d.dataset.i;pick()}};
-function bag(){tip='';openM('どうぐ',()=>{const L=IT.filter(i=>S.it[i.id]>0).map(i=>({t:`${i.n}${isEq(i.id)?'【そうび中】':''}${i.id=='ms'?'【所持中・自動効果】':i.s?(S.ride==i.id?'【のってる】':'')+'　のこり'+(i.id=='c3'?'∞':Math.ceil(S.rem[i.id]/60)+'分'):' x'+S.it[i.id]}`,k:1,f:()=>use(i)}));gardenBag(L);matBag(L);darkBag(L);if(S.grape>0)L.push({t:'🍇 ぶどう x'+S.grape,k:1,f:()=>{S.grape--;tip='ぶどうを食べた。おいしい！（効果はないよ）'}});return L.concat([{t:'とじる'}])},()=>tip||'つかうどうぐを えらんでね')}
+function bag(){tip='';openM('どうぐ',()=>{const L=IT.filter(i=>S.it[i.id]>0).map(i=>({t:`${i.n}${isEq(i.id)?'【そうび中】':''}${i.id=='ms'?'【所持中・自動効果】':i.s?(S.ride==i.id?'【のってる】':'')+'　のこり'+(i.id=='c3'?'∞':Math.ceil(S.rem[i.id]/60)+'分'):' x'+S.it[i.id]}`,k:1,f:()=>use(i)}));gardenBag(L);matBag(L);cafeBag(L);darkBag(L);if(S.grape>0)L.push({t:'🍇 ぶどう x'+S.grape,k:1,f:()=>{S.grape--;tip='ぶどうを食べた。おいしい！（効果はないよ）'}});return L.concat([{t:'とじる'}])},()=>tip||'つかうどうぐを えらんでね')}
 const PARTY_PFX='§PARTY§',PARTY_MS=30*60*1000,PARTY_REWARD=1000;
 let partyEv=null,partyOwner=false,partyBcT=0,partyVenue=null,partyVenueMap=null;const partyClaimed=new Set();
 function partyIsClaimed(id){if(partyClaimed.has(id))return true;try{return localStorage.getItem('wwparty_'+id)==='1'}catch(_){return false}}
@@ -649,7 +658,7 @@ $('ld').onclick=()=>{const o=dec2($('cd').value);if(!o){$('le').textContent='セ
 function bestCar(){for(const c of['c3','c2','c1'])if(S.it[c]>0&&S.rem[c]==null)S.rem[c]=IT.find(i=>i.id==c).tm;return['c3','c2','c1'].find(c=>S.it[c]>0&&S.rem[c]>0)}
 function rideTarget(){
   const now=Date.now();
-  return Object.values(peers).filter(p=>now-p.last<=10000&&p.ride&&!p.ridingWith&&p.z===z&&!!p.dg===!!dg&&!p.ins&&!ins&&Math.hypot(p.x-S.x,p.y-S.y)<=24).sort((a,b)=>Math.hypot(a.x-S.x,a.y-S.y)-Math.hypot(b.x-S.x,b.y-S.y))[0]||null;
+  return Object.values(peers).filter(p=>now-p.last<=10000&&p.ride&&!p.ridingWith&&(p.ride!=='bk'||Object.values(peers).filter(q=>q.ridingWith===p.id&&now-q.last<=10000).length<2)&&p.z===z&&!!p.dg===!!dg&&!p.ins&&!ins&&Math.hypot(p.x-S.x,p.y-S.y)<=24).sort((a,b)=>Math.hypot(a.x-S.x,a.y-S.y)-Math.hypot(b.x-S.x,b.y-S.y))[0]||null;
 }
 function rideKey(){
   if(ins){toast('家の中では同乗できないよ');return}
@@ -2158,6 +2167,230 @@ seaGround=function(){
   R('#1f5a34',x+26,y+16,44,8);R('#1f5a34',x+42,y+8,12,8);R('#ffd36a',x+28,y+38,40,4);
   for(let i=0;i<3;i++){const p=(Date.now()/60+i*14)%40;R('#ffffff88',x-2+Math.sin(p/6+i)*3,y+14-p,4,4)}
   TX('緑の大急須',x+48,y+2,'#fff',10,'center');
+};
+// ===== 共通の全画面パネル（右上の「とじる」はスクロールしても残る） =====
+let panelEl=null,panelName='';
+function panelClose(){if(!panelEl)return;panelEl.remove();panelEl=null;panelName='';paused=false;for(const k in K)K[k]=0}
+function panel(name,title){
+  panelClose();cM();for(const k in K)K[k]=0;paused=true;panelName=name;
+  panelEl=document.createElement('div');panelEl.id='panel';
+  panelEl.style.cssText='position:fixed;inset:0;z-index:55;overflow:auto;background:var(--pn);color:var(--fg);text-align:center;padding:0 10px 20px;box-sizing:border-box';
+  panelEl.innerHTML='<div style="position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;background:var(--pn);z-index:3"><b></b><button type="button" style="font:inherit;padding:8px 14px;border:2px solid var(--ac);border-radius:999px;background:var(--pn);color:var(--fg)">✕ とじる</button></div><div></div>';
+  panelEl.querySelector('b').textContent=title;panelEl.querySelector('button').onclick=panelClose;
+  panelEl.addEventListener('keydown',e=>e.stopPropagation());
+  document.body.appendChild(panelEl);return panelEl.lastElementChild;
+}
+function el(parent,tag,text,css){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(css)e.style.cssText=css;parent.appendChild(e);return e}
+const BTN='font:inherit;margin:4px;padding:9px 16px;border:2px solid var(--ac);border-radius:12px;background:var(--pn);color:var(--fg)';
+function btn(parent,text,fn,css){const b=el(parent,'button',text,BTN+(css||''));b.type='button';b.onclick=fn;return b}
+// ===== 街に建てるもの =====
+const BOARD={x:23,y:25,w:4,h:2},CYCLE={x:42,y:9,w:6,h:4},CAFE={x:42,y:13,w:7,h:5},GRASS={0:{x:44,y:28},49:{x:44,y:14}};
+DECO_AREAS[0]=[...DECO_AREAS[0],[22,23,5,6],[41,8,9,7],[42,27,13,10]];
+DECO_AREAS[6]=[...DECO_AREAS[6],[41,12,9,8]];
+DECO_AREAS[49]=[...DECO_AREAS[49],[42,13,13,10]];
+const extraBuild=build;
+build=function(i){extraBuild(i);if(dg)return;if(i===0){solid(BOARD.x,BOARD.y,BOARD.w,BOARD.h);solid(CYCLE.x,CYCLE.y,CYCLE.w,CYCLE.h)}if(i===6)solid(CAFE.x,CAFE.y,CAFE.w,CAFE.h)};
+const extraNpc=mkNpc;
+mkNpc=function(i){
+  extraNpc(i);
+  const g0=GRASS[i];
+  if(g0)npcs.push({x:(g0.x-1.5)*T,y:(g0.y+3)*T,d:3,sit:0,name:'草回収おじさん',c:['#e8b890','#888888','#4a7a3a'],lines:[''],fn:grassSell});
+};
+// ===== 草むしり（全員で共通。2秒でまた生える） =====
+const cutAt={0:{},49:{}};
+const cut=(a,i)=>{if(cutAt[a])cutAt[a][i]=Date.now()};
+const tuft=(g0,i)=>({x:g0.x*T+(i%10)*16,y:g0.y*T+(i/10|0)*16});
+const grassN=()=>loadJ('ww_far_grass_'+S.name,0);
+function grassAct(){
+  if(z===0&&onTown(0)&&Math.hypot(S.x+8-(BOARD.x*T+32),S.y+8-((BOARD.y+2)*T))<34){openBoard();return true}
+  const g0=GRASS[z];if(!g0||!onTown(z))return false;
+  let best=-1,bd=18;
+  for(let i=0;i<80;i++){if(Date.now()-(cutAt[z][i]||0)<2000)continue;const q=tuft(g0,i),d=Math.hypot(S.x+8-q.x-8,S.y+11-q.y-8);if(d<bd){bd=d;best=i}}
+  if(best<0)return false;
+  cut(z,best);wsSend({type:'grass_pull',z,i:best});saveJ('ww_far_grass_'+S.name,grassN()+1);toast('草をむしった！（'+grassN()+'本）',900);return true;
+}
+const extraAct=gardenAct;
+gardenAct=function(){return grassAct()||extraAct()};
+function grassSell(){
+  openM('草回収機',()=>[{t:'🌿 ぜんぶ入れる（1本 3G）<br><small>もっている草：'+grassN()+'本</small>',k:1,f:()=>{const n=grassN();if(!n){tip='草を もっていないよ';return}saveJ('ww_far_grass_'+S.name,0);S.gold+=n*3;tip=n+'本で '+n*3+'G もらった！'}},{t:'とじる'}],()=>'むしった草を 入れてくれ！ '+tip);tip='';
+}
+// ===== サイクルショップと自転車 =====
+let rentT=0;
+const bikeKey=()=>'ww_mat_bike_'+S.name,hasBike=()=>loadJ(bikeKey(),false);
+function drawBike(x,y,d,an){
+  const s=(an|0)&1;
+  if(d===0||d===1){R('#222',x+6,y+9,4,9);R('#d8383a',x+5,y+8,6,4);R('#555',x+1,y+7,14,2)}
+  else{const f=d===2?-1:1;for(const wx of [x-3,x+11]){R('#222',wx,y+9,8,8);R('#ddd',wx+2,y+11,4,4);R('#888',wx+3+s,y+12,1,2)}
+    R('#d8383a',x+1,y+10,14,2);R('#d8383a',x+6,y+7,2,6);R('#222',x+4,y+6,6,2);R('#555',x+8+f*7,y+5,2,7);R('#555',x+7+f*7,y+4,4,2)}
+}
+function cycleShop(){
+  openM('サイクルショップ',()=>[{t:'🚲 1分レンタル　50G',k:1,f:()=>{if(hasBike()){tip='もう 自分の自転車があるよ';return}if(S.gold<50){tip='おかねがたりないよ';return}S.gold-=50;rentT=60;if(!ridingWith)S.ride='bk';tip='1分間レンタルしたよ！'}},
+    {t:'🚲 買う　300G<br><small>こわれない。Cキー／くるまボタンで乗れる</small>',k:1,f:()=>{if(hasBike()){tip='もう もっているよ';return}if(S.gold<300){tip='おかねがたりないよ';return}S.gold-=300;saveJ(bikeKey(),true);rentT=0;bought('自転車')}},{t:'とじる'}],()=>'同乗は2人まで。お金：'+S.gold+'G　'+tip);tip='';
+}
+const extraBest=bestCar;
+bestCar=function(){const c=extraBest();return (hasBike()||rentT>0)&&c!=='c3'&&c!=='c2'?'bk':c};
+const extraCarKey=carKey;
+carKey=function(){if(!ridingWith&&!S.ride&&bestCar()==='bk'){S.ride='bk';toast('自転車にのった！');return}extraCarKey()};
+const extraDie=die;
+die=function(){
+  if(S.ride==='bk'&&!gym){S.ride=null;if(rentT>0)rentT=0;else{saveJ(bikeKey(),false);toast('乗っていた自転車を おとした…',4000)}}
+  extraDie();
+};
+// ===== Wan coffee =====
+const DRINKS=[['コーヒー','#6a3a1a'],['ブラックコーヒー','#241208'],['ココア','#8a4a30'],['ミルクティー','#d8a878'],['牛乳','#fdfdf8']];
+const cafeKey=()=>'ww_mat_cafe_'+S.name,cafeStock=()=>loadJ(cafeKey(),{});
+function cafe(){
+  const box=panel('cafe','Wan coffee');
+  el(box,'div','🐶 マスター「いらっしゃいませ。どれを お注ぎしましょう？」','margin:6px 0');
+  el(box,'div','一杯 500G（体力を全回復）　お金：'+S.gold+'G');
+  for(const [name,col] of DRINKS){const row=el(box,'div',null,'margin-top:10px');el(row,'div','☕ '+name);
+    btn(row,'店内で飲む',()=>pour(name,col,false));btn(row,'テイクアウト',()=>pour(name,col,true))}
+}
+function pour(name,col,out){
+  if(S.gold<500){toast('おかねがたりないよ',2000);return}
+  S.gold-=500;
+  const box=panel('cafe','Wan coffee'),msg=el(box,'div','マスター「'+name+'ですね。少々お待ちを…」','margin:10px 0');
+  const c=el(box,'canvas',null,'display:block;margin:0 auto;width:220px;max-width:80%;image-rendering:pixelated;background:#8a6a50;border:3px solid #4a2a18;border-radius:12px');c.width=110;c.height=110;const q=c.getContext('2d'),t0=Date.now();
+  if(out){const v=cafeStock();v[name]=(v[name]||0)+1;saveJ(cafeKey(),v)}
+  const step=()=>{if(!c.isConnected){if(!out)S.hp=mh();return}
+    const p=Math.min(1,(Date.now()-t0)/2200);q.clearRect(0,0,110,110);
+    q.fillStyle='#c0c4cc';q.fillRect(58,4,34,22);q.fillRect(52,8,10,6);q.fillStyle='#555';q.fillRect(68,0,14,5);
+    if(p<1){q.fillStyle=col;q.fillRect(52,14,4,62-p*30)}
+    q.fillStyle='#fff';q.fillRect(30,48,48,50);q.fillRect(78,58,12,24);q.fillStyle='#e8d8c8';q.fillRect(78,64,6,12);q.fillStyle='#d8c0a0';q.fillRect(34,52,40,42);
+    q.fillStyle=col;q.fillRect(34,94-p*40,40,p*40);
+    if(p>=1){q.fillStyle='#bbb8';for(let i=0;i<3;i++)q.fillRect(40+i*12+Math.sin(Date.now()/200+i)*3,30+(i&1)*5,4,12)}
+    if(p<1)requestAnimationFrame(step);
+    else if(out){msg.textContent=name+'を テイクアウトしました（どうぐから飲めます）';btn(box,'もどる',cafe)}
+    else{S.hp=mh();msg.textContent=name+'を おいしく飲んだ！ 体力が全回復した！';btn(box,'もどる',cafe)}};
+  step();
+}
+function cafeBag(L){const v=cafeStock();for(const [name] of DRINKS)if(v[name]>0)L.push({t:'☕ '+name+' x'+v[name]+'<br><small>体力を全回復</small>',k:1,f:()=>{if(S.hp>=mh()){tip='たいりょくは まんたんだよ';return}v[name]--;saveJ(cafeKey(),v);S.hp=mh();tip=name+'を飲んで 全回復した！'}})}
+// ===== 月間の記録 =====
+const jstDay=()=>new Date(Date.now()+324e5).toISOString().slice(0,10);
+const monthRec=g0=>{const v=loadJ('ww_far_month_'+g0+'_'+S.name,{}),m=jstDay().slice(0,7);return v.month===m?v:{month:m,mbest:0}};
+function addMonth(g0,score){const v=monthRec(g0);if(score>v.mbest){v.mbest=score;saveJ('ww_far_month_'+g0+'_'+S.name,v)}}
+const extraBerry=berryEnd;
+berryEnd=function(run){addMonth('berry',run.got.length);extraBerry(run)};
+const extraGym=gymEnd;
+gymEnd=function(){addMonth('train',Math.floor(gym.t));extraGym()};
+// ===== 案内掲示板 =====
+let boardRank=null,boardNotes=[];
+const myNotes=()=>loadJ('ww_note_mine',[]),saveNotes=v=>saveJ('ww_note_mine',v);
+function boardSync(){
+  wsSend({type:'board_sync',friends:[...friendIds],scores:{berry:{best:bestOf(),...monthRec('berry')},train:{best:gymBest(),...monthRec('train')}}});
+}
+function openBoard(){
+  boardRank=null;const box=panel('board','📋 案内掲示板');box.id='bbody';boardFill();boardSync();
+}
+function boardFill(){
+  if(panelName!=='board')return;
+  const box=panelEl.lastElementChild;box.textContent='';
+  const d=new Date(Date.now()+324e5),wd=d.getUTCDay();
+  const sec=t=>{const s=el(box,'div',null,'margin:10px auto;max-width:340px;border:2px solid var(--ac);border-radius:12px;padding:8px');el(s,'b',t);return s};
+  el(sec('今日の日付'),'div',d.getUTCFullYear()+'年'+(d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日（'+'日月火水木金土'[wd]+'）');
+  const r=sec('今日開催中のレイド（8:00〜20:00）');
+  for(const [k,v] of Object.entries(RAIDS))if(v[0].includes(wd))el(r,'div',ZD[raidArea(+k)][0]+'：Lv'+v[1]+' '+v[2],'font-size:13px');
+  for(const [key,title,unit] of [['berryMonth','いちご狩り月間ランキング','こ'],['trainMonth','トレーニング月間ランキング','秒'],['berryAll','いちご狩り全期間ランキング','こ'],['trainAll','トレーニング全期間ランキング','秒']]){
+    const s=sec(title),list=boardRank?.[key];
+    if(!list)el(s,'div',ws.readyState===1?'よみこみ中…':'オンラインのときに見られます');else if(!list.length)el(s,'div','まだ記録がありません');else list.forEach((q,i)=>el(s,'div',(i+1)+'位　'+q.name+'　'+q.score+unit));
+  }
+  el(box,'div','ランキングには、自分・フレンド・パーティーの記録が出ます','font-size:12px');
+  const f=sec('自由欄');btn(f,'✏️ 作る',noteMake);btn(f,'👀 見る',()=>noteBoard(null));
+}
+const WARN='【ちゅうい】書いた人が72時間ログインしないと、付箋は掲示板から消えます。';
+function noteMake(){
+  const box=panel('make','付箋を作る');
+  el(box,'div',WARN,'margin:6px auto;max-width:320px;color:#c0392b;font-weight:bold;font-size:13px');
+  const c=el(box,'canvas',null,'width:240px;height:240px;border:2px solid #888;touch-action:none;background:#fff7a8');c.width=c.height=240;
+  const q=c.getContext('2d');let color='#222222',size=4,last=null,textMode='';
+  const paper=()=>{q.fillStyle='#fff7a8';q.fillRect(0,0,240,240)};paper();
+  const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*240/r.width,(e.clientY-r.top)*240/r.height]};
+  const dot=(a,b)=>{q.strokeStyle=color;q.lineWidth=size;q.lineCap='round';q.beginPath();q.moveTo(...a);q.lineTo(b[0]+.1,b[1]);q.stroke()};
+  c.onpointerdown=e=>{const p=pos(e);if(textMode){q.fillStyle=color;q.font='bold '+(12+size*3)+'px sans-serif';q.textAlign='center';q.fillText(textMode,p[0],p[1]);textMode='';return}c.setPointerCapture(e.pointerId);last=p;dot(p,p)};
+  c.onpointermove=e=>{if(!last)return;const p=pos(e);dot(last,p);last=p};
+  c.onpointerup=c.onpointercancel=()=>{last=null};
+  const tools=el(box,'div');
+  for(const k of ['#222222','#e03030','#2060e0','#20a040','#ff80c0','#ff9020','#ffffff'])btn(tools,' ',()=>{color=k},';width:36px;height:36px;padding:0;background:'+k).setAttribute('aria-label','色 '+k);
+  for(const [n,v] of [['細い',2],['ふつう',4],['太い',10]])btn(tools,n,()=>{size=v});
+  const tr=el(box,'div'),inp=el(tr,'input',null,'font:inherit;font-size:16px;padding:6px;width:170px');inp.maxLength=20;inp.placeholder='文字（紙をタップで置く）';
+  btn(tr,'文字を置く',()=>{const v=inp.value.trim();if(!v)return;if(isBadText(v)){toast(NG_NOTE,3000);return}textMode=v;toast('置きたい場所をタップしてね',2000)});
+  const act=el(box,'div');btn(act,'ぜんぶ消す',paper);
+  btn(act,'✅ 完成',()=>{const s=document.createElement('canvas');s.width=s.height=120;s.getContext('2d').drawImage(c,0,0,120,120);
+    let url='';for(const quality of [.8,.6,.4,.25]){url=s.toDataURL('image/jpeg',quality);if(url.length<=14000)break}
+    const n={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),img:url,placed:false,x:0,y:0};saveNotes([...myNotes(),n].slice(-20));noteBoard(n.id)});
+  const hand=myNotes().filter(n=>!n.placed);
+  if(hand.length){el(box,'div','手元の付箋（タップして貼る）','margin-top:10px');const row=el(box,'div');
+    for(const n of hand){const im=el(row,'img',null,'width:70px;height:70px;margin:4px;cursor:pointer;border:1px solid #888');im.src=n.img;im.alt='手元の付箋';im.onclick=()=>noteBoard(n.id)}}
+}
+let placing=null;
+function noteBoard(id){
+  placing=id;const box=panel('notes',id?'貼る場所をタップしてね':'掲示板 自由欄');
+  el(box,'div',id?WARN:'自分の付箋は、タップするとはがせます','font-size:12px;margin-bottom:6px');
+  const area=el(box,'div',null,'position:relative;width:320px;max-width:100%;aspect-ratio:3/4;margin:0 auto;background:#b07a48;border:8px solid #7a4a28;border-radius:8px;overflow:hidden;touch-action:manipulation');area.id='narea';
+  area.onclick=e=>{if(!placing)return;const r=area.getBoundingClientRect(),list=myNotes(),n=list.find(q=>q.id===placing);if(!n)return;
+    if(ws.readyState!==1){toast('オンラインのときに貼れます',2500);return}
+    n.x=Math.max(0,Math.min(1,((e.clientX-r.left)/r.width-.13)/.74));n.y=Math.max(0,Math.min(1,((e.clientY-r.top)/r.height-.1)/.8));n.placed=true;saveNotes(list);
+    wsSend({type:'note_add',note:n});placing=null;panelEl.querySelector('b').textContent='掲示板 自由欄';toast('付箋を貼ったよ！',2000)};
+  notesFill();boardSync();
+}
+function notesFill(){
+  if(panelName!=='notes')return;
+  const area=panelEl.querySelector('#narea');area.textContent='';
+  for(const n of boardNotes){
+    const im=el(area,'img',null,'position:absolute;width:26%;left:'+n.x*74+'%;top:'+n.y*80+'%;box-shadow:0 2px 5px #0006');im.src=n.img;im.alt=n.name+'の付箋';
+    im.onclick=e=>{if(placing)return;e.stopPropagation();const list=myNotes(),mine=list.find(q=>q.id===n.id);
+      if(!mine){toast(n.name+'さんの付箋',1500);return}
+      wsSend({type:'note_remove',id:n.id});mine.placed=false;saveNotes(list);toast('はがして 手元にもどしたよ',2000)};
+  }
+}
+// サーバーが再起動しても付箋が残るように、貼っている分は送りなおす（72時間あいたら手元へもどす）
+function notesRestore(){
+  const list=myNotes(),gap=Date.now()-loadJ('ww_note_seen',Date.now());
+  if(gap>72*3600*1000){list.forEach(n=>n.placed=false);saveNotes(list)}
+  else for(const n of list)if(n.placed)wsSend({type:'note_add',note:n});
+  saveJ('ww_note_seen',Date.now());
+}
+// ===== ログインボーナス・お帰りボーナス =====
+function loginTick(){
+  if(!S||mode!=='play'||paused||mn)return;
+  if(S.loginName===S.name)return;S.loginName=S.name;
+  const key='ww_far_login_'+S.name,v=loadJ(key,null),today=jstDay();
+  if(v&&v.day===today){saveJ(key,{day:today,at:Date.now()});return}
+  const lines=[],give=(id,n)=>{S.it[id]=Math.min(127,(S.it[id]||0)+n);lines.push(IT.find(i=>i.id===id).n+' x'+n)};
+  give(['b1','b2','b3'][Math.random()*3|0],1);
+  if(v&&Date.now()-v.at>=10*864e5){give('b4',3);lines[1]='お帰りボーナス：'+lines[1]}
+  saveJ(key,{day:today,at:Date.now()});autoSave();
+  openM('🎁 ログインボーナス',()=>[{t:'うけとる（とじる）'}],()=>lines.join('<br>'));
+}
+// ===== 入口と毎フレームの処理 =====
+let extraDoor='',noteNet=false,seenAt=0;
+const extraUpd=upd;
+upd=function(dt){
+  extraUpd(dt);loginTick();
+  if(rentT>0){rentT-=dt;if(rentT<=0){rentT=0;if(S.ride==='bk'&&!hasBike())S.ride=null;toast('レンタル時間が終了！ 自転車を返却したよ',3000)}}
+  if(ws.readyState===1&&myId&&!noteNet){noteNet=true;setTimeout(notesRestore,1500)}
+  if(ws.readyState!==1)noteNet=false;
+  else if(Date.now()-seenAt>60000){seenAt=Date.now();if(noteNet)saveJ('ww_note_seen',Date.now())}
+  const at=(a,i)=>onTown(i)&&ov([S.x+3,S.y+7,10,8],[a.x*T,(a.y+a.h)*T-2,a.w*T,14]);
+  const door=at(CYCLE,0)?'cycle':at(CAFE,6)?'cafe':'';
+  if(door&&door!==extraDoor&&mode==='play'&&!mn&&!paused)({cycle:cycleShop,cafe})[door]();
+  extraDoor=door;
+};
+const extraGround=seaGround;
+seaGround=function(){
+  extraGround();
+  if(dg||ins||raidNow||arena||gym)return;
+  const X=v=>v*T-cx,Y=v=>v*T-cy,g0=GRASS[z];
+  if(g0){R('#6aa844',X(g0.x)-3,Y(g0.y)-3,166,134);
+    for(let i=0;i<80;i++){const q=tuft(g0,i),x=q.x-cx,y=q.y-cy,age=Date.now()-(cutAt[z][i]||0),h2=age<2000?Math.floor(age/2000*9):9;for(const [a,b] of [[3,0],[7,-2],[11,1]])R('#2f7a2a',x+a,y+13-h2-(h2>5?b:0),2,h2+1)}
+    TX('草むしり広場',X(g0.x)+80,Y(g0.y)-7,'#fff',10,'center');
+    const x=X(g0.x-3),y=Y(g0.y+1);R('#888',x,y+6,22,24);R('#aaa',x-3,y,28,8);R('#333',x+5,y+2,12,3);R('#3a9a3a',x+6,y+14,10,8);TX('草回収機',x+11,y-3,'#fff',8,'center')}
+  if(z===0){
+    let x=X(BOARD.x),y=Y(BOARD.y);R('#5a3418',x+4,y+20,6,14);R('#5a3418',x+54,y+20,6,14);R('#8a5a2a',x,y-6,64,30);R('#e8d0a0',x+3,y-3,58,24);
+    for(const [a,b,c] of [[8,1,'#fff7a8'],[22,4,'#ffc0d8'],[38,0,'#c8f0ff'],[50,8,'#d0ffc0']])R(c,x+a,y+b,9,9);TX('案内掲示板',x+32,y-10,'#fff',10,'center');
+    x=X(CYCLE.x);y=Y(CYCLE.y);R('#f4f8ff',x,y+14,96,50);R('#2a7ad8',x-4,y,104,18);R('#555',x+38,y+38,20,26);drawBike(x+10,y+38,3,0);drawBike(x+70,y+38,2,0);TX('サイクルショップ',x+48,y+12,'#fff',10,'center');
+  }
+  if(z===6){const x=X(CAFE.x),y=Y(CAFE.y);R('#e8d0b0',x,y+16,112,64);R('#4a2a18',x-4,y,120,20);for(let i=0;i<112;i+=14)R(i%28?'#6a3a22':'#f4e4cc',x+i,y+20,14,7);R('#4a2a18',x+46,y+48,22,32);for(const a of [10,80]){R('#9fd8ff',x+a,y+38,24,22);R('#fff',x+a+8,y+50,9,8)}TX('Wan coffee',x+56,y+13,'#ffe8c0',11,'center')}
 };
 let last=0;function loop(ts){requestAnimationFrame(loop);try{step(ts)}catch(e){console.error(e)}}function step(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
 if(mode=='play'&&!paused&&!mn&&!globalFrozen){upd(dt);if(areaT>0)areaT-=dt}

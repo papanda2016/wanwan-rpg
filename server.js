@@ -252,6 +252,73 @@ function handleBerry(ws, info, msg) {
   safeSend(ws, { type: 'berry_rank', game, list: list.sort((a, b) => b.best - a.best).slice(0, 50) });
 }
 
+// ===== 案内掲示板（ランキング・付箋）と草むしり =====
+const BOARD_FILE = path.join(__dirname, 'board.json');
+let board = { scores: {}, notes: [], seen: {} };
+try { board = { ...board, ...JSON.parse(fs.readFileSync(BOARD_FILE, 'utf8')) }; } catch (_) {}
+let boardTimer = null;
+function saveBoard() {
+  if (boardTimer) return;
+  boardTimer = setTimeout(() => { boardTimer = null; fs.writeFile(BOARD_FILE, JSON.stringify(board), () => {}); }, 2000);
+}
+const monthNow = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 7);
+const NOTE_LIFE = 72 * 3600 * 1000;
+// 書いた人が72時間ログインしていない付箋は消す
+function cleanNotes() {
+  const before = board.notes.length;
+  board.notes = board.notes.filter((n) => Date.now() - (board.seen[n.owner] || 0) < NOTE_LIFE);
+  if (board.notes.length !== before) saveBoard();
+}
+const sendNotes = (w) => safeSend(w, { type: 'board_notes', notes: board.notes });
+function handleBoard(ws, info, msg) {
+  if (!info.id) return;
+  board.seen[info.id] = Date.now();
+  if (msg.type === 'board_sync') {
+    const num = (v) => Math.max(0, Math.min(9999, Math.floor(Number(v) || 0)));
+    const friends = Array.isArray(msg.friends) ? msg.friends.filter((v) => typeof v === 'string').slice(0, 200) : [];
+    const mine = board.scores[info.id] || { berry: {}, train: {} };
+    for (const game of ['berry', 'train']) {
+      const v = msg.scores?.[game] || {};
+      const old = mine[game] || {};
+      const monthBest = Math.max(old.month === monthNow() ? old.mbest || 0 : 0, v.month === monthNow() ? num(v.mbest) : 0);
+      mine[game] = { best: Math.max(old.best || 0, num(v.best), monthBest), month: monthNow(), mbest: monthBest };
+    }
+    board.scores[info.id] = { ...mine, name: info.name, friends };
+    // 記録が見えるのは、自分・フレンド（おたがいに登録）・パーティーだけ
+    const party = parties.get(playerParty.get(info.id));
+    const inParty = new Set((party?.members || []).map((m) => m.id));
+    const visible = Object.entries(board.scores).filter(([id, r]) => id === info.id || inParty.has(id) || (friends.includes(id) && r.friends.includes(info.id)));
+    const rank = {};
+    for (const game of ['berry', 'train']) {
+      const top = (pick) => visible.map(([, r]) => ({ name: r.name, score: pick(r[game] || {}) })).filter((r) => r.score > 0).sort((a, b) => b.score - a.score).slice(0, 5);
+      rank[`${game}Month`] = top((g) => (g.month === monthNow() ? g.mbest : 0));
+      rank[`${game}All`] = top((g) => g.best);
+    }
+    saveBoard();
+    cleanNotes();
+    safeSend(ws, { type: 'board_rank', rank });
+    return sendNotes(ws);
+  }
+  if (msg.type === 'note_add') {
+    const n = msg.note || {};
+    if (typeof n.id !== 'string' || typeof n.img !== 'string' || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(n.img) || n.img.length > 14000) return;
+    const id = n.id.slice(0, 40);
+    if (board.notes.some((q) => q.id === id)) return;
+    if (board.notes.filter((q) => q.owner === info.id).length >= 10) return safeSend(ws, { type: 'dm_note', text: '付箋は1人10まいまでです' });
+    const clamp = (v) => Math.max(0, Math.min(1, Number(v) || 0));
+    board.notes.push({ id, owner: info.id, name: info.name, x: clamp(n.x), y: clamp(n.y), img: n.img });
+    if (board.notes.length > 120) board.notes.shift();
+  } else {
+    board.notes = board.notes.filter((q) => !(q.id === msg.id && q.owner === info.id));
+  }
+  saveBoard();
+  for (const w of clients.keys()) sendNotes(w);
+}
+function handleGrass(ws, msg) {
+  if (![0, 49].includes(msg.z) || !Number.isInteger(msg.i) || msg.i < 0 || msg.i >= 80) return;
+  for (const w of clients.keys()) if (w !== ws) safeSend(w, { type: 'grass', z: msg.z, i: msg.i });
+}
+
 // 一斉凍結状態
 let globalFreezeUntil = 0;
 
@@ -507,6 +574,7 @@ wss.on('connection', (ws) => {
       info.z = Number.isFinite(Number(msg.z)) ? Math.max(0, Math.min(999, Math.floor(Number(msg.z)))) : 0;
       info.dg = msg.dg ? 1 : 0;
       info.col = Math.max(0, Math.min(9, Math.floor(Number(msg.col) || 0)));
+      if (info.id) board.seen[info.id] = Date.now();
       if (firstJoin) for (const owner of info.tokens?.keys() || []) setImmediate(notifyOnline, ws, info, owner);
 
       // 部屋キーはサーバー側で決定し、クライアント申告の room は信用しない。
@@ -853,6 +921,9 @@ wss.on('connection', (ws) => {
     if (msg.type === 'deco_set' || msg.type === 'deco_sync') return handleDeco(ws, msg);
 
     if (msg.type === 'berry_best') return handleBerry(ws, info, msg);
+
+    if (msg.type === 'board_sync' || msg.type === 'note_add' || msg.type === 'note_remove') return handleBoard(ws, info, msg);
+    if (msg.type === 'grass_pull') return handleGrass(ws, msg);
 
     if (msg.type === 'raid_join') return joinRaid(ws, info, Number(msg.z));
     if (msg.type === 'raid_cancel') return leaveRaidQueues(ws);
