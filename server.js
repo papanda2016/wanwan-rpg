@@ -573,6 +573,7 @@ wss.on('connection', (ws) => {
       if (typeof msg.lv === 'number' && Number.isFinite(msg.lv)) info.lv = Math.max(1, Math.min(9999, Math.floor(msg.lv)));
       info.z = Number.isFinite(Number(msg.z)) ? Math.max(0, Math.min(999, Math.floor(Number(msg.z)))) : 0;
       info.dg = msg.dg ? 1 : 0;
+      info.acc = msg.acc && typeof msg.acc === 'object' ? { face: String(msg.acc.face || '').slice(0, 8), neck: String(msg.acc.neck || '').slice(0, 8), back: String(msg.acc.back || '').slice(0, 8), pen: Number(msg.acc.pen) || 0 } : null;
       info.col = Math.max(0, Math.min(9, Math.floor(Number(msg.col) || 0)));
       if (info.id) board.seen[info.id] = Date.now();
       if (firstJoin) for (const owner of info.tokens?.keys() || []) setImmediate(notifyOnline, ws, info, owner);
@@ -593,7 +594,7 @@ wss.on('connection', (ws) => {
                 type: 'ride_transfer', id: info.id, name: info.name, lv: info.lv,
                 x: Number(msg.x) || 0, y: Number(msg.y) || 0, d: Number(msg.d) || 0,
                 an: Number(msg.an) || 0, z: info.z, dg: info.dg,
-                ins: !!msg.ins, ride: msg.ride || null, col: info.col, room: nextRoom,
+                ins: !!msg.ins, ride: msg.ride || null, col: info.col, acc: info.acc, room: nextRoom,
               });
             }
           });
@@ -615,7 +616,7 @@ wss.on('connection', (ws) => {
               x: other.x || 0, y: other.y || 0, d: other.d || 0, an: other.an || 0,
               z: other.z, dg: other.dg, ins: !!other.ins, tr: !!other.tr,
               jh: other.jh || 0, dd: !!other.dd, em: other.em || '', ei: other.ei || 0,
-              ride: other.ride || null, col: other.col || 0, ridingWith: other.ridingWith || null,
+              ride: other.ride || null, col: other.col || 0, acc: other.acc || null, ridingWith: other.ridingWith || null,
               room: nextRoom,
             });
           }
