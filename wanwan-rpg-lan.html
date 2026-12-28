@@ -2625,10 +2625,12 @@ const draw1=npcDraw;npcDraw=function(){if(ins)return draw1();const all=npcs;
 IT.push({id:'oni1',n:'たらこおにぎり',d:'体力を全回復する',p:500,h:1,keep:1},{id:'oni2',n:'おかかおにぎり',d:'体力を全回復する',p:500,h:1,keep:1},{id:'oni3',n:'しおおにぎり',d:'体力を全回復する',p:500,h:1,keep:1},{id:'egg',n:'ドラゴンのたまご',d:'ふしぎなたまご。今は見守ることしかできない',p:1000,keep:1});
 const pay=(id,price)=>{if(S.gold<price){toast('おかねがたりないよ');return}S.gold-=price;S.it[id]=Math.min(127,(S.it[id]||0)+1);autoSave();toast(IT.find(i=>i.id===id).n+' を買った！')};
 const shop=(name,list)=>openM(name,()=>[...list.map(([id,p])=>({t:IT.find(i=>i.id===id).n+'（'+p+'G）×'+(S.it[id]||0),k:1,f:()=>pay(id,p)})),{t:'やめる',f:()=>cM()}]);
-SP[23]=[['シマシマの家',()=>one('バンダナお姉さん',['#5a3a22','#ff5a5a'],[],()=>{const v=stat();v.ban=!v.ban;saveJ('ww_stat_'+S.name,v);say('バンダナお姉さん',v.ban?'バンダナをあげるね。とっても似合ってるよ！':'バンダナを外しておくね。また話しかけてね。')})]];
+SP[23]=[['シマシマの家',()=>one('バンダナお姉さん',['#5a3a22','#ff5a5a'],[],()=>{const v=stat(),had=v.has||v.ban;if(!had){v.has=true;v.ban=true;saveJ('ww_stat_'+S.name,v);S.it.ban=1}say('バンダナお姉さん',had?'バンダナは どうぐから つけたり はずしたりできるよ。':'バンダナをあげるね。とっても似合ってるよ！')})]];
 SP[32]=[['おにぎり屋',()=>one('おにぎり屋さん',['#222222','#ffffff'],[],()=>shop('おにぎり屋',[['oni1',500],['oni2',500],['oni3',500]]))],
 ['ペットショップ',()=>one('ペットショップの人',['#8a6238','#4fb04a'],[],()=>shop('ペットショップ',[['cr',800],['egg',1000]]))]];
-let ban=false;setInterval(()=>{if(S)ban=!!stat().ban},500);
+IT.push({id:'ban',n:'バンダナ',d:'使うと つけたり はずしたりできる',p:0,keep:1});
+let ban=false;setInterval(()=>{if(!S)return;const v=stat();ban=!!v.ban;if(v.has||v.ban)S.it.ban=1},500);
+const use0=use;use=function(i){if(i.id!=='ban')return use0(i);const v=stat();v.has=true;v.ban=!v.ban;saveJ('ww_stat_'+S.name,v);ban=v.ban;tip=v.ban?'バンダナをつけた！':'バンダナをはずした'};
 const chr0=chr;chr=function(c,k,x,y,d,fr){chr0(c,k,x,y,d,fr);if(ban&&S&&c===g&&k===S.k){const yy=y+(fr?1:0)+9;R('#e83a3a',x+3,yy,10,2);R('#e83a3a',x+6,yy+2,4,2)}};
 // 探検隊訓練
 let training=false;
@@ -2697,7 +2699,7 @@ const skin0=houseSkin;houseSkin=function(x,y,w,hh){
  return skin0(x,y,w,hh)};
 const enter0=enterHouse;
 enterHouse=function(i){enter0(i);const e=SP[z]&&SP[z][i];if(!e||!ins)return;
- ins.list=e[1]();ins.npc=ins.list[0];ins.npc2=null;ins.sign=e[0];
+ ins.f=[];ins.list=e[1]();ins.npc=ins.list[0];ins.npc2=null;ins.sign=e[0];
  if(e[1]===plaza){ins.f=[];ins.lux=0;ins.sign='ここはNPC広場。たくさんのNPCに聞き込みできるぞ！'}};
 const draw0=npcDraw;
 npcDraw=function(){draw0();if(ins){if(ins.sign)TX(ins.sign,160,30,'#fff',8,'center');return}
