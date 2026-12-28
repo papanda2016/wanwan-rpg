@@ -41,6 +41,7 @@ const GIFTABLE_ITEMS = new Set(['b1','b2','b3','b4','m1','m2','m3','c1','c2','c3
 
 // レイド: エリア番号 -> 開催する曜日（0=日 … 6=土）。時間は日本時間の8:00〜20:00
 const RAID_DAYS = {
+  43: [0,1,2,3,4,5,6], 56: [0,1,2,3,4,5,6], // ネオマシンレイド
   0: [0,1,2,3,4,5,6], 4: [3,5], 6: [1,2,3], 8: [3,6], 10: [1,4], 12: [6,0], 13: [4,5],
   15: [3,6], 17: [1,0], 18: [3,0], 20: [5,6], 22: [1,5], 23: [1,4], 32: [1,6],
   5901: [0,1,2,3,4,5,6], 5902: [0,1,2,3,4,5,6], 5903: [0,1,2,3,4,5,6],
@@ -917,6 +918,12 @@ wss.on('connection', (ws) => {
       return;
     }
 
+    if (msg.type === 'online_list') {
+      const players = [...clients.values()].filter((c) => !!c.id)
+        .map((c) => ({ name: c.name, lv: c.lv, z: parseInt(c.room, 10), me: c.id === info.id }));
+      safeSend(ws, { type: 'online_list', players });
+      return;
+    }
     if (msg.type === 'push_register' || msg.type === 'push_share' || msg.type === 'push_friend') return handlePush(ws, info, msg);
 
     if (msg.type === 'deco_set' || msg.type === 'deco_sync') return handleDeco(ws, msg);
