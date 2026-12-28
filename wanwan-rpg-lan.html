@@ -2562,6 +2562,45 @@ seaGround=function(){
   [['#ff6f9a',8,6],['#ffd93a',15,7],['#4fd06a',20,4],['#8a7aff',12,1]].forEach(([k,a,b])=>R(k,x+a,y+b,5,5));
   R(c,x+6,y-10,20,5);R('#ddd',x+12,y+17,8,6);R('#222',x+11,y+26,10,5);TX(GACHA[z][0],x+16,y-13,'#fff',8,'center');
 };
+// ===== NPC広場：画面より広い部屋（NPCだけ。カメラが追いかける） =====
+const PZ={w:640,h:440};
+function bigPlaza(){
+  ins.plaza=1;ins.castle=1; // castle扱いにして、おもちゃや写真を出さない
+  ins.list.forEach((n,i)=>{n.x=64+(i%6)*100;n.y=116+(i/6|0)*96});
+  S.x=PZ.w/2-8;S.y=PZ.h-48;S.d=0;
+}
+const pzHit=insHit;
+insHit=function(x,y){
+  if(!ins.plaza)return pzHit(x,y);
+  const bx=x+3,by=y+7,door=bx>=PZ.w/2-24&&bx+10<=PZ.w/2+24;
+  if(bx<20||bx+10>PZ.w-20||by<76||(by+8>PZ.h-18&&!(door&&by+8<=PZ.h)))return 1;
+  return ins.list.some(n=>ov([bx,by,10,8],[n.x+3,n.y+7,10,8]))?1:0;
+};
+const pzUpd=insUpd;
+insUpd=function(dt,f){
+  if(!ins.plaza)return pzUpd(dt,f);
+  const dx=(K.ArrowRight?1:0)-(K.ArrowLeft?1:0),dy=(K.ArrowDown?1:0)-(K.ArrowUp?1:0);
+  if(dx||dy){const l=Math.hypot(dx,dy),sp=1.6*f;S.d=dy<0?0:dy>0?1:dx<0?2:3;
+    if(!insHit(S.x+dx/l*sp,S.y))S.x+=dx/l*sp;if(!insHit(S.x,S.y+dy/l*sp))S.y+=dy/l*sp;S.an+=f}
+  if(S.y+15>=PZ.h-4)leaveHouse();
+};
+const pzDraw=drawIn;
+drawIn=function(){
+  if(!ins.plaza)return pzDraw();
+  const at=(p,size,view)=>Math.round(Math.max(0,Math.min(size-view,p-view/2)));
+  const px=at(S.x+8,PZ.w,320),py=at(S.y+8,PZ.h,240),ox=cx,oy=cy,ow=VW,oh=VH;
+  R('#2b2230',0,0,320,240);
+  R('#8a6a4a',8-px,8-py,PZ.w-16,PZ.h-12);R('#d8ecff',16-px,16-py,PZ.w-32,64);
+  R('#a8d8a8',16-px,76-py,PZ.w-32,PZ.h-92);
+  for(let y=76;y<PZ.h-16;y+=24)for(let x=16;x<PZ.w-16;x+=48)R('#9ccc9c',x+((y-76)/24&1?24:0)-px,y-py,24,Math.min(24,PZ.h-16-y));
+  R('#8a6a4a',PZ.w/2-130-px,30-py,260,26);R('#fff4d8',PZ.w/2-127-px,33-py,254,20);
+  TX('ここはNPC広場。たくさんのNPCに聞き込みできるぞ！',PZ.w/2-px,47-py,'#5a3a22',9,'center');
+  R('#a8d8a8',PZ.w/2-24-px,PZ.h-18-py,48,18);
+  const sn=npcs;npcs=ins.list;cx=px;cy=py;VW=320;VH=240;npcDraw();npcs=sn;cx=ox;cy=oy;VW=ow;VH=oh;
+  R('#0002',S.x+2-px,S.y+13-py,12,3);
+  chr(g,S.k,S.x-px,S.y-py,S.d,(S.an/6|0)%2);drawHat(S.x-px,S.y-py,S.hat??-1,S.d);
+  TX('でぐち',PZ.w/2-px,PZ.h-6-py,'#fff',8,'center');
+};
 let last=0;function loop(ts){requestAnimationFrame(loop);try{step(ts)}catch(e){console.error(e)}}function step(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
 if(mode=='play'&&!paused&&!mn&&!globalFrozen){upd(dt);if(areaT>0)areaT-=dt}
 else if(mode=='intro'){intro.t+=dt;$('sk').style.display='block';if(intro&&intro.t>8)introNext()}else if(mode=='train'){trainT-=dt;$('sk').style.display='block';if(trainT<=0){mode='play';$('sk').style.display='none';warp(trainTo)}}
@@ -2589,7 +2628,7 @@ const plaza=()=>[
 ['お姉さんA','魔王は変装が得意らしいです。怪しい人を見つけたら魔王かもしれません…。…ちなみに魔王は私じゃないですよ？'],['お姉さんB','空の上の島、シャボンアイランドにはどうやっていくのでしょう…。飛行機でもない限り行けなそうです…。'],['お姉さんC','ワンワンシティの草むしり、やってみたいな〜。'],
 ['おばちゃんA','この街のコーヒーは絶品よね〜！あんたも飲んだかい？'],['おばちゃんB','魔王城の玉座までたどり着いたおばあさんがいるらしいわね…。そんな人本当にいるのかしら？'],['おばちゃんC','しば男シティの飛行船って実は速いだけで飛行性能はイマイチらしいのよね。'],
 ['ネオ市民A','遠いところからはるばるやってきました！僕が住んでいるところは都会のネオシティというところです。'],['ネオ市民B','僕の住んでいるところはネオシティです！ネオシティはゴーレムレンガの買取で有名です！'],['ネオ市民C','僕の住む街、ネオシティは魔王の力によって3個の街に分かれました…。いつか戻ってほしいなぁ。']
-].map(([n,l],i)=>who(n,44+(i%6)*44,48+(i/6|0)*48,[['#5a3a22','#e8e8e8','#222222'][i%3],['#4a7ac8','#8a8a9a','#c85a5a','#e87fb0','#c98a3f','#40c0d0'][i/3|0]],[l]));
+].map(([n,l],i)=>who(n,44+(i%6)*44,88+(i/6|0)*36,[['#5a3a22','#e8e8e8','#222222'][i%3],['#4a7ac8','#8a8a9a','#c85a5a','#e87fb0','#c98a3f','#40c0d0'][i/3|0]],[l]));
 const glutton=()=>{const n='食いしん坊';
  if((S.it.b3||0)<30)return say(n,'アオカの実・大を30個ぐらいくれない？');
  openM(n,()=>[{t:'はい（アオカの実・大を30個くれるの？）',f:()=>{cM();if((S.it.b3||0)<30)return;S.it.b3-=30;S.it.sake=Math.min(127,(S.it.sake||0)+30);autoSave();say(n,'ありがとう！お礼にこれをあげるね。<br>さけおにぎり×30 ゲット！')}},{t:'いいえ',f:()=>cM()}])};
@@ -2700,7 +2739,7 @@ const skin0=houseSkin;houseSkin=function(x,y,w,hh){
 const enter0=enterHouse;
 enterHouse=function(i){enter0(i);const e=SP[z]&&SP[z][i];if(!e||!ins)return;
  ins.f=[];ins.list=e[1]();ins.npc=ins.list[0];ins.npc2=null;ins.sign=e[0];
- if(e[1]===plaza){ins.f=[];ins.lux=0;ins.sign='ここはNPC広場。たくさんのNPCに聞き込みできるぞ！'}};
+ if(e[1]===plaza){ins.f=[];ins.lux=0;ins.sign='';bigPlaza()}};
 const draw0=npcDraw;
 npcDraw=function(){draw0();if(ins){if(ins.sign)TX(ins.sign,160,30,'#fff',8,'center');return}
  (SP[z]||[]).forEach((e,i)=>{const h=hs[i];if(h)TX(e[0],h.x*T+h.w*T/2-cx,h.y*T-cy-4,'#fff',8,'center')})};
