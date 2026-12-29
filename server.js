@@ -574,7 +574,7 @@ wss.on('connection', (ws) => {
       if (typeof msg.lv === 'number' && Number.isFinite(msg.lv)) info.lv = Math.max(1, Math.min(9999, Math.floor(msg.lv)));
       info.z = Number.isFinite(Number(msg.z)) ? Math.max(0, Math.min(999, Math.floor(Number(msg.z)))) : 0;
       info.dg = msg.dg ? 1 : 0;
-      info.acc = msg.acc && typeof msg.acc === 'object' ? { face: String(msg.acc.face || '').slice(0, 8), neck: String(msg.acc.neck || '').slice(0, 8), back: String(msg.acc.back || '').slice(0, 8), head: String(msg.acc.head || '').slice(0, 8), hand: String(msg.acc.hand || '').slice(0, 8), bal: String(msg.acc.bal || '').slice(0, 2), balf: Number(msg.acc.balf) || 0, pen: Number(msg.acc.pen) || 0 } : null;
+      info.acc = msg.acc && typeof msg.acc === 'object' ? { face: String(msg.acc.face || '').slice(0, 8), neck: String(msg.acc.neck || '').slice(0, 8), back: String(msg.acc.back || '').slice(0, 8), head: String(msg.acc.head || '').slice(0, 8), hand: String(msg.acc.hand || '').slice(0, 8), seat: String(msg.acc.seat || '').slice(0, 3), bal: String(msg.acc.bal || '').slice(0, 2), balf: Number(msg.acc.balf) || 0, pen: Number(msg.acc.pen) || 0 } : null;
       info.col = Math.max(0, Math.min(9, Math.floor(Number(msg.col) || 0)));
       if (info.id) board.seen[info.id] = Date.now();
       if (firstJoin) for (const owner of info.tokens?.keys() || []) setImmediate(notifyOnline, ws, info, owner);
