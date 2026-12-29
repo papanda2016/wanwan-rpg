@@ -53,7 +53,7 @@ body.nf canvas{border:0;border-radius:0}
 <div id="w"><canvas id="c"></canvas>
 <div id="title" class="ov" style="display:flex"><h2>ワンワンRPG</h2><p>ワンワンシティから、ぼうけんに でかけよう！<br>まず ユーザーめいを ひらがなで いれてね</p><input id="nm" maxlength="8" placeholder="ひらがなで 8もじまで" style="width:min(70%,240px);font:inherit;padding:6px;border:2px solid var(--ac);border-radius:8px;background:var(--pn);color:var(--fg);text-align:center"><p>だれで あそぶ？</p><div class="cards" id="cards"></div><div style="margin-top:12px"><input id="cd" placeholder="セーブコードをいれてね" style="width:min(80%,320px);font:inherit;padding:6px;border:2px solid var(--ac);border-radius:8px;background:var(--pn);color:var(--fg)"> <button id="ld" style="font:inherit;padding:6px 10px;border:2px solid var(--ac);border-radius:8px;background:var(--ac);color:#fff;cursor:pointer">つづきから</button> <button id="st" style="font:inherit;padding:6px 10px;border:2px solid var(--ac);border-radius:8px;background:var(--pn);color:var(--fg);cursor:pointer">せってい</button> <button id="tt" style="font:inherit;padding:6px 10px;border:2px solid var(--ac);border-radius:8px;background:var(--pn);color:var(--fg);cursor:pointer"></button><p id="le" style="margin:6px"></p></div></div>
 <div id="ov" class="ov"></div><div id="pty" style="display:none;position:absolute;left:8px;bottom:46px;z-index:7;padding:6px 8px;border:2px solid var(--ac);border-radius:10px;background:var(--pn);color:var(--fg);font-size:12px;line-height:1.5"></div><div id="pm" style="display:none;position:absolute;z-index:9;min-width:150px;padding:8px;border:2px solid var(--ac);border-radius:10px;background:var(--pn);color:var(--fg);font-size:13px;text-align:center"></div><div id="pinv" style="display:none;position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:9;width:min(86%,260px);padding:10px;border:2px solid var(--ac);border-radius:10px;background:var(--pn);color:var(--fg);font-size:13px;text-align:center"></div><div id="frinv" style="display:none;position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:10;width:min(86%,260px);padding:10px;border:2px solid #e99a32;border-radius:10px;background:var(--pn);color:var(--fg);font-size:13px;text-align:center"></div><div id="giftPick" style="display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:12;width:min(88%,300px);max-height:75%;overflow:auto;padding:10px;border:2px solid var(--ac);border-radius:12px;background:var(--pn);color:var(--fg);font-size:13px;text-align:center;box-shadow:0 5px 24px #0006"></div><div id="giftOffer" style="display:none;position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:13;width:min(88%,300px);padding:10px;border:2px solid #e8a52b;border-radius:12px;background:var(--pn);color:var(--fg);font-size:13px;text-align:center;box-shadow:0 5px 24px #0006"></div><div id="menu"></div><div id="toast"><span id="ts"></span></div><div id="feed"></div><div id="chat" style="display:none;position:absolute;left:8px;bottom:8px;gap:4px;z-index:6"><input id="ci" maxlength="30" placeholder="ひとこと（右上に表示）" style="width:min(46vw,230px);font:inherit;font-size:13px;padding:4px 6px;border:2px solid var(--ac);border-radius:8px;background:var(--pn);color:var(--fg)"><button id="cb" style="font:inherit;font-size:13px;padding:4px 10px;border:2px solid #fff;border-radius:8px;background:var(--ac);color:#fff;cursor:pointer">投稿</button></div><button id="sk" style="display:none;position:absolute;right:10px;bottom:10px;font:inherit;font-size:14px;padding:6px 14px;border:2px solid #fff;border-radius:10px;background:var(--ac);color:#fff;cursor:pointer">スキップ（スペース）</button></div>
-<div class="k" id="kk" style="display:none">矢印キー：いどう　スペース：けん　Z：ゆみや　X：どうぐ　C：くるま　F：同乗/降りる　Q：クエスト　G：グランドバトル　1：ダンス　2：ガーン…　3：すいみん　4：ありがとう　5：たすけて！　6：ついてきて　7：そっちはあぶないよ！　8：こんにちは！　9：おはよう！　0：ジャンプ　M：ずかん　E：せってい　L：フレンドの場所　V：さいきょう技　S：セーブ　H：自宅の模様替え　A：ポーズ</div></div><aside id="questPanel" aria-live="polite"><h3>📜 クエスト <span class="qcount" id="qPanelCount"></span></h3><div class="qactive" id="qPanelActive"></div><div class="qitems" id="qPanelItems"></div></aside></div>
+<div class="k" id="kk" style="display:none">矢印キー：いどう　スペース：けん　Z：ゆみや　X：どうぐ　C：くるま　F：同乗/降りる　Q：クエスト　G：グランドバトル　1：ダンス　2：ガーン…　3：すいみん　4：ありがとう　5：たすけて！　6：ついてきて　7：そっちはあぶないよ！　8：こんにちは！　9：おはよう！　0：ジャンプ　M：ずかん　E：せってい　P：しゃしん（長押しでアルバム）　L：フレンドの場所　V：さいきょう技　S：セーブ　H：自宅の模様替え　A：ポーズ</div></div><aside id="questPanel" aria-live="polite"><h3>📜 クエスト <span class="qcount" id="qPanelCount"></span></h3><div class="qactive" id="qPanelActive"></div><div class="qitems" id="qPanelItems"></div></aside></div>
 <div id="tc"><div id="tcl"><button id="tcm">☰<br>メニュー</button><button id="tce">エモート</button></div><button id="thome" type="button">🏠 模様替え</button><div id="tcr"><button data-h="Digit0">ジャンプ</button><button data-h="KeyZ">ゆみ</button><button data-h="Space" class="big">けん<br>はなす</button></div><div id="tmenu"></div></div><div id="joy"><i></i></div>
 <script>
 const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');cv.width=640;cv.height=480;g.scale(2,2);
@@ -620,7 +620,7 @@ let joy=null,dragT=0;
 const tKey=(ty,c)=>window.dispatchEvent(new KeyboardEvent(ty,{code:c}));
 function joyKeys(dx,dy){const dz=10,ax=Math.abs(dx),ay=Math.abs(dy);K.ArrowLeft=dx<-dz&&ax>ay*.5?1:0;K.ArrowRight=dx>dz&&ax>ay*.5?1:0;K.ArrowUp=dy<-dz&&ay>ax*.5?1:0;K.ArrowDown=dy>dz&&ay>ax*.5?1:0}
 function joyEnd(){joy=null;joyKeys(0,0);$('joy').style.display='none'}
-const tBlock=el=>!el||!el.closest||el.closest('#menu,#title,#ov,#floc,#dmbox,#zoomb,input,button,textarea,#pm,#pinv,#pty,#tc,#sk');
+const tBlock=el=>!el||!el.closest||el.closest('#menu,#title,#ov,#floc,#dmbox,#zoomb,#camb,input,button,textarea,#pm,#pinv,#pty,#tc,#sk');
 function joyStart(id,x,y){if(joy||mode!=='play'||mn||paused)return;joy={id,ox:x,oy:y,moved:0}}
 function joyMove(id,x,y,e){if(!joy||joy.id!==id)return;let dx=x-joy.ox,dy=y-joy.oy;const d=Math.hypot(dx,dy);if(d>12&&!joy.moved){joy.moved=1;$('joy').style.display='block'}if(d>50){joy.ox+=dx-dx*50/d;joy.oy+=dy-dy*50/d;dx=dx*50/d;dy=dy*50/d}
 if(joy.moved){if(e)e.preventDefault();const j=$('joy');j.style.left=joy.ox+'px';j.style.top=joy.oy+'px';j.firstChild.style.transform='translate('+dx*.5+'px,'+dy*.5+'px)'}joyKeys(dx,dy)}
@@ -767,7 +767,7 @@ const UIS=[[.8,'小'],[1,'標準'],[1.2,'大'],[1.4,'特大'],[1.6,'最大']];
 let uiI=1;try{const v=localStorage.getItem('ww_uisize');if(v!==null&&UIS[+v])uiI=+v}catch(_){}
 const uiStyle=document.createElement('style');document.head.appendChild(uiStyle);
 function applyUi(){
-  uiStyle.textContent='#onl,#hud,#kk,#questPanel,#menu,#toast,#feed,#chat,#sk,#zoomb,#pty,#pinv,#frinv,#giftPick,#giftOffer,#floc,#dmbox,#bought,#pm>*,#tc button{zoom:'+UIS[uiI][0]+'}#menu{z-index:20;max-height:98%}#toast{z-index:30}body,#gameLayout{align-items:safe center;justify-content:safe center}#gameLayout{max-height:none}';
+  uiStyle.textContent='#onl,#hud,#kk,#questPanel,#menu,#toast,#feed,#chat,#sk,#zoomb,#camb,#pty,#pinv,#frinv,#giftPick,#giftOffer,#floc,#dmbox,#bought,#pm>*,#tc button{zoom:'+UIS[uiI][0]+'}#menu{z-index:20;max-height:98%}#toast{z-index:30}body,#gameLayout{align-items:safe center;justify-content:safe center}#gameLayout{max-height:none}';
 }
 applyUi();
 function setM(){openM('せってい',()=>[{t:'画面演出レベル：<b>'+FXN[fxl]+'</b><br><small>'+FXD[fxl]+'</small>',k:1,f:()=>{fxl=(fxl+1)%3;try{localStorage.setItem('wwfx',fxl)}catch(e){}}},...(S?[{t:'キャラの色：<b>'+COLORS[S.k][myCol(S.k)][0]+'</b>',k:1,f:()=>{colSaved[S.k]=(myCol(S.k)+1)%COLORS[S.k].length;try{localStorage.setItem('ww_colors',JSON.stringify(colSaved))}catch(_){}}}]:[]),{t:'フレンドのオンライン通知：<b>'+(pushToken?'ON':'OFF')+'</b><br><small>'+pushNote+'</small>',k:1,f:togglePush},{t:'自分がオンラインになったら通知を送る：<b>'+(sendNotice?'ON':'OFF')+'</b><br><small>通知をONにしているフレンドに知らせる</small>',k:1,f:()=>{sendNotice=!sendNotice;try{localStorage.setItem('ww_sendnotice',sendNotice?'1':'0')}catch(_){}syncFriends()}},{t:'他の人の名前・レベル：<b>'+(showNames?'ON':'OFF')+'</b>',k:1,f:()=>{showNames=!showNames;saveJ('ww_shownames',showNames)}},{t:'名前・レベルの高さ：<b>'+nameH+'</b><br><small>0〜10（0がいつもの高さ）</small>',k:1,f:()=>{nameH=(nameH+1)%11;saveJ('ww_nameh',nameH)}},{t:'UIのサイズ：<b>'+UIS[uiI][1]+'（'+Math.round(UIS[uiI][0]*100)+'%）</b><br><small>文字・ボタン・メニューの大きさ</small>',k:1,f:()=>{uiI=(uiI+1)%UIS.length;try{localStorage.setItem('ww_uisize',uiI)}catch(_){}applyUi()}},{t:'ゲーム画面のわく線：<b>'+(frameOn?'ON':'OFF')+'</b><br><small>画面のまわりの線を 出す／消す</small>',k:1,f:()=>{frameOn=!frameOn;try{localStorage.setItem('wwframe',frameOn?'1':'0')}catch(e){}applyFrame()}},...(S&&mode==='play'?[{t:'プレイヤー名を変える<br><small>いま：'+S.name+'</small>',f:()=>{cM();renamePlayer()}}]:[]),...(raidNow?[{t:'レイドから出る',f:()=>{cM();warp(raidArea(raidNow.z))}}]:[]),{t:'とじる'}],()=>'えらぶたびに 重量→普通→軽量 とかわるよ')}
@@ -2925,6 +2925,99 @@ function nengajo(){
   box.querySelector('button').onclick=()=>box.remove();document.body.appendChild(box);
 }
 nengajo();setInterval(nengajo,30000);
+// ===== 写真：Pキーで撮影、長押しでアルバム。写真はこの端末の中に保存 =====
+const PHOTO_MAX=20;
+const photos=()=>loadJ('ww_photos',[]);
+function photoStore(list){try{localStorage.setItem('ww_photos',JSON.stringify(list));return true}catch(_){return false}}
+function takePhoto(){
+  if(!S||panelName||!['play','dex','intro'].includes(mode)){toast('いまは 写真を とれないよ',2000);return}
+  const list=photos();
+  if(list.length>=PHOTO_MAX){toast('アルバムが いっぱいだよ（'+PHOTO_MAX+'まい）。いらない写真を けしてね',3500);return}
+  draw();list.push({id:Date.now(),src:cv.toDataURL('image/png'),frame:0,mono:false,stamps:[]});
+  if(!photoStore(list)){toast('保存する場所が たりないよ。写真を けしてね',3500);return}
+  const f=document.createElement('div');f.style.cssText='position:absolute;inset:0;background:#fff;pointer-events:none;z-index:50;transition:opacity .35s';
+  cv.parentElement.appendChild(f);requestAnimationFrame(()=>f.style.opacity=0);setTimeout(()=>f.remove(),450);
+  toast('📷 写真を とったよ！（'+list.length+'/'+PHOTO_MAX+'）',2000);
+}
+const FRAMES=['なし','ウッド','キラキラ','レインボー','ワンコとその仲間たち'];
+const STAMPS=[['star','★ 星'],['heart','♥ ハート'],['circle','● 丸'],['tri','▲ 三角'],['square','■ 四角']];
+function drawStamp(q,t,x,y){
+  q.save();q.translate(x,y);q.lineWidth=5;q.strokeStyle='#fff';q.beginPath();
+  if(t==='star'){for(let i=0;i<10;i++){const r=i&1?13:30,a=i*Math.PI/5-Math.PI/2;q[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r)}q.fillStyle='#ffd21f'}
+  else if(t==='heart'){q.moveTo(0,24);q.bezierCurveTo(-40,-2,-24,-36,0,-14);q.bezierCurveTo(24,-36,40,-2,0,24);q.fillStyle='#ff4f8b'}
+  else if(t==='circle'){q.arc(0,0,25,0,7);q.fillStyle='#4ab0ff'}
+  else if(t==='tri'){q.moveTo(0,-28);q.lineTo(28,22);q.lineTo(-28,22);q.fillStyle='#4fd06a'}
+  else{q.rect(-23,-23,46,46);q.fillStyle='#a86ae8'}
+  q.closePath();q.stroke();q.fill();q.restore();
+}
+function drawFrame(q,n){
+  const W=640,H=480,B=36;
+  const band=()=>{q.beginPath();q.rect(0,0,W,H);q.rect(B,B,W-B*2,H-B*2);q.fill('evenodd')};
+  if(n===1){q.fillStyle='#9a6232';band();q.fillStyle='#6e421c';for(let y=4;y<B;y+=10){q.fillRect(0,y,W,3);q.fillRect(0,H-y,W,3)}for(const x of [8,22,W-24,W-10])q.fillRect(x,B,3,H-B*2);
+    q.strokeStyle='#e0b070';q.lineWidth=4;q.strokeRect(B,B,W-B*2,H-B*2)}
+  if(n===2){q.fillStyle='#2a2460';band();for(let i=0;i<90;i++){const t=i*29%90/90,side=i%4,x=side<2?t*W:(side===2?6+i%24:W-30+i%24),y=side===0?6+i%24:side===1?H-30+i%24:t*H,r=3+i%3*3;
+      q.fillStyle=['#fff','#ffe866','#9af0ff','#ffb0e8'][i%4];q.fillRect(x-r,y-1,r*2,3);q.fillRect(x-1,y-r,3,r*2)}}
+  if(n===3){['#ff4a4a','#ff9a2a','#ffe03a','#4fd06a','#4a9ae8','#9a5ad8'].forEach((c,i)=>{q.strokeStyle=c;q.lineWidth=6;const d=i*6+3;q.strokeRect(d,d,W-d*2,H-d*2)})}
+  if(n===4){q.fillStyle='#ffd8e4';q.fillRect(0,H-76,W,76);q.fillRect(0,0,W,26);q.fillRect(0,0,26,H);q.fillRect(W-26,0,26,H);
+    // ワンコを まんなかに、なかまを 左右にならべる
+    const c=document.createElement('canvas');c.width=24;c.height=26;const k2=c.getContext('2d'),old=tint;tint=0;
+    [0,2,4,1,3,5,6].forEach((k,i)=>{k2.clearRect(0,0,24,26);chr(k2,k,4,8,1,0);const sc=k===1?4:3;q.imageSmoothingEnabled=false;q.drawImage(c,52+i*90-12*sc,H-6-24*sc,24*sc,26*sc)});tint=old;
+    q.fillStyle='#c0447a';q.font='bold 18px sans-serif';q.textAlign='center';q.fillText('ワンコとその仲間たち',W/2,20)}
+}
+function renderPhoto(q,p,img){
+  q.clearRect(0,0,640,480);q.drawImage(img,0,0,640,480);
+  if(p.mono){const d=q.getImageData(0,0,640,480),a=d.data;for(let i=0;i<a.length;i+=4){const v=a[i]*.3+a[i+1]*.59+a[i+2]*.11;a[i]=a[i+1]=a[i+2]=v}q.putImageData(d,0,0)}
+  drawFrame(q,p.frame);for(const s of p.stamps)drawStamp(q,s.t,s.x,s.y);
+}
+function openAlbum(){
+  if(!S||mode!=='play')return;
+  const box=panel('album','アルバム'),list=photos();
+  el(box,'div',list.length?'写真をえらぶと、デコレーションやダウンロードができます（'+list.length+'/'+PHOTO_MAX+'）':'まだ写真がありません。Pキーか 📷ボタンで撮ってね','font-size:13px;margin-bottom:8px');
+  const grid=el(box,'div',null,'display:flex;flex-wrap:wrap;gap:8px;justify-content:center');
+  [...list].reverse().forEach(p=>{const c=el(grid,'canvas',null,'width:150px;height:auto;border:2px solid var(--ac);border-radius:8px;cursor:pointer;background:#000');c.width=640;c.height=480;c.tabIndex=0;c.setAttribute('role','button');c.setAttribute('aria-label','写真');
+    const img=new Image();img.onload=()=>renderPhoto(c.getContext('2d'),p,img);img.src=p.src;c.onclick=()=>openPhoto(p.id)});
+}
+function openPhoto(id){
+  const p=photos().find(q=>q.id===id);if(!p)return openAlbum();
+  const box=panel('photo','デコレーション'),c=el(box,'canvas',null,'display:block;margin:0 auto;width:100%;max-width:420px;height:auto;touch-action:manipulation;cursor:crosshair;background:#000');
+  c.id='pcv';c.width=640;c.height=480;const q=c.getContext('2d'),img=new Image();let stamp='';
+  const redraw=()=>{if(img.complete)renderPhoto(q,p,img)},save=()=>{const list=photos(),i=list.findIndex(v=>v.id===id);if(i>=0){list[i]=p;if(!photoStore(list))toast('保存できませんでした',2000)}};
+  img.onload=redraw;img.src=p.src;
+  const row=title=>{const r=el(box,'div',null,'margin-top:8px');el(r,'div',title,'font-weight:bold;font-size:13px');return r};
+  const pick=(r,names,cur,fn)=>{const all=names.map((n,i)=>btn(r,n,()=>{fn(i);mark(i)}));const mark=i=>all.forEach((b,j)=>{b.style.background=i===j?'var(--ac)':'var(--pn)';b.setAttribute('aria-pressed',i===j)});mark(cur)};
+  pick(row('フレーム'),FRAMES,p.frame,i=>{p.frame=i;save();redraw()});
+  pick(row('画面'),['ノーマル','モノクロ'],p.mono?1:0,i=>{p.mono=!!i;save();redraw()});
+  const sr=row('スタンプ（えらんでから写真をタップ）');
+  pick(sr,STAMPS.map(v=>v[1]),-1,i=>{stamp=STAMPS[i][0]});
+  c.onclick=e=>{if(!stamp){toast('スタンプを えらんでね',1500);return}if(p.stamps.length>=30){toast('スタンプは 30こまでだよ',1500);return}
+    const r=c.getBoundingClientRect();p.stamps.push({t:stamp,x:Math.round((e.clientX-r.left)*640/r.width),y:Math.round((e.clientY-r.top)*480/r.height)});save();redraw()};
+  btn(sr,'↩ 1つ戻す',()=>{p.stamps.pop();save();redraw()});btn(sr,'ぜんぶ消す',()=>{p.stamps=[];save();redraw()});
+  const act=el(box,'div',null,'margin-top:14px');
+  btn(act,'⬇ ダウンロード（png）',()=>c.toBlob(b=>{const a=document.createElement('a'),url=URL.createObjectURL(b);a.href=url;a.download='wanwan-'+id+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000)},'image/png'),';background:var(--ac);font-weight:bold');
+  btn(act,'アルバムにもどる',openAlbum);
+  let sure=false;const del=btn(act,'この写真を消す',()=>{if(!sure){sure=true;del.textContent='もう一度おすと消えます';return}photoStore(photos().filter(v=>v.id!==id));openAlbum()});
+}
+// Pキー：短く押して撮影、0.6秒の長押しでアルバム
+let pTimer=0,pHeld=false;
+addEventListener('keydown',e=>{
+  if(e.code!=='KeyP'||e.repeat||e.ctrlKey||e.metaKey||/INPUT|TEXTAREA/.test(e.target.tagName)||!S||panelName)return;
+  e.preventDefault();pHeld=true;pTimer=setTimeout(()=>{pHeld=false;openAlbum()},600);
+});
+addEventListener('keyup',e=>{if(e.code!=='KeyP'||!pHeld)return;pHeld=false;clearTimeout(pTimer);takePhoto()});
+addEventListener('blur',()=>{pHeld=false;clearTimeout(pTimer)});
+{
+  const box=document.createElement('div');box.id='camb';
+  box.style.cssText='position:absolute;left:6px;top:30%;z-index:5;display:flex;flex-direction:column;gap:6px';
+  for(const [label,name,fn] of [['📷','写真を撮る',takePhoto],['🖼️','アルバムを見る',openAlbum]]){
+    const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-label',name);
+    b.style.cssText='width:38px;height:38px;border-radius:50%;border:2px solid var(--ac);background:var(--pn);font-size:17px;padding:0;opacity:.75;touch-action:manipulation';
+    b.addEventListener('click',e=>{e.stopPropagation();b.blur();fn()});
+    for(const ev of ['pointerdown','touchstart'])b.addEventListener(ev,e=>e.stopPropagation(),{passive:true});
+    box.appendChild(b);
+  }
+  cv.parentElement.appendChild(box);
+  setInterval(()=>{box.style.display=S&&mode==='play'?'flex':'none'},300);
+}
 let last=0;function loop(ts){requestAnimationFrame(loop);try{step(ts)}catch(e){console.error(e)}}function step(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
 if(mode=='play'&&!paused&&!mn&&!globalFrozen){upd(dt);if(areaT>0)areaT-=dt}
 else if(mode=='intro'){intro.t+=dt;$('sk').style.display='block';if(intro&&intro.t>8)introNext()}else if(mode=='train'){trainT-=dt;$('sk').style.display='block';if(trainT<=0){mode='play';$('sk').style.display='none';warp(trainTo)}}
