@@ -276,7 +276,7 @@ if(id===15){R(c,x+3,y-5,10,5);R(c,x+1,y,14,2);R('#c8f0a0',x+3,y-2,10,1);return}
 if(id===8||id===9){if(d===0)return;const ex=d===2?-1:d===3?1:0,lens=id===8?'#111':'#dff4ff';for(const a of [3,9]){const X=x+a+ex;if(id===8){R(c,X,y+5,5,5);R(lens,X+1,y+6,3,3)}else{R(c,X,y+4,5,1);R(c,X,y+9,5,1);R(c,X,y+4,1,6);R(c,X+4,y+4,1,6)}}R(c,x+8+ex,y+6,1,1);R(c,x+1,y+6,2+ex,1);R(c,x+14+ex,y+6,2-ex,1);if(id===8){R('#fff8',x+4+ex,y+6,1,1);R('#fff8',x+10+ex,y+6,1,1)}return}
 if(id===6){R(c,x+3,y-6,10,5);R(c,x+8,y-10,5,5);R('#fff',x+2,y-2,12,3);R('#fff',x+12,y-11,3,3)}else if(id===0||id===1){R(c,x+3,y-5,10,4);R(c,x+5,y-8,6,4);R('#fff8',x+6,y-7,2,2)}else if(id===2||id===5){R(c,x+3,y-5,10,3);R(c,x+4,y-9,2,4);R(c,x+7,y-11,2,6);R(c,x+10,y-9,2,4);R('#fff',x+7,y-9,2,2)}else if(id===3){R(c,x+3,y-5,10,3);R(c,x+5,y-8,6,3);R(c,x+7,y-12,3,4);R('#ffe066',x+8,y-12,1,2)}else{R(c,x+3,y-5,4,4);R(c+ '99',x+3,y-9,3,5);R(c,x+9,y-5,4,4);R(c,x+10,y-9,3,5)}}
 function playerDraw(x,y,dir,fr){const jh=jumpH(S);if(S.eq&&S.eq.sc==='gs'){R('#ffd70055',x-4,y-4,24,24);R('#ffe66d',x+3,y+7-jh,10,2)}chrE(S.k,x,y-jh,dir,fr,emoK(),myEmo&&myEmo.t,S.hat??-1);if(!asleep(emoK(),myEmo&&myEmo.t))drawHat(x,y-jh,S.hat??-1,dir)}
-function drawCar(r,x,y,d,an){if(r==='sp'){drawSports(x,y,d);return}if(r==='bk'){drawBike(x,y,d,an);return}
+function drawCar(r,x,y,d,an){if(r==='cp'){drawCarpet(x,y);return}if(r==='sp'){drawSports(x,y,d);return}if(r==='bk'){drawBike(x,y,d,an);return}
   if(!r)return;
   const mv=Math.sin(an*.35)*.6;
   const body={c1:'#ff9a9a',c2:'#ffd866',c3:'#7ae0a6'}[r]||'#ff9a9a';
@@ -471,7 +471,7 @@ const fwOn=(d.m==1&&d.d==1&&d.h==0&&d.mi<10)||window.__fw;
 if(d.m==12&&d.d==31&&d.h==23&&d.mi==59&&d.s>=50)TX(String(60-d.s),160,86,'#ffe066',40,'center');
 if(fwOn){if(ms>fwT){fwT=ms+300+Math.random()*350;fwL.push({x:30+Math.random()*260,y:25+Math.random()*110,t:ms,c:['#ff6a6a','#ffd84d','#6ad8ff','#b08aff','#7aff9a','#ff9ad5'][Math.random()*6|0]})}
 fwL=fwL.filter(f=>ms-f.t<1700);for(const f of fwL){const a=(ms-f.t)/1000,rad=a*44;g.globalAlpha=Math.max(0,1-a/1.7);for(let q=0;q<20;q++){const ang=q/20*6.283;R(f.c,f.x+Math.cos(ang)*rad,f.y+Math.sin(ang)*rad+a*a*18,2,2);R('#fff',f.x+Math.cos(ang)*rad*.6,f.y+Math.sin(ang)*rad*.6+a*a*10,1,1)}}g.globalAlpha=1;TX('あけましておめでとう！ '+d.y,160,30,'#ffe066',14,'center')}}
-const tl=(tx,ty,pl)=>{if(tx<0||tx>=MW)return 1;if(ty<0||ty>=MH)return !(pl&&tx>=MW/2-3&&tx<=MW/2+2&&(ty<0?hasUp()&&!en.some(e=>e.b&&!e.gh):hasDown()));return map[ty][tx]||(gb&&(ty==0||ty==MH-1)&&tx>=MW/2-3&&tx<=MW/2+2?1:0)};
+const tl=(tx,ty,pl)=>{if(tx<0||tx>=MW)return 1;if(ty<0||ty>=MH)return !(pl&&tx>=MW/2-3&&tx<=MW/2+2&&(ty<0?hasUp()&&!en.some(e=>e.b&&!e.gh):hasDown()));if(pl&&S&&S.ride==='cp'&&tx>0&&ty>0&&tx<MW-1&&ty<MH-1)return 0;return map[ty][tx]||(gb&&(ty==0||ty==MH-1)&&tx>=MW/2-3&&tx<=MW/2+2?1:0)};
 const hit=(x,y,w,h,pl)=>[[x,y],[x+w,y],[x,y+h],[x+w,y+h]].some(([a,b])=>tl(Math.floor(a/T),Math.floor(b/T),pl));
 function mv(o,dx,dy,pl){if(o.gh){o.x=Math.max(T,Math.min((MW-2)*T-48,o.x+dx));o.y=Math.max(2*T,Math.min((MH-4)*T-48,o.y+dy));return}const h=o.hb;if(!hit(o.x+dx+h[0],o.y+h[1],h[2],h[3],pl)&&!nb(o.x+dx+h[0],o.y+h[1],h[2],h[3],pl))o.x+=dx;if(!hit(o.x+h[0],o.y+dy+h[1],h[2],h[3],pl)&&!nb(o.x+h[0],o.y+dy+h[1],h[2],h[3],pl))o.y+=dy}
 const eb=e=>[e.x+e.hb[0],e.y+e.hb[1],e.hb[2],e.hb[3]],ov=(a,b)=>a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1];
@@ -508,7 +508,7 @@ const pop=(s,x,y,c)=>pops.push({s,x,y,c,l:.8});
 function hurt(e,b,d){if(S.pk>0&&e.lv>=S.lv){pop('こうげき できない',e.x+8*e.u,e.y,'#fff');return}if(e.inv){pop('むてき！',e.x+8*e.u,e.y,'#fff');return}if(e.b&&(!e.an||Date.now()-e.an>20000)){e.an=Date.now();feedAdd(S.name+'と'+e.n+'が戦っています！戦いに参加しましょう！')}const dm=Math.max(1,Math.round(b*(.85+Math.random()*.3)));if(e.id&&!isMine(e)&&ws.readyState===1){wsSend({type:'enemy_hit',enemyId:e.id,damage:dm,direction:d});pop(dm,e.x+8*e.u,e.y,'#fff');return}e.hp-=dm;pop(dm,e.x+8*e.u,e.y,'#fff');const v=[[0,-1],[0,1],[-1,0],[1,0]][d];mv(e,v[0]*5,v[1]*5,0);if(e.hp<=0)kill(e)}
 function kill(e,sh){if(e.n==='かがみもちスライム'&&!((S.hats||0)&128)){S.hats=(S.hats||0)|128;toast('かがみもち帽子を もらった！（ダイヤショップで そうびできるよ）',4500)}en=en.filter(q=>q!==e);feedAdd(sh?e.n+'をパーティーメンバーが倒しました。':e.n+'を'+S.name+'が倒しました。');if(e.help)done.add('helped');df.add(e.bn);sn.add(e.bn);if(e.gh)ghostGone=true;const m=e.b?4:e.nu?3:1;S.gold+=Math.max(1,Math.round(e.lv*.8*(e.b?8:e.nu?4:1)))+(Math.random()*2|0);if(!sh){const dp=S.dgb>0?.30:.05;if(S.dgb>0)S.dgb--;if(Math.random()<dp){S.dia=(S.dia||0)+1;pop('💎+1',e.x+8*e.u,e.y-22,'#55dfff');toast('レアドロップ！ ダイヤを1こゲット！',2500)}}const xg=Math.round((5+e.lv*3)*m*(e.xm||1)*(S.fx.xp>0?1.5:1));S.exp+=xg;pop('EXP+'+xg,e.x+8*e.u,e.y-10,'#6bb8ff');{const Q=QS[S.q];if(Q&&Q.t=='k'&&Q.k==e.bn&&(!Q.sz||(Q.sz<0?S.sz<1:S.sz>1)))S.qp++}
 if(e.machine&&!hiddenDone('machine')){hiddenMark('machine');S.it.bm=(S.it.bm||0)+1;try{localStorage.setItem('ww_item_bm',S.it.bm)}catch(_){}toast('隠しミッション達成！ 暴走マシンを手に入れた！',5000)}if(e.b&&!e.gb){const bossArea=z,bossKey=bossArea+e.bn;done.add(bossKey);bossRespawnReady.delete(bossKey);clearTimeout(bossRespawnTimers.get(bossKey));bossRespawnTimers.delete(bossKey);if(!e.ch&&!e.arena&&ws.readyState!==1){const timer=setTimeout(()=>{bossRespawnTimers.delete(bossKey);bossRespawnReady.add(bossKey);spawnBossAgain(bossArea,e.bn)},30000);bossRespawnTimers.set(bossKey,timer)}if(e.bn=='シュプリームドラゴン・ソウル')toast('おめでとう！ さいごのたたかいに しょうりした！ エンドシティへの道がひらけたよ。シーズン2もかいほう！ 駅から しば男シティへ行けるよ',9000);else if(e.bn=='バニラアイス')toast('シーズン2クリア！ ほんとうにおめでとう！！',9000);else if(!en.some(q=>q.b))toast('ボスをたおした！ 先へすすめるよ',2500)}
-while(S.lv<500&&S.exp>=10+S.lv*12){S.exp-=10+S.lv*12;S.lv++;S.hp=mh();toast('レベルアップ！ 体力がまんタンになった！ Lv'+S.lv)}if(e.arena&&arena&&e.bn==='ドクロン'&&!hiddenDone('dokuron')){hiddenMark('dokuron');S.it.gs=(S.it.gs||0)+1;try{localStorage.setItem('ww_item_gs',S.it.gs)}catch(_){}toast('隠しミッション達成！ 金のスカーフを手に入れた！',5000)}if(e.arena&&arena){if(!en.some(q=>q.arena)){arena.round++;if(arena.round>=ARENA_ROUNDS.length)arenaFinish(true);else arenaSpawnRound()}}}
+while(S.lv<500&&S.exp>=needExp()){S.exp-=needExp();S.lv++;S.hp=mh();toast('レベルアップ！ 体力がまんタンになった！ Lv'+S.lv)}if(e.arena&&arena&&e.bn==='ドクロン'&&!hiddenDone('dokuron')){hiddenMark('dokuron');S.it.gs=(S.it.gs||0)+1;try{localStorage.setItem('ww_item_gs',S.it.gs)}catch(_){}toast('隠しミッション達成！ 金のスカーフを手に入れた！',5000)}if(e.arena&&arena){if(!en.some(q=>q.arena)){arena.round++;if(arena.round>=ARENA_ROUNDS.length)arenaFinish(true);else arenaSpawnRound()}}}
 function die(){if(arena){arena=null;arenaReconnect()}ridingWith=null;mode='dead';S.hp=0;gb=null;cp=null;S.rg2=0;chal=null;mao=null;S.pk=0;feedAdd(S.name+'がダウンしました。');const lost=[];for(const id of [...SC,'sp'])if(S.it[id]>0&&!IT.find(i=>i.id==id)?.keep){lost.push(IT.find(i=>i.id==id).n);S.it[id]=0}S.eq.sc='';let dr='なし';{const u=[];IT.forEach(i=>{if(i.tm||i.keep)return;for(let k=0;k<(S.it[i.id]||0);k++)u.push(i)});if(u.length){const n=Math.min(u.length,1+Math.floor(Math.random()*2)),c={};for(let k=0;k<n;k++){const q=u.splice(Math.floor(Math.random()*u.length),1)[0];S.it[q.id]--;c[q.n]=(c[q.n]||0)+1;if(S.ride==q.id&&!S.it[q.id])S.ride=null}dr=Object.entries(c).map(([a,b])=>a+' x'+b).join('、')}}if(S.eq.sh&&!S.it.rs)S.eq.sh=0;if(lost.length)dr=(dr=='なし'?'':dr+'、')+lost.join('、')+'（きえた）';if(S.ride){const q=IT.find(i=>i.id==S.ride);S.it[q.id]=0;S.ride=null;dr=(dr=='なし'?'':dr+'、')+q.n+' x1（のっていたくるま）'}for(const k in K)K[k]=0;cv.style.filter='grayscale(1)';const o=$('ov');o.style.display='flex';o.style.background='rgba(0,0,0,.15)';o.style.justifyContent='space-between';o.innerHTML='<h2 style="color:#fff;text-shadow:0 0 6px #000;margin:4px 0">やられちゃった…</h2><div><button id="rv" style="font:inherit;font-size:20px;padding:10px 28px;border:3px solid #fff;border-radius:14px;background:var(--ac);color:#fff;cursor:pointer">ふっかつ</button><p style="color:#ffe066;text-shadow:0 0 6px #000;margin:8px 0 0">おとしたアイテム：'+dr+'</p><p style="color:#fff;text-shadow:0 0 6px #000;font-size:13px">ワンワンシティでふっかつするよ（お金が1わり へったよ）</p></div>';$('rv').onclick=revive}
 function revive(){cv.style.filter='';const o=$('ov');o.style.display='none';o.style.background='';o.style.justifyContent='';S.hp=mh();S.gold=Math.floor(S.gold*.9);S.mapT=0;S.iv=1.5;mode='play';warp(0);S.it.b2=(S.it.b2||0)+1;toast('ワンワンシティで目がさめた。アオカの木から アオカの実・中を 1つもらった！',3500)}
 const santaGap=()=>6+Math.random()*13.5;let santaT=santaGap();
@@ -526,7 +526,7 @@ if(ridingWith){
   }
 }else{
   const dx=(K.ArrowRight?1:0)-(K.ArrowLeft?1:0),dy=(K.ArrowDown?1:0)-(K.ArrowUp?1:0);
-  if(dx||dy){const l=Math.hypot(dx,dy),ball=S.job===5&&K.KeyZ,sp=1.1*f*(ball?1.75:1)*(S.ride?(S.ride==='bk'?1.75:S.ride==='sp'?CAR.c3*1.5:CAR[S.ride]):1)*(airT>0?3:1)*(S.eq.sh?1.2:1)*(S.eq.sc=='sw'?1.5:1);clownBall=ball?1:0;S.d=dy<0?0:dy>0?1:dx<0?2:3;mv(S,dx/l*sp,dy/l*sp,1);S.an+=f}else clownBall=0
+  if(dx||dy){const l=Math.hypot(dx,dy),ball=S.job===5&&K.KeyZ,sp=1.1*f*(ball?1.75:1)*(S.ride?(S.ride==='cp'?1.2:S.ride==='bk'?1.75:S.ride==='sp'?CAR.c3*1.5:CAR[S.ride]):1)*(airT>0?3:1)*(S.eq.sh?1.2:1)*(S.eq.sc=='sw'?1.5:1);clownBall=ball?1:0;S.d=dy<0?0:dy>0?1:dx<0?2:3;mv(S,dx/l*sp,dy/l*sp,1);S.an+=f}else clownBall=0
 }
 if(S.ride){S.rem[S.ride]-=dt;if(S.rem[S.ride]<=0){S.it[S.ride]=0;S.ride=bestCar()||null;toast(S.ride?'くるまがこわれたので つぎのくるまにのりかえた':'くるまがこわれちゃった…')}}
 if(S.mapT>0){S.mapT-=dt;if(S.mapT<=0){S.mapT=0;warp(0);toast('ふしぎな力で ワンワンシティにもどった！')}}
@@ -540,8 +540,8 @@ const H=/ホーミング/.test(e.bn);if((e.b||H)&&dd<(e.lv>=80?320:220)&&(e.fc-=
 if(/超・バニラ|最・バニラ|暴・|危・|極・|無・/.test(e.bn)&&dd<320&&(e.sc=(e.sc??100)-f)<=0){const M=/無・/.test(e.bn),ba=Math.atan2(ey,ex),n=M?3:1;e.sc=M?45:170;for(let k=0;k<n;k++){const a=ba+(k-(n-1)/2)*.4;ebs.push({x:e.x+8*e.u,y:e.y+8*e.u,vx:Math.cos(a)*.7,vy:Math.sin(a)*.7,l:700,dm:0,kill:1,c:'#fff',mao:!!e.mao})}}}
 if(e.arena&&e.note&&(e.fc-=f)<=0){e.fc=72;const a=Math.atan2(ey,ex);for(let k=-1;k<=1;k++){const q=a+k*.32;ebs.push({x:e.x+8*e.u,y:e.y+8*e.u,vx:Math.cos(q)*2.4,vy:Math.sin(q)*2.4,l:180,dm:e.atk*.55,c:'#ffe45e',arena:1,note:1})}}
 if(e.arena&&e.skull&&(e.fc-=f)<=0){e.fc=150;const a=Math.atan2(ey,ex);ebs.push({x:e.x+8*e.u,y:e.y+8*e.u,vx:Math.cos(a)*.7,vy:Math.sin(a)*.7,l:700,dm:0,kill:1,c:'#f4f4ff',arena:1,skull:1})}
-if((!e.mao||mao)&&S.iv<=0&&!(S.jp>0)&&ov(eb(e),pb())){const dm=Math.max(1,Math.round(e.atk*(.85+Math.random()*.3)));S.hp-=dm;S.iv=.9;pop('-'+dm,S.x+4,S.y,'#ff5f7e');if(S.hp<=0){die();return}}}
-for(const b of ebs){if(b.hm){const a=Math.atan2(S.y+8-b.y,S.x+8-b.x),sp=Math.hypot(b.vx,b.vy),sx=b.vx+Math.cos(a)*.05*f,sy=b.vy+Math.sin(a)*.05*f,sn=Math.hypot(sx,sy)||1;b.vx=sx*sp/sn;b.vy=sy*sp/sn}b.x+=b.vx*f;b.y+=b.vy*f;b.l-=f;if(tl(Math.floor(b.x/T),Math.floor(b.y/T),0))b.l=0;else if((!b.mao||mao)&&S.iv<=0&&ov([b.x-3,b.y-3,6,6],pb())){const dm=Math.max(1,Math.round(b.dm*(.85+Math.random()*.3)));S.hp-=b.kill?9e9:dm;S.iv=.9;b.l=0;if(b.id)wsSend({type:'bullet_hit',bulletId:b.id});pop(b.kill?'一撃！':'-'+dm,S.x+4,S.y,'#ff5f7e');if(S.hp<=0){die();return}}}ebs=ebs.filter(b=>b.l>0);
+if((!e.mao||mao)&&S.ride!=='cp'&&S.iv<=0&&!(S.jp>0)&&ov(eb(e),pb())){const dm=Math.max(1,Math.round(e.atk*(.85+Math.random()*.3)));S.hp-=dm;S.iv=.9;pop('-'+dm,S.x+4,S.y,'#ff5f7e');if(S.hp<=0){die();return}}}
+for(const b of ebs){if(b.hm){const a=Math.atan2(S.y+8-b.y,S.x+8-b.x),sp=Math.hypot(b.vx,b.vy),sx=b.vx+Math.cos(a)*.05*f,sy=b.vy+Math.sin(a)*.05*f,sn=Math.hypot(sx,sy)||1;b.vx=sx*sp/sn;b.vy=sy*sp/sn}b.x+=b.vx*f;b.y+=b.vy*f;b.l-=f;if(tl(Math.floor(b.x/T),Math.floor(b.y/T),0))b.l=0;else if((!b.mao||mao)&&S.ride!=='cp'&&S.iv<=0&&ov([b.x-3,b.y-3,6,6],pb())){const dm=Math.max(1,Math.round(b.dm*(.85+Math.random()*.3)));S.hp-=b.kill?9e9:dm;S.iv=.9;b.l=0;if(b.id)wsSend({type:'bullet_hit',bulletId:b.id});pop(b.kill?'一撃！':'-'+dm,S.x+4,S.y,'#ff5f7e');if(S.hp<=0){die();return}}}ebs=ebs.filter(b=>b.l>0);
 pops=pops.filter(p=>(p.l-=dt,p.y-=.3*f,p.l>0));
 if(!arena&&!raidNow&&S.y<-6&&hasUp()){build(z===32?35:z+1);S.y=(MH-2)*T}else if(!arena&&!raidNow&&S.y>MH*T-10&&hasDown()){build(z===35?32:z-1);S.y=T}
 else if(S.y<6&&hasUp()&&!(S.tw>0)&&en.some(e=>e.b&&!e.gh)){S.tw=3;toast('ボスをたおさないと 先にすすめないよ！')}S.tw-=dt;if(gb&&S.tw<=0&&(S.y<=T+4||S.y>=(MH-2)*T-4)&&S.x>(MW/2-4)*T&&S.x<(MW/2+3)*T){S.tw=3;toast('グランドバトルちゅうは でられないよ！')}
@@ -565,7 +565,7 @@ function rM(){const L=mn.gen();mn.L=L;mi=Math.min(mi,L.length-1);$('menu').style
 function cM(){mn=null;$('menu').style.display='none'}
 function pick(){const x=mn.L[mi];if(!x)return;if(x.f)x.f();if(!mn)return;if(x.k)rM();else cM()}
 $('menu').onclick=e=>{const d=e.target.closest('[data-i]');if(d){mi=+d.dataset.i;pick()}};
-function bag(){tip='';openM('どうぐ',()=>{const L=IT.filter(i=>S.it[i.id]>0).map(i=>({t:`${i.n}${isEq(i.id)?'【そうび中】':''}${i.id=='ms'?'【所持中・自動効果】':i.s?(S.ride==i.id?'【のってる】':'')+'　のこり'+(i.id=='c3'?'∞':Math.ceil(S.rem[i.id]/60)+'分'):' x'+S.it[i.id]}`,k:1,f:()=>use(i)}));gardenBag(L);matBag(L);gachaBag(L);cafeBag(L);darkBag(L);if(S.grape>0)L.push({t:'🍇 ぶどう x'+S.grape,k:1,f:()=>{S.grape--;tip='ぶどうを食べた。おいしい！（効果はないよ）'}});return L.concat([{t:'とじる'}])},()=>tip||'つかうどうぐを えらんでね')}
+function bag(){tip='';openM('どうぐ',()=>{const L=IT.filter(i=>S.it[i.id]>0).map(i=>({t:`${i.n}${isEq(i.id)?'【そうび中】':''}${i.id=='ms'?'【所持中・自動効果】':i.s?(S.ride==i.id?'【のってる】':'')+'　のこり'+(i.id=='c3'?'∞':Math.ceil(S.rem[i.id]/60)+'分'):' x'+S.it[i.id]}`,k:1,f:()=>use(i)}));gardenBag(L);matBag(L);if(gd().fert>0)L.push({t:'🧪 肥料 x'+gd().fert,k:1,f:()=>{tip='育っている植物の前で ボタンを押すと使えるよ'}});gachaBag(L);cafeBag(L);darkBag(L);if(S.grape>0)L.push({t:'🍇 ぶどう x'+S.grape,k:1,f:()=>{S.grape--;tip='ぶどうを食べた。おいしい！（効果はないよ）'}});return L.concat([{t:'とじる'}])},()=>tip||'つかうどうぐを えらんでね')}
 const PARTY_PFX='§PARTY§',PARTY_MS=30*60*1000,PARTY_REWARD=1000;
 let partyEv=null,partyOwner=false,partyBcT=0,partyVenue=null,partyVenueMap=null;const partyClaimed=new Set();
 function partyIsClaimed(id){if(partyClaimed.has(id))return true;try{return localStorage.getItem('wwparty_'+id)==='1'}catch(_){return false}}
@@ -858,6 +858,9 @@ const DEX=['1|草スライム|木漏れ日の丘にいる弱いスライム。�
 '34|ドーナツ・マシーン|ドーナツを出す機械…だったはずだったのだが暴走してドーナツをぶん投げるヤバいロボットになってしまった。','35|アルティメットロボ|かつてこの研究所を守っていたのだがこの機械のプログラムをした研究員が別の研究所に行ってしまったためかずっとさまよっている。|B','37|AIホログラム：スライム|AIホログラムでできたスライム。ホログラムだからすり抜けられるんじゃない？と思いますがすり抜けられません。','40|AIホログラム：沼地の魔女|沼地の魔女のデータを使用してAIが完成した。薬は持ってないものの動きは沼地の魔女そのもの。','42|AIホログラム：ほのお大王|ほのお大王が無理やり研究員に作らせたAIホログラム。ほのお大王は自分よりAIが強くて怒っている。','44|AIホログラム：ダークフロッグ|打悪風呼具。大工ブロック。マークフロッグ。いいえ、ダークフロッグです。変換ミスが多くてAIホログラムも怒っています。','45|AIホログラム：アルティメットロボ|なんかアルティメットロボットが自分で作ったらしいです。AIホログラムです。|B','50|AIホログラム生成マシン|AIホログラムを作っていた研究員が機械に作成を任せました。その結果凶暴なAIホログラムの敵が現れてしまったようです。|B',
 '52|ダークゆきだるま|雪だるまに命が宿った。ずっと自分を作った人を探している。違う人は容赦なく攻撃する。','54|氷結スライム|冷凍スライム意外と食べれる！？いやいや食べられませんよ。','55|ID-273|ID番号の273は絶対零度の-273.15度から来ています。ちなみに冷気は出せますが絶対零度を作り出すことはできません！|B','55|氷の魔女|沼地の魔女が雪原に降臨！その結果なぜかボスになってしまった。|B','57|闇のバニラアイス|雪原で食べるバニラアイスはサイコー！！しかし闇のバニラアイス（略して闇バニ）は食べられません。ちなみに闇バニという略称は嫌なようです。','60|さいきょうスライム|最強のスライムです！…実際にはシーズン1の中だけでは一番強いスライムです！その事を言われるとショックを受けるので目の前で言わないで。',
 '62|氷の竜|大地の竜の弟。弟は意外にも兄の大地の竜よりも強い。|B','62|水の竜|ずっと寝ている。少しでも近づくとすぐ起きて襲いかかる。|B','65|アイスキング|氷の竜は-101.32度まで出せるがこちらは-101.33度まで出せます。ほぼ同じなんですね。|B','66|AIホログラム：ID-273|ID-273がホログラムになりました。超強いです。|B','66|AIホログラム：氷の魔女|氷の魔女もホログラムになりました。前より強くなっています！|B','68|AIホログラム：氷の竜|氷の竜のAIホログラムです。本物の氷の竜の方はどこにいるのでしょう。|B','70|AIホログラム：アイスキング|アイスキングが作りました。自信作なのですが動きがカクカクになってしまいます。|B'].map(s=>{const a=s.split('|');return{lv:+a[0],n:a[1],d:a[2],b:a[3]=='B'}}).concat(DEX_EXTRA.map(([lv,n,b])=>({lv,n,d:'不明',b:!!b})));
+const needExp=()=>S.lv<30?Math.ceil((10+S.lv*12)/3):10+S.lv*12;
+const DEX_TEXT={"ボルケーノくん": "マグマを噴き出すスライム。火山のようなその姿から名付けられたのがこの名前だ。", "炎の魔女": "沼地の魔女が火山に降臨！炎の力を手に入れた。", "Mr. lucky seven": "ラッキーセブンと名乗っているがLv777ではなくLv77なのでラッキーセブンではないことが判明した。", "ボルケーノさん": "ボルケーノくんの親玉。強力な攻撃力と攻撃範囲で冒険初心者を翻弄させる。", "ボルケーノキング": "ボルケーノくん、ボルケーノさんにとって神のような存在。世界マグマ化計画の邪魔になるものは排除する。", "荒れ地の王": "かつて緑が生い茂っていた草原を荒らした。しば子シティにいつか侵入する夢を持つ。", "朽ち果てた遺跡の竜": "かつて栄えていたマンションが荒らされた怒りで暴れまくる。敵味方関係なしに攻撃する。", "シュプリームドラゴン": "荒れ地に住まう暴君。荒れ地の王と共に草原を一夜にして荒れ地に変えた。", "シュプリームドラゴン・ソウル": "シュプリームドラゴンのもう1つの姿。半透明の体で暴れまくる。", "クラウドドラゴン": "しば男シティへの侵入を企むドラゴン。スタードラゴンと協力するも兵士に弾かれる。", "スタードラゴン": "クラウドドラゴンのしば男シティ侵入作戦に巻き込まれやすいドラゴン。別にしば男シティ侵入に興味はない。", "雷雨の王": "雷雲を呼ぶという伝承があるスライム。実際は雷雨を呼べないらしい。", "湿地魔女": "沼地の魔女ならぬ湿地魔女！より多彩な魔法攻撃を得意とする。", "湿地ガエル": "沼地の魔女と共に降臨。強大な力を持つ。", "大湿地魔女": "もちろん沼地大魔女もやってきた！名前は大湿地魔女になった。", "暗黒ガエル": "ダークフロッグの中でも最高の被害を受けたカエルはここにやってくる。とても強い…かもしれない。", "沼地の炎": "沼地上空に浮く謎の炎。湿地魔女の魔女帽子を焦がすという迷惑（?）な行為をする。", "雷雨の炎": "雷雨の中で浮く謎の炎。雷雨の中でも火が消えず燃え続ける。", "シャドー・まるまる": "相手と同じ姿をする魔物。本当の姿を見た者は1人もいない。", "雷雨の大王": "雷雨の炎と共に行動する巨大スライム。雷雨の炎をお手玉のように投げつける。", "闇のバニラアイス・Z": "闇バニが進化して闇バニZになりました！Zになっても闇バニZという略称は嫌いなようです。", "バニラドラゴン": "おいしいバニラアイスが強敵ドラゴンに！？とても強いので注意してください！", "降雪の王": "吹雪で次エリアへ行かせないようにするスライム。吹雪はそこまで強くない。", "氷の魔女EX": "氷の魔女がEXに！EXになったらなぜかBOSSではなくなりました。", "雪原ガエル": "雪原にもカエルがやってきた！被害は深刻なようです。", "ジャイアントスライム": "大きなスライムがやってきた！魔王の影響かもしれません。", "ヨワイデス": "”弱いです”って言ってるけど正直すごい強いです…。", "ツヨイデス": "名前通り”強いです”。本当に強いです。", "鬼・バニラアイス": "鬼の形相で襲いかかるバニラアイス…。美味しいのか怖いのかわかりません。", "超・バニラアイス": "名前通り超進化したバニラアイス！もう闇バニではありません。超バニです。超バニという略称はやはり嫌いなようです。", "最・バニラアイス": "闇バニ、ついに最バニに大進化！やはり最バニという略称は嫌いなようです…。", "レインボースライム": "虹色に輝く綺麗なスライム！可愛いですが強いです…。", "レインボーバニラ": "レインボーバニラの略称はみなさん、何が思いつきますか？虹バニ？レイバニ？ボーバニ？インバニ？どっちにしろ略称は嫌いなようです。", "レインボーウィッチ": "虹色に輝く薬を使ったのでしょうか？虹色に輝いている魔女です！", "レインボードラゴン": "虹色に輝くドラゴンが忍び寄る…。色が派手すぎてすぐにバレそうです。", "レインボージャイアント": "虹色かつジャイアント！これは強い予感がします。", "真・最強スライム": "真の最強スライム！本当に最強…ではないようです。", "ジャイアントスライム・大": "ジャイアントがさらに大きくなりました！見上げる高さのようです。", "シャドー・まるまるEX": "やっぱり本当の姿は誰も知らない謎の影。本当の名前もわからないまま。", "ホーミングスター": "追いかけてくる弾をうつ非常に厄介な魔物！本当に厄介です…。", "ギガマシーン": "とっても強い巨大マシン！レベル上げに結構良さげです。", "ドラゴンテール": "しっぽが長ーいドラゴンです。しっぽを豪快に振り回します。", "暴・バニラアイス": "さて、ここからは5大バニラアイスの説明です。1匹目、暴バニです。", "危・バニラアイス": "5大バニラ2匹目の危バニです。とっても危ないです。", "極・バニラアイス": "いよいよ5大バニラ3匹目です！究極のバニラ、極バニです。", "無・バニラアイス": "5大バニラ4匹目！世界を無に変えようと企む危険バニラ、無バニです。", "バニラアイス": "5大バニラ5匹目！シンプルに…”バニラアイス”。", "闇魔女": "Lv300になりたての冒険者を攻撃しまくる強敵です！Lv300の冒険者からするととても強いです…。", "ホーミングダーク": "ホーミング弾をうつ強敵。うちまくりすぎて疲れることもある。", "隠れ忍者": "世界のどこかに隠れている忍者。どこにいるのか誰も知らない。", "経験値のカケラ": "経験値をたくさん落とすすごい魔物！レベル上げしたい人にはたまらない。", "テレポーテーション": "最強中の最強の魔物。魔物界最速のスピードを持つ。Lv500のプレイヤーも手こずる。", "ミニミニスライム": "最初の魔物。見失ったら最後、一方的にやられ続ける。", "ブラウニースライム": "チョコレートの魔物。美味しそうな匂いが漂う。", "デカデカスライム": "とーーってもでかいスライム。それ以外なんの特徴もない。", "ふつうのスライム": "ごく普通のスライム。ではなく超超強い！", "無敵大王": "最強の無敵の魔物。とある冒険者によって攻略法が判明した。", "ムーンスライム": "月に似ている姿から名付けられた名前は昔から語り継がれてきた。", "サンスライム": "太陽に似ている姿から名付けられた名前は未来からタイムマシンでやってきた住民がつけたのだという。", "月夜のドラゴン": "月の方向を向き、大声をあげるドラゴン。", "満月のドラゴン": "満月の日に活発になり、攻撃力が上がるドラゴン。", "ホーミングムーン": "ホーミングがさらに厄介になって再登場。その厄介度はテレポーテーション以上にも。", "ホーミングキング": "ホーミングが進化。大型ホーミング弾であらゆる冒険者を苦しませてきた。", "ホーミングマスター": "ホーミングがさらに進化。ホーミング弾の数は半端じゃない。", "星の魔女": "星降る塔に住まう大魔女。強力な弾で壊しまくる。", "超越スライム": "草スライムより遥かに強いスライム。10000年前は宇宙最強の生物だったという。", "ホーミングスター・スター": "ホーミング弾の弾幕が危険すぎる強敵。", "超超越スライム": "超越スライムがさらにパワーアップ。10000年前はとても弱かったという。", "一千万年前のスライム": "10000000年前に絶滅したと思われた巨大スライム。実はまだ残っている。", "ホーミングスター・スタースター": "ホーミング弾の弾数が異常なスライム。", "ダークキング": "星降る塔最上階を守りし悪魔。魔王が最も信頼する魔物。", "深淵の兵士": "深い谷を守る勇敢な兵士。侵入者は容赦なく攻撃する。", "スケルトン": "とっても強いスケルトン。何度倒しても生き返る。", "深淵の怪物": "深淵の洞窟で暴れまくる得体の知れない生き物。", "深淵の魔女": "深淵の洞窟に飛び込んだ沼地の魔女。深淵の力で暴発する魔法はとっても強烈。", "深淵苔スライム": "深淵の苔が巻きつき、謎の力を手に入れた草スライム。", "深淵岩スライム": "深淵の岩と合体し、強力なパワーを手に入れた石スライム。", "深淵の大魔女": "沼地の魔女を追い、深淵の洞窟にやってきた沼地大魔女。", "深淵コウモリ": "深淵の洞窟を飛び回るコウモリ。とっても強い。", "毒沼スライム": "毒沼の秘境に住まず、何故か深淵の洞窟にいる毒沼を好むスライム。", "スライム隊員": "スライム隊長についていく強いスライム。", "スライム隊長": "とっても強いスライム隊長。時々隊員が何かをやらかす。", "深淵スケルトン": "スケルトンが深いところにやってきた！その強さは半端じゃない。", "ダイヤモンドスライム": "体は全てダイヤモンド！お宝好きにはたまらないキラキラ度。", "ゴーレム": "レンガでできた巨大生物。それ以外何の情報もない。", "深層火炎スライム": "深淵の洞窟で燃えるその姿はまるでマグマ。", "深層竜": "深淵の洞窟深部に眠る巨大な竜。ドラゴンの中で最強かもしれない。", "深淵コアスライム": "深淵コアを守る岩スライム。", "深淵コアスケルトン": "深淵コアを守る深淵スケルトン。", "深淵コアコウモリ": "深淵コアを守る深淵コウモリ。", "深淵コアゴーレム": "深淵コアを守るゴーレム。", "深淵コアキング": "深淵コアの正体。深淵の洞窟全体を支配している。", "迷宮ゴースト": "迷宮で迷い込んだ冒険者をじわじわ追い詰める強敵。", "迷宮スライム": "迷宮にやってきた冒険者を一気に追い詰める強敵。", "迷宮コウモリ": "迷宮を巡回し、集団で攻撃してくる強敵。", "蒼・草スライム": "大草原の不思議な力によって進化した草スライム。", "蒼・池スライム": "大草原の不思議な力によって進化した池スライム。", "蒼・石スライム": "大草原の不思議な力によって進化した石スライム。", "蒼・森スライム": "大草原の不思議な力によって進化した森スライム。", "砂岩ゴーレム": "砂岩になったゴーレム。とっても強い。", "砂嵐トルネードスライム": "砂嵐を起こすトルネードスライム。トルネードスライムさん、ここで竜巻攻撃をするのはやめましょう。", "オアシス池スライム": "オアシス近くを歩き回る池スライム。", "年越しスライム": "年越しの時にどこからか現れて年越しをお祝いするスライム。", "かがみもちスライム": "お正月を迎える時に現れるスライム。倒すと特別アイテムがもらえる。", "サンタ帽スライム": "サンタの真似をしちゃったスライム。君もサンタからサンタ帽をもらって真似しよう。", "スノースライム": "雪が積もると喜ぶスライム。とっても強い。", "ダーク雪だるまMAX": "ダーク雪だるまMAAAAXXXxxxxxxxXXX！！！！…説明は以上です。", "ダーク雪だるまDX": "ダーク雪だるまがパワーアップ！少し強くなっています。", "巨大おばけ": "ハロウィーンの時に現れる大きなお化け。とっても強い。", "どんぐりスライム": "どんぐりのようなかわいいスライム。", "夏祭りスライム": "いつでもお祭り気分のスライム！8月によく見られる。", "星のスライム": "星を眺めているスライム。どこに住んでいるのか誰も知らない。", "ハッピースライム": "出会うとラッキーなスライム。", "レインスライム": "雨の日によく見られるスライム。", "さくらスライム": "満開の桜を探して歩き回るスライム。", "おにいさん": "シャボンアイランドのお兄さん。腕試しをしてくる。", "オンプノネ": "音符弾が強烈な魔物。とっても強い。", "キングスライム": "一際大きいスライム。少し強い。", "キングブラック": "黒いキングスライム。とても強い。", "シャボンキング": "シャボンアイランドのお兄さんの相棒。", "ダークタイガー": "ホワイトタイガーならぬダークタイガー。とっても強い。", "ドクロン": "ドクロ弾が強烈な強敵。とっても強い。", "ビリっち": "常に電気を起こしている生き物。かなり強い。", "ブロッコ": "ブロッコリーじゃないよ。とても強い。", "主催者ミネス": "主催者が闘技場に堂々参戦！最強かもしれない。", "暴走マシン": "しば美シティのとある発明家が作った暴走する機械。止めてあげると…報酬も暴走マシン。", "超高速スライム": "超高速で走る強敵スライム。とっても強い。", "魔王": "姫をさらい、世界を支配しようとする大魔王。かつて伝説の勇者に倒されたが復活した。", "黒の戦士": "黒い鎧を身につけているため黒の戦士という名前がついたが中身は黒ではない。", "マスタースライム": "通常より強いスライム。それ以外何の情報もない。", "沼地の闇魔女": "沼地の魔女と闇魔女の中間。少し経つと闇魔女になるかもしれない。", "チョコレートキング": "ショコラシティのチョコレートを生み出す王様。倒しても復活する。", "ミスター・アイス": "世界凍結計画を立てた強敵。少し強い。", "荒れ地の巨大ドラゴン": "シュプリームドラゴンの仲間で、とっても強い。荒れ地を支配している。", "エンドドラゴン": "とっても強い巨大ドラゴン。それだけ。", "ハイパー・シュプリームドラゴン・ソウル": "シュプリームドラゴンの最終形態。レイドの祭壇に居座る。", "ミスター・アイスEX": "ミスター・アイスが進化した姿。豪快に暴れ回る。", "レインボーキング": "虹色で綺麗な巨大スライム。とっても強い。", "さくらキング": "さくらスライムの強化版。かなり強くなっている。", "ポイズンキング": "毒沼の秘境を好む強敵。とても強い。", "月光の巨大狼": "月に向かって遠吠えをする大きなオオカミ。とっても強い。", "不死鳥": "フェニックスとも呼ばれる強敵。ものすごく強い。", "ゴールデンキング": "金ピカの巨大スライム。とっても綺麗でとっても強い。", "マグマドロ": "とっても熱いビームをうつ強敵。スライムなのかはわかっていない。", "マグマの番人": "マグマでできた番人。とっても強い。", "マグマキング": "とっても強いマグマの王様。熱々のグラタンが好物。", "マグナイト": "マグマの騎士。マグマ馬に乗って突撃する。", "ミュー": "突然変異で生まれた謎の巨大生物。", "マグキング": "マグマキングにそっくりな強敵。大体マグマキングと同じ。", "蒼・ダークスライム": "大草原の力を手に入れたダークスライムが旅をしている。とっても強い。", "闇のガイコツ兵士": "スケルトンの中で最強の魔物。もちろん強い。", "漆黒の千里眼スライム": "暗闇の中でも敵を察知できる強敵。とっても強い。", "アンリミテッド・ホーミング": "ホーミングの中で2番目に強い超強敵。倒すのは至難の業。", "スライムサイボーグ": "スライムが改造されて強力なサイボーグになった。", "キングサイボーグ": "スライムサイボーグが進化。v2.5.3らしい。ちなみにスライムサイボーグはv1.2.9。", "アンリミテッド・ホーミング・キング": "ホーミング系の敵で最強の魔物。もちろん強い。", "ID.ZERO": "魔王の作った最強の機械。異常なその攻撃力は魔王とほぼ同じ。"};
+DEX.forEach(x=>{if(x.d==='不明'&&DEX_TEXT[x.n])x.d=DEX_TEXT[x.n]});
 const sn=new Set(),df=new Set();let dexI=0;
 const dtx=(s,x,y,c,z,a)=>{g.textAlign=a||'left';g.font=z+'px DotGothic16,sans-serif';g.fillStyle=c;g.fillText(s,x,y)};
 function dexSp(x,y,u,e,f){const c=f?col(e.n):'#2a2038',wc=f?'#7a5a8a':c,hc=f?'#ffd84d':c;if(/竜|ドラゴン/.test(e.n)){R(wc,x-3*u,y+3*u,5*u,7*u);R(wc,x+14*u,y+3*u,5*u,7*u);R(hc,x+3*u,y,2*u,3*u);R(hc,x+11*u,y,2*u,3*u)}R(c,x+3*u,y+2*u,10*u,2*u);R(c,x+u,y+4*u,14*u,9*u);R(c,x+2*u,y+13*u,12*u,2*u);if(f)R('#ffffff77',x+3*u,y+4*u,3*u,2*u);if(/魔女/.test(e.n)){const k=f?'#4a2a6a':c;R(k,x+2*u,y-2*u,12*u,3*u);R(k,x+5*u,y-7*u,6*u,6*u)}if(/大王|キング|王/.test(e.n)){R(hc,x+3*u,y-2*u,10*u,3*u);R(hc,x+3*u,y-4*u,2*u,2*u);R(hc,x+7*u,y-4*u,2*u,2*u);R(hc,x+11*u,y-4*u,2*u,2*u)}if(f){R('#fff',x+4*u,y+6*u,3*u,3*u);R('#fff',x+9*u,y+6*u,3*u,3*u);R('#222',x+5*u,y+7*u,2*u,2*u);R('#222',x+10*u,y+7*u,2*u,2*u)}}
@@ -1643,7 +1646,7 @@ function gd(){
   return gdData;
 }
 function gdSave(){try{localStorage.setItem(gdKey,JSON.stringify(gdData))}catch(_){toast('花壇を保存できませんでした',2500)}}
-const remain=b=>Math.max(0,b.t+600000-(b.w?60000:0)-Date.now());
+const remain=b=>Math.max(0,b.t+600000-(b.w?60000:0)-(b.f?120000:0)-Date.now());
 const mmss=ms=>Math.floor(ms/60000)+'分'+Math.ceil(ms%60000/1000)%60+'秒';
 function buyBucket(price){
   const G=gd();if(G.bucket)return 'もう水桶を もっているよ';if(S.gold<price)return 'おかねがたりないよ';
@@ -1662,7 +1665,7 @@ function bought(name,note){
 function flowerShop(){
   let msg='';
   openM('花屋',()=>[...Object.entries(FLOWERS).map(([k,f])=>({t:(k==='st'?'🍓 ':'🌱 ')+f.n+(k==='st'?'':'の種')+'　'+f.p+'G<br><small>もっている：'+(gd().seeds[k]||0)+'</small>',k:1,f:()=>{if(S.gold<f.p){msg='おかねがたりないよ';return}S.gold-=f.p;const G=gd();G.seeds[k]=(G.seeds[k]||0)+1;gdSave();msg='';bought(f.n+(k==='st'?'':'の種'))}})),
-    {t:'🪣 水桶　100G',k:1,f:()=>{msg=buyBucket(100)}},{t:'💐 ガーデニングする',k:1,f:()=>gardening()},{t:'とじる'}],()=>'もっているお金：'+S.gold+'G　'+msg);
+    {t:'🪣 水桶　100G',k:1,f:()=>{msg=buyBucket(100)}},...shopExtra(v=>msg=v),{t:'💐 ガーデニングする',k:1,f:()=>gardening()},{t:'とじる'}],()=>'もっているお金：'+S.gold+'G　'+msg);
 }
 function gardening(){
   openM('どこに かざる？',()=>[...SPOTS.map((n,i)=>({t:n+'<br><small>いま：'+decoKs(i).length+'本（'+DECO_MAX+'本まで）</small>',k:1,f:()=>pickFlower(i)})),{t:'もどる',k:1,f:()=>flowerShop()}]);
@@ -1894,7 +1897,7 @@ function mallMenu(){
   tip='';
   openM('ネオ・ショッピングモール',()=>[
     ['🛒 おみせ',mallShop],['💎 ダイヤショップ',diamondShop],['🚃 えき',mallStation],['💐 花屋',flowerShop],['🍞 パン屋',bakery],['📖 図書館',mallLibrary],
-    ['🧮 おばちゃんの算数講座',()=>{S.mathBack=z;warp(34)}],['💰 ゴーレムレンガ・ゴーレム砂岩 高価買取店',buyer],['🍓 いちご狩り体験',berryMenu]]
+    ['🧮 おばちゃんの算数講座',()=>{S.mathBack=z;warp(34)}],['💰 ゴーレムレンガ・ゴーレム砂岩 高価買取店',buyer],['🍓 いちご狩り体験',berryMenu],...(z===52||z===56?[['🎰 近未来的ガチャ',()=>gachaMenu(52)]]:[])]
     .map(([t,f])=>({t,k:1,f:()=>{if(t.includes('算数')){cM();f()}else f()}})).concat([{t:'とじる'}]),()=>'なんでも そろっているよ！');
 }
 function mallShop(){
@@ -1956,7 +1959,7 @@ function berryEnd(run){
 function greenShop(){
   let msg='';
   openM('グリーンシティの花屋',()=>Object.entries(FLOWERS).map(([k,f])=>({t:(k==='st'?'🍓 ':'🌱 ')+f.n+(k==='st'?'':'の種')+'　'+f.p/2+'G<br><small>もっている：'+(gd().seeds[k]||0)+'</small>',k:1,f:()=>{if(S.gold<f.p/2){msg='おかねがたりないよ';return}S.gold-=f.p/2;const G=gd();G.seeds[k]=(G.seeds[k]||0)+1;gdSave();bought(f.n+(k==='st'?'':'の種'))}}))
-    .concat([{t:'🪣 水桶　100G',k:1,f:()=>{msg=buyBucket(100)}},{t:'とじる'}]),()=>'ぜんぶ 半額だよ！　お金：'+S.gold+'G　'+msg);
+    .concat([{t:'🪣 水桶　100G',k:1,f:()=>{msg=buyBucket(100)}},...shopExtra(v=>msg=v),{t:'とじる'}]),()=>'ぜんぶ 半額だよ！　お金：'+S.gold+'G　'+msg);
 }
 const greenPlots=()=>{const G=gd();if(!Array.isArray(G.green))G.green=Array(20).fill(null);return G.green};
 function greenPlant(i){
@@ -2452,10 +2455,10 @@ function roll(area){
   else{S.it[p]=Math.min(127,(S.it[p]||0)+1);autoSave()}
   gcSave();return p;
 }
-function gachaMenu(){
+function gachaMenu(area=z){
   let msg='';
-  openM(GACHA[z][0],()=>[{t:'🔴 ガチャを回す（コイン1まい）',k:1,f:()=>{const p=roll(z);if(p){msg=prizeName(p)+' が出た！';showCenter('ガラガラ… ポン！\n'+msg)}}},{t:'とじる'}],
-    ()=>'ガチャコイン：'+gc().coin+'まい　'+msg+'<br><small>中身：'+GACHA[z][1].map(prizeName).join('、')+'</small>');
+  openM(GACHA[area][0],()=>[{t:'🔴 ガチャを回す（コイン1まい）',k:1,f:()=>{const p=roll(area);if(p){msg=prizeName(p)+' が出た！';showCenter('ガラガラ… ポン！\n'+msg)}}},{t:'とじる'}],
+    ()=>'ガチャコイン：'+gc().coin+'まい　'+msg+'<br><small>中身：'+GACHA[area][1].map(prizeName).join('、')+'</small>');
 }
 function showCenter(text){bought('x');const e=$('bought');e.textContent=text}
 const gChain=gardenAct;
@@ -2469,7 +2472,7 @@ const gKill=kill;
 kill=function(e,sh){gKill(e,sh);if(!e.tr&&Math.random()<.05){gc().coin++;gcSave();toast('🪙 ガチャコインを手に入れた！',2500)}};
 // ---- アクセと持ち物 ----
 let curAcc=null,penT=0,dragon=null,bomb=null;
-function myAcc(){const w=gc().wear;return {face:w.face||'',neck:w.neck||'',back:w.back||'',pen:penT/600}}
+function myAcc(){const w=gc().wear;return {face:w.face||'',neck:w.neck||'',back:w.back||'',head:w.head||'',hand:w.hand||'',pen:penT/600,bal:bal?bal.c:'',balf:bal?bal.t/bal.max:0}}
 const capeOn=()=>!!S&&gc().wear.back==='cape';
 function accDraw(a,k,x,y,d,after){
   if(a.back==='cape'){const back=d===0;if(back===after){R('#c02040',x+(back?2:0),y+8,back?12:16,8);R('#ffd36a',x+(back?2:0),y+8,back?12:16,1)}}
@@ -2492,7 +2495,7 @@ chr=function(c,k,x,y,d,fr){
 };
 function gachaBag(L){
   const G=gc(),say=t=>{tip=t};
-  L.push({t:'🪙 ガチャコイン x'+G.coin,k:1,f:()=>say('ワンワンシティか しば子シティの ガチャで使えるよ')});
+  L.push({t:'🪙 ガチャコイン x'+G.coin,k:1,f:()=>say('ガシャポンで使えるよ')});
   for(const id in G.own){const [n,slot]=ACC[id]||[];if(n)L.push({t:'🎀 '+n+(G.wear[slot]===id?'<br><small>そうび中</small>':''),k:1,f:()=>{G.wear[slot]=G.wear[slot]===id?'':id;gcSave();say(G.wear[slot]?n+'を つけた！':n+'を はずした')}})}
   for(const id in G.items){const n=G.items[id];if(n>0&&ITEMS[id])L.push({t:ITEMS[id][0]+(id==='car'?'':' x'+n)+'<br><small>'+ITEMS[id][1]+'</small>',f:()=>useGacha(id)})}
 }
@@ -2601,11 +2604,172 @@ drawIn=function(){
   chr(g,S.k,S.x-px,S.y-py,S.d,(S.an/6|0)%2);drawHat(S.x-px,S.y-py,S.hat??-1,S.d);
   TX('でぐち',PZ.w/2-px,PZ.h-6-py,'#fff',8,'center');
 };
+// ===== アップデート：花・花屋の品物・新ガチャ・NPC =====
+for(const [k,n,col,type] of [['h_b','ヒヤシンス（水色）','#7ad8ff','hy'],['h_p','ヒヤシンス（紫）','#9a5ad8','hy'],['a_b','あじさい（水色）','#8ac8ff','aj'],['a_r','あじさい（薄い赤色）','#ff9aa8','aj'],['sun','ひまわり（黄色）','#ffd21f','sun'],['nano','なのはな（黄色）','#ffee4a','nano'],['tanpo','たんぽぽ（黄色）','#ffdc00','tanpo']])FLOWERS[k]={n,p:100,col,type};
+const newBloom=bloom;
+bloom=function(x,y,k){
+  const f=FLOWERS[k];if(!f.type){newBloom(x,y,k);return}
+  R('#2f8a46',x+2,y+4,2,7);R('#4fb04a',x+4,y+7,3,2);
+  if(f.type==='hy'){for(let i=0;i<4;i++){R(f.col,x+1,y-3+i*3,4,2)}}
+  else if(f.type==='aj'){R(f.col,x-1,y-1,8,6);R(f.col,x+1,y-3,4,10);R('#fff',x+1,y,1,1);R('#fff',x+4,y+2,1,1)}
+  else if(f.type==='sun'){R(f.col,x-1,y-1,8,6);R(f.col,x+1,y-3,4,10);R('#7a4a1a',x+1,y,4,4)}
+  else if(f.type==='nano'){for(const [a,b] of [[0,0],[3,-2],[5,1],[2,2]])R(f.col,x+a,y+b,2,2)}
+  else{R(f.col,x,y+1,6,3);R(f.col,x+1,y-1,4,7)}
+};
+IT.push({id:'honey',n:'おいしいはちみつ',d:'体力を最大体力の20%回復する',p:100,h:.2,keep:1},
+  {id:'fish',n:'さかな',d:'食べると体力を全回復する',p:0,h:1,keep:1},
+  {id:'bread',n:'おみやげパン',d:'体力を最大体力の20%回復する',p:100,h:.2,keep:1},
+  {id:'stick',n:'ほしぞらステッキ',d:'ショコラシティの魔女に届けよう',p:0,keep:1},
+  {id:'flash',n:'懐中電灯',d:'ライトシティに届けよう',p:0,keep:1});
+const NEW_IT=['honey','fish','bread','stick','flash'];
+let itSeen=null;
+setInterval(()=>{if(!S||mode==='title')return;const k='ww_mat_item_'+S.name;
+  if(S!==itSeen){itSeen=S;const v=loadJ(k,{});for(const id of NEW_IT)S.it[id]=Math.max(S.it[id]||0,v[id]||0)}
+  else saveJ(k,Object.fromEntries(NEW_IT.map(id=>[id,S.it[id]||0])))},1000);
+function shopExtra(say){
+  const pay=(p,fn)=>()=>{if(S.gold<p){say('おかねがたりないよ');return}S.gold-=p;fn();say('')};
+  return [{t:'🍯 おいしいはちみつ　100G<br><small>体力を20%回復</small>',k:1,f:pay(100,()=>{S.it.honey=(S.it.honey||0)+1;bought('おいしいはちみつ')})},
+    {t:'💐 はなたば　500G<br><small>どうぐから持ったり しまったりできる</small>',k:1,f:()=>{if(gc().own.bouquet){say('もう もっているよ');return}pay(500,()=>{gc().own.bouquet=1;gcSave();bought('はなたば')})()}},
+    {t:'🧪 肥料　100G<br><small>成長を2分短縮（1つの植物に1回）</small>',k:1,f:pay(100,()=>{gd().fert=(gd().fert||0)+1;gdSave();bought('肥料')})}];
+}
+const fertChain=gardenAct;
+gardenAct=function(){
+  const list=onTown(0)?BEDS:onTown(49)?PLOTS:null;
+  if(list&&gd().fert>0){const i=list.findIndex(q=>Math.abs(S.x+8-q.x-16)<22&&Math.abs(S.y+11-q.y-10)<20),b=i<0?null:(z===0?gd().beds[i]:greenPlots()[i]);
+    if(b&&!b.f&&remain(b)>0){b.f=1;gd().fert--;gdSave();toast('肥料をあげた！ 2分はやくなったよ',2500);return true}}
+  return fertChain();
+};
+// ---- パン屋のおみやげパン ----
+const breadBakery=bakery;
+bakery=function(){breadBakery();const g0=mn.gen;mn.gen=()=>{const L=g0();L.splice(L.length-1,0,{t:'🥖 おみやげパン　100G<br><small>持ち帰れる</small>',k:1,f:()=>{if(S.gold<100){toast('おかねがたりないよ');return}S.gold-=100;S.it.bread=(S.it.bread||0)+1;bought('おみやげパン')}});return L};rM()};
+// ---- 新しいガシャポン ----
+Object.assign(ACC,{ribR:['赤いリボン','head'],ribB:['青いリボン','head'],heart:['ハートメガネ','face'],cheek:['チーク','face'],angel:['天使セット','back'],afro:['レインボーアフロ','head'],tie:['ネクタイ','neck'],bouquet:['はなたば','hand']});
+Object.assign(ITEMS,{carpet:['🧞 空飛ぶじゅうたん','壁と敵の上を通れる（ゆっくり）'],balR:['🎈 ふうせん・赤','持つと20分でしぼむ'],balB:['🎈 ふうせん・青','持つと20分でしぼむ'],balY:['🎈 ふうせん・黄','持つと20分でしぼむ'],bal3:['🎈 ふうせん3つセット','少し浮く。1時間でしぼむ'],
+  robot:['🤖 ロボット','敵をたおす。100体で壊れる'],gun:['🔫 マシンガン','1分間 小型ビームを連射'],vr:['🥽 VRゴーグル','オープニングを もう一度見る（何回でも）']});
+GACHA[12]=['かわいいアクセガチャ',['acc:ribR','acc:ribB','acc:heart','acc:cheek','acc:angel']];
+GACHA[18]=['おもしろアイテムガチャ',['acc:afro','acc:tie','item:carpet','item:balR','item:balB','item:balY','item:bal3']];
+GACHA[52]=['近未来的ガチャ',['item:robot','item:gun','item:vr']];
+for(const i of [12,18]){GPOS[i]={x:24,y:20};DECO_AREAS[i]=[...(DECO_AREAS[i]||[]),[23,18,4,5]]}
+let bal=null,gunT=0,gunCd=0,botCd=0,beams=[],botPos=null;
+const newUse=useGacha;
+useGacha=function(id){
+  if(!['carpet','balR','balB','balY','bal3','robot','gun','vr'].includes(id)){newUse(id);return}
+  const G=gc(),use=()=>{G.items[id]--;gcSave()};
+  if(id==='carpet'){if(ins||raidNow||arena){toast('ここでは乗れないよ',2000);return}if(S.ride==='cp'){getOff();return}ridingWith=null;S.ride='cp';cM();toast('空飛ぶじゅうたんに のった！（Cキーで降りる）',3000);return}
+  if(id==='vr'){if(ins||raidNow||arena||gym){toast('ここでは使えないよ',2000);return}cM();setTimeout(()=>{mode='intro';intro={t:0,p:0,vr:1};$('sk').style.display='block'},0);return}
+  if(id==='robot'){if(G.bot>0){toast('ロボットは もう動いているよ（あと'+G.bot+'体）',2500);return}use();G.bot=100;gcSave();toast('ロボットが 動きだした！',2500);return}
+  if(id==='gun'){if(gunT>0){toast('いま 使っているよ',2000);return}use();gunT=60;cM();toast('マシンガン！ 1分間 ビームを連射！',2500);return}
+  if(bal){toast('いまの ふうせんが しぼんでから使ってね',2500);return}
+  use();const max=id==='bal3'?3600:1200;bal={c:id==='bal3'?'3':id[3],t:max,max};toast('ふうせんを 手に持った！',2000);
+};
+const newIntroEnd=introEnd;
+introEnd=function(){if(intro&&intro.vr){mode='play';intro=null;$('sk').style.display='none';return}newIntroEnd()};
+function getOff(){
+  const tx=Math.floor((S.x+8)/T),ty=Math.floor((S.y+11)/T);
+  if(map[ty]?.[tx]||en.some(e=>Math.hypot(e.x+8*e.u-S.x-8,e.y+8*e.u-S.y-8)<12*e.u+6)){toast('かべや敵の上では 降りられないよ',2000);return}
+  S.ride=null;toast('じゅうたんから降りた',1500);
+}
+const newCarKey=carKey;
+carKey=function(){if(S.ride==='cp'){getOff();return}newCarKey()};
+const newDie=die;
+die=function(){if(S.ride==='cp')S.ride=null;gunT=0;newDie()};
+function drawCarpet(x,y){const w=Math.sin(Date.now()/200)*1.5;R('#0003',x-4,y+19,24,3);R('#b8283a',x-6,y+11+w,28,7);R('#ffd36a',x-6,y+11+w,28,1);R('#ffd36a',x-6,y+17+w,28,1);for(let i=-2;i<20;i+=6)R('#4a9ae8',x+i,y+13+w,3,3);R('#ffd36a',x-9,y+12-w,3,5);R('#ffd36a',x+22,y+12+w,3,5)}
+// ---- アクセの見た目 ----
+const newAcc=accDraw;
+accDraw=function(a,k,x,y,d,after){
+  if(a.back==='angel'){const back=d===0;if(back===after){for(const s of [-1,1]){const bx=x+(s<0?-5:15);R('#fff',bx,y+6,6,7);R('#dde8ff',bx+(s<0?0:2),y+13,4,3)}}}
+  newAcc(a,k,x,y,d,after);
+  if(!after)return;
+  const ey=y+(k===1||k===2?6:7),ex=d===2?-1:d===3?1:0,top=y+[2,0,2,1][k];
+  if(a.back==='angel'){R('#ffe066',x+3,top-6,10,1);R('#ffe066',x+2,top-5,2,2);R('#ffe066',x+12,top-5,2,2);R('#ffe066',x+3,top-3,10,1)}
+  if(a.head==='ribR'||a.head==='ribB'){const c=a.head==='ribR'?'#e83a4a':'#3a7ae8';R(c,x+3,top-3,4,5);R(c,x+9,top-3,4,5);R('#fff8',x+4,top-2,1,1);R(c,x+7,top-1,2,2)}
+  if(a.head==='afro')['#ff4a4a','#ff9a3a','#ffe03a','#4fd06a','#4a9ae8','#9a5ad8'].forEach((c,i)=>{R(c,x-2+i*3.4,top-6-((i===2||i===3)?3:i===1||i===4?2:0),4,9)});
+  if(a.neck==='tie'&&d!==0){R('#fff',x+5+ex,y+11,6,2);R('#c0202a',x+7+ex,y+11,2,5);R('#c0202a',x+6+ex,y+14,4,2)}
+  if(d!==0){
+    if(a.face==='heart')for(const q of [2,9]){const X=x+q+ex;R('#ff3a7a',X,ey-2,2,2);R('#ff3a7a',X+3,ey-2,2,2);R('#ff3a7a',X,ey,5,2);R('#ff3a7a',X+1,ey+2,3,1);R('#ffd0e0',X+1,ey-1,1,1)}
+    if(a.face==='cheek'){R('#ff6a9acc',x+2+ex,ey+2,3,2);R('#ff6a9acc',x+11+ex,ey+2,3,2)}
+  }
+  if(a.hand==='bouquet'){const px=x+(d===2?-5:14);R('#f4e8d0',px+1,y+10,5,6);R('#f4e8d0',px,y+9,7,2);['#ff5a7a','#ffd93a','#fff','#ff9aa8'].forEach((c,i)=>R(c,px+(i&1)*4,y+4+(i>>1)*3,3,3));R('#3f9a4a',px+2,y+6,3,3)}
+  if(a.bal){const f=Math.max(0,Math.min(1,a.balf)),r=2+Math.round(f*4),px=x+(d===2?-4:18);
+    (a.bal==='3'?[['#e83a4a',-5,0],['#3a7ae8',5,1],['#ffd93a',0,-6]]:[[{R:'#e83a4a',B:'#3a7ae8',Y:'#ffd93a'}[a.bal]||'#e83a4a',0,0]]).forEach(([c,dx,dy])=>{const bx=px+dx,by=y-8+dy+(1-f)*8;R('#8888',bx,by+r,1,y+11-by-r);R(c,bx-r,by-r+2,r*2,r*2-3);R(c,bx-r+2,by-r,r*2-4,r*2+1);R('#fff8',bx-r+2,by-r+2,2,2)})}
+};
+const floatChr=chr;
+chr=function(c,k,x,y,d,fr){const a=c===g&&S&&mode==='play'?(tint===null?myAcc():curAcc):null;floatChr(c,k,x,a&&a.bal==='3'?y-4:y,d,fr)};
+// ---- ロボット・マシンガン・ふうせん ----
+const newKill=kill;
+kill=function(e,sh){newKill(e,sh);if(e.byBot&&gc().bot>0){e.byBot=0;if(--gc().bot<=0){botPos=null;toast('ロボットは 100体たおして こわれた…',3500)}gcSave()}};
+const nearest=(x,y,r)=>{let t=null,bd=r;for(const e of en){if(e.mao&&!mao)continue;const d=Math.hypot(e.x+8*e.u-x,e.y+8*e.u-y);if(d<bd){bd=d;t=e}}return t};
+const newUpd=upd;
+upd=function(dt){
+  newUpd(dt);
+  if(mode!=='play'||paused)return;
+  if(bal){bal.t-=dt;if(bal.t<=0){bal=null;toast('ふうせんが しぼんじゃった',2500)}}
+  beams=beams.filter(b=>(b.t-=dt)>0);
+  if(ins)return;
+  if(gunT>0){gunT-=dt;gunCd-=dt;const tg=gunCd<=0&&nearest(S.x+8,S.y+8,200);if(tg){gunCd=.12;beams.push({x:S.x+8,y:S.y+9,tx:tg.x+8*tg.u,ty:tg.y+8*tg.u,t:.08});hurt(tg,patk()*.25,S.d)}if(gunT<=0)toast('マシンガンの時間が終わったよ',2000)}
+  if(gc().bot>0){
+    if(!botPos||Math.hypot(botPos.x-S.x,botPos.y-S.y)>400)botPos={x:S.x+18,y:S.y};
+    const tg=nearest(S.x,S.y,160),gx=tg?tg.x:S.x+20,gy=tg?tg.y:S.y,dx=gx-botPos.x,dy=gy-botPos.y,d=Math.hypot(dx,dy);
+    if(d>12){botPos.x+=dx/d*90*dt;botPos.y+=dy/d*90*dt}
+    botCd-=dt;if(tg&&d<30&&botCd<=0){botCd=.7;tg.byBot=1;hurt(tg,patk()*1.5,S.d)}
+  }
+};
+const newOver=townOver;
+townOver=function(){
+  newOver();if(ins)return;
+  for(const b of beams){const n=8;for(let i=1;i<n;i++)R(i&1?'#40f0ff':'#fff',b.x+(b.tx-b.x)*i/n-cx-1,b.y+(b.ty-b.y)*i/n-cy-1,3,3)}
+  if(gc().bot>0&&botPos){const x=botPos.x-cx,y=botPos.y-cy;R('#667',x+3,y+13,3,4);R('#667',x+10,y+13,3,4);R('#aab4c4',x+1,y+5,14,9);R('#cfd8e8',x+2,y-5,12,9);R('#222',x+4,y-3,8,5);R('#40e0ff',x+5,y-2,2,2);R('#40e0ff',x+9,y-2,2,2);R('#e24a4a',x+7,y-9,2,3);TX('のこり'+gc().bot,x+8,y-13,'#fff',7,'center')}
+};
+// ---- 街の新しい住人 ----
+const quest=()=>loadJ('ww_mat_quest_'+S.name,{}),questSave=v=>saveJ('ww_mat_quest_'+S.name,v);
+const talkBox=(name,text,acts=[])=>openM(name,()=>[...acts,{t:'とじる'}],()=>text);
+const have=id=>(S.it[id]||0)>0;
+// 物を渡すNPC：持っていれば「わたす」が出る
+const wants=(name,line,id,label,thanks)=>()=>talkBox(name,line,have(id)?[{t:label+'を わたす',k:1,f:()=>{S.it[id]--;talkBox(name,thanks)}}]:[]);
+const once=(name,line,key,id,item)=>()=>{const q=quest();if(!q[key]){q[key]=1;questSave(q);S.it[id]=(S.it[id]||0)+1;talkBox(name,line+'<br><br>「'+item+'」を わたされた！')}else talkBox(name,line)};
+const P=(name,c,line,fn)=>[name,c,line,fn];
+const OLD=['#e8e8e8','#8a7a9a'],MAN=['#3a2a1a','#4a7ac8'],WOMAN=['#7a4a2a','#e87aa8'],BOY=['#222222','#4ab84a'],GIRL=['#c87a2a','#ff8a8a'],NEO=['#40c0e0','#e8f0ff'],DARK=['#181020','#3a1a4a'];
+const PEOPLE={
+  0:[P('おばあちゃん',OLD,'しば子シティで魔王の目撃情報が！北の方角にしば子シティがあるらしいわよ。'),P('おじいさん',['#cccccc','#6a8a5a'],'',once('おじいさん','この「ほしぞらステッキ」をショコラシティの魔女に届けてくれないか？','stick','stick','ほしぞらステッキ'))],
+  6:[P('魔女',['#2a1a3a','#5a2a8a'],'',()=>have('stick')?wants('魔女','魔法のステッキは売ってないかしら…？','stick','ほしぞらステッキ','あら！おじいさんからプレゼント？ありがたく受け取るわ〜！')():talkBox('魔女','魔法のステッキは売ってないかしら…？')),
+    P('ダンサー',['#c04a2a','#ffd93a'],'Lv300になったら音楽隊がいることで有名なしば美シティに行けるらしいよ。新しいダンスが思いつくかも！'),
+    P('のらねこ',null,'',wants('のらねこ','にゃっにゃーにゃにゃ！<br>「しば男シティで取れる魚は絶品らしいにゃん！」と言っているようだ','fish','さかな','にゃーん♪ にゃにゃっ！（とても喜んでいる！）'))],
+  8:[P('男の子',BOY,'ちょっと前に魔王みたいなやつがあっちの方角に飛んでいったよ！'),P('女の子',GIRL,'ネオシティっていうとこ、行ってみたいな〜。')],
+  12:[P('お兄さん',MAN,'ここから先は進めないよ。シュプリームドラゴン・ソウルとやらを倒すとしば男シティに行く電車がはしるよ。'),P('お姉さん',WOMAN,'多分ここが最後の街…だと思う。')],
+  13:[P('漁師',['#222222','#2a5a8a'],'',()=>{const q=quest(),d=jstDay();if(q.fishDay!==d){q.fishDay=d;questSave(q);S.it.fish=(S.it.fish||0)+1;talkBox('漁師','そうだ！昨日取った魚を渡すね。<br><br>「さかな」を もらった！')}else talkBox('漁師','魚は また明日 わたすね。')}),
+    P('おばあちゃん',OLD,'ここよりはるか上にあるのがスターシティ。今はあるのかないのかわからないけどねぇ。'),P('おじさん',['#444444','#8a6a3a'],'次なる街はしば美シティ。Lv300になったらしば美シティ行きの電車がはしるよ。')],
+  18:[P('料理人',['#f4f4f4','#ffffff'],'',wants('料理人','私はおにぎりシティのたらこおにぎりを探して旅をする者。','oni1','たらこおにぎり','こ、これは たらこおにぎり！ ありがとう！ 長い旅が むくわれたよ！'))],
+  23:[P('おじいさん',['#cccccc','#6a8a5a'],'この街はあまり知られていないが高性能な飛行機があることが特徴なんじゃよ。'),P('おばあちゃん',OLD,'',wants('おばあちゃん','スターシティを目指す人が多いみたいだねぇ。私はしば子シティのパンが欲しいよ。','bread','おみやげパン','まあ、しば子シティのパン！ うれしいねぇ。ありがとう！'))],
+  32:[P('お兄さん',MAN,'この先にある深淵の洞窟は敵がとても強いぜ。注意したほうがいい！'),P('おじさん',['#444444','#8a6a3a'],'ネオシティという街は魔王の力によって3つに分かれたらしい。気の毒だな。')],
+  40:[P('お兄さん',['#333333','#55505a'],'…この先…迷宮…注意しろ…。')],
+  43:[P('ネオ市長',['#222222','#c8a030'],'このワタクシがこの街を守ります！'),P('ネオおじさん',NEO,'この街は3つに分かれた。ここがカケラの1つだ。'),P('ネオおばちゃん',NEO,'ショッピングモールに全部まとまっているのよ。便利な世の中になったねぇ。')],
+  47:[P('ダークなおじさん',DARK,'',once('ダークなおじさん','ライトシティに…。これを届けろ…。','flash','flash','懐中電灯'))],
+  49:[P('陽気なお姉さん',WOMAN,'あそーれ！あそーれ！あんたも踊る〜？あそーれ！あそーれ！'),P('陽気なお兄さん',MAN,'いい感じに俺の花が育ってきたよ！がんばれー！俺の花〜っ！')],
+  50:[P('お姉さん',WOMAN,'',wants('お姉さん','懐中電灯を持ってダークシティに行ってみたいな〜。','flash','懐中電灯','これ、貰っちゃっていいの！？ありがとう！')),P('お兄さん',MAN,'この先、ネオシティ2個目のカケラ！')],
+  52:[P('ネオお兄さん',NEO,'ここはネオシティ2個目のカケラですよ！いつか戻るといいですね！'),P('ネオお姉さん',NEO,'スターシティは近いですよ！さぁ、頑張って！')],
+  56:[P('ネオおじいさん',NEO,'魔王城は目の前！'),P('ネオ男の子',NEO,'魔王城にぼくのおばあちゃんが行っちゃった…。大丈夫かな…？')],
+  61:[P('聖職者',['#f0f0ff','#e8e8ff'],'魔王は一体どこに…。全くわかりません。')],
+};
+const peopleNpc=mkNpc;
+mkNpc=function(i){
+  peopleNpc(i);
+  const list=PEOPLE[i];if(!list)return;
+  const free=(x,y)=>[-1,0,1].every(a=>[-1,0,1].every(b=>map[y+b]?.[x+a]===0))&&!npcs.some(n=>Math.hypot(n.x-x*T,n.y-y*T)<52);
+  // 中央の通路の左右で、空いている場所を中心から近い順にさがす
+  const spots=[];for(let y=MH/2-8;y<MH-6;y++)for(let x=MW/2-14;x<=MW/2+14;x++)if(x<MW/2-4||x>MW/2+3)spots.push([x,y,Math.hypot(x-MW/2,y-MH/2-5)]);
+  spots.sort((a,b)=>a[2]-b[2]);
+  for(const [name,c,line,fn] of list){
+    const q=spots.find(([x,y])=>free(x,y));if(!q)continue;
+    const n={x:q[0]*T,y:q[1]*T,d:1,sit:0,still:1,name,lines:[line],fn};
+    if(c)n.c=['#ffd9b5',c[0],c[1]];else{n.c=['#ffd9b5','#555','#555'];n.an=2}
+    npcs.push(n);
+  }
+};
 let last=0;function loop(ts){requestAnimationFrame(loop);try{step(ts)}catch(e){console.error(e)}}function step(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
 if(mode=='play'&&!paused&&!mn&&!globalFrozen){upd(dt);if(areaT>0)areaT-=dt}
 else if(mode=='intro'){intro.t+=dt;$('sk').style.display='block';if(intro&&intro.t>8)introNext()}else if(mode=='train'){trainT-=dt;$('sk').style.display='block';if(trainT<=0){mode='play';$('sk').style.display='none';warp(trainTo)}}
 if(S&&(mode==='play'||mode==='train'||mode==='dead')&&ws.readyState===1&&(syncT+=dt)>=0.08){syncT=0;if(localPeerRoom!==rk()){for(const id in peers)delete peers[id];localPeerRoom=rk();}wsSend({type:'pos',col:myCol(S.k),acc:myAcc(),jh:Math.round(jumpH(S)),dd:mode==='dead',tr:mode==='train',em:emoK(),ei:myEmo?myEmo.n:0,id:myId,name:S.name,k:S.k,x:S.x,y:S.y,d:S.d,an:S.an,z,dg,ins:!!ins,lv:S.lv,hat:S.hat??-1,ride:S.ride||null,ridingWith:ridingWith||null})}
-for(const id in peers)if(Date.now()-peers[id].last>5000)delete peers[id];partyTick(dt);draw();partyBanner();questPanelRender();$('chat').style.display=S?'flex':'none';$('kk').style.display=S&&!TOUCH?'':'none';{const on=TOUCH&&S&&mode==='play';$('tc').style.display=on?'block':'none';$('thome').style.display=on&&!paused&&ins&&ins.home?'block':'none';if(!on)$('tmenu').style.display='none'}{const n=nowD(),s=n.y+'年'+n.m+'月'+n.d+'日（'+'日月火水木金土'[n.w]+'）'+n.h+':'+('0'+n.mi).slice(-2);if($('dt').textContent!==s)$('dt').textContent=s}feedRender();if(S){$('hn').textContent=S.name+'（'+NM[S.k]+'） Lv'+S.lv+' '+JN[S.job||0];$('hb').style.width=Math.max(0,S.hp/mh()*100)+'%';$('xb').style.width=(S.lv>=500?100:Math.min(100,S.exp/(10+S.lv*12)*100))+'%';{const lo=S.hp<=mh()*.2,md=S.hp<=mh()*.5,cl=lo?'#ff2b2b':md?'#e6b800':'';$('hb').style.background=lo?'#ff2b2b':md?'#ffd800':'#6bd66b';$('hg').style.color=cl;$('hn').style.color=cl}$('hg').textContent='HP '+Math.max(0,S.hp)+'/'+mh()+'　'+S.gold+'G　💎'+(S.dia||0)+'　EXP '+(S.lv>=500?'MAX':Math.floor(S.exp)+'/'+(10+S.lv*12));$('ha').textContent=ZD[z][0]+(dg?'（ダンジョン）':'')+(S.mapT>0?'　地図:'+Math.ceil(S.mapT)+'秒':'')+(S.fx.xp>0?'　経験値x1.5 '+Math.ceil(S.fx.xp)+'秒':'')+(S.fx.sz>0?'　サイズ '+Math.ceil(S.fx.sz)+'秒':'')+(S.q<QS.length?'　Q'+(S.q+1)+':'+QS[S.q].n+(QS[S.q].t=='k'?'('+S.qp+'/'+QS[S.q].c+')':''):'')}
+for(const id in peers)if(Date.now()-peers[id].last>5000)delete peers[id];partyTick(dt);draw();partyBanner();questPanelRender();$('chat').style.display=S?'flex':'none';$('kk').style.display=S&&!TOUCH?'':'none';{const on=TOUCH&&S&&mode==='play';$('tc').style.display=on?'block':'none';$('thome').style.display=on&&!paused&&ins&&ins.home?'block':'none';if(!on)$('tmenu').style.display='none'}{const n=nowD(),s=n.y+'年'+n.m+'月'+n.d+'日（'+'日月火水木金土'[n.w]+'）'+n.h+':'+('0'+n.mi).slice(-2);if($('dt').textContent!==s)$('dt').textContent=s}feedRender();if(S){$('hn').textContent=S.name+'（'+NM[S.k]+'） Lv'+S.lv+' '+JN[S.job||0];$('hb').style.width=Math.max(0,S.hp/mh()*100)+'%';$('xb').style.width=(S.lv>=500?100:Math.min(100,S.exp/(needExp())*100))+'%';{const lo=S.hp<=mh()*.2,md=S.hp<=mh()*.5,cl=lo?'#ff2b2b':md?'#e6b800':'';$('hb').style.background=lo?'#ff2b2b':md?'#ffd800':'#6bd66b';$('hg').style.color=cl;$('hn').style.color=cl}$('hg').textContent='HP '+Math.max(0,S.hp)+'/'+mh()+'　'+S.gold+'G　💎'+(S.dia||0)+'　EXP '+(S.lv>=500?'MAX':Math.floor(S.exp)+'/'+(needExp()));$('ha').textContent=ZD[z][0]+(dg?'（ダンジョン）':'')+(S.mapT>0?'　地図:'+Math.ceil(S.mapT)+'秒':'')+(S.fx.xp>0?'　経験値x1.5 '+Math.ceil(S.fx.xp)+'秒':'')+(S.fx.sz>0?'　サイズ '+Math.ceil(S.fx.sz)+'秒':'')+(S.q<QS.length?'　Q'+(S.q+1)+':'+QS[S.q].n+(QS[S.q].t=='k'?'('+S.qp+'/'+QS[S.q].c+')':''):'')}
 }requestAnimationFrame(loop);
 // ---- オートセーブ（このブラウザに保存） ----
 const AUTO_KEY='ww_autosave';let autoWarned=false;
