@@ -57,7 +57,7 @@ body.nf canvas{border:0;border-radius:0}
 <div id="tc"><div id="tcl"><button id="tcm">☰<br>メニュー</button><button id="tce">エモート</button></div><button id="thome" type="button">🏠 模様替え</button><div id="tcr"><button data-h="Digit0">ジャンプ</button><button data-h="KeyZ">ゆみ</button><button data-h="Space" class="big">けん<br>はなす</button></div><div id="tmenu"></div></div><div id="joy"><i></i></div>
 <script>
 const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');cv.width=640;cv.height=480;g.scale(2,2);
-const T=16,MW=60,MH=48,K={};let seed=1,t=0,cx=0,cy=0,z=0,christmasArea=-1,santa=null,christmasGifts=[],map,blds=[],hs=[],tr=null,wt=null,ZN=[],gb=null,npcs=[],ins=null,dg=0,nxt=0,dEnt=null,ch=null,areaT=0,areaN='',cp=null,wp=null,chal=null,intro=null,mao=null,ojiP=null,fxs=[],signs=[],vg=0,VG=null,vp=0,vt=0,vd=2,en=[],arrows=[],ebs=[],pops=[],S=null,mode='title',paused=false,mn=null,mi=0,tip='',trainT=0,trainTo=0,toastT=0,arena=null,arenaOffline=0,robotRun=null,clownBomb=null,clownBall=0,lightTree=null;
+const T=16,K={};let MW=60,MH=48,seed=1,t=0,cx=0,cy=0,z=0,christmasArea=-1,santa=null,christmasGifts=[],map,blds=[],hs=[],tr=null,wt=null,ZN=[],gb=null,npcs=[],ins=null,dg=0,nxt=0,dEnt=null,ch=null,areaT=0,areaN='',cp=null,wp=null,chal=null,intro=null,mao=null,ojiP=null,fxs=[],signs=[],vg=0,VG=null,vp=0,vt=0,vd=2,en=[],arrows=[],ebs=[],pops=[],S=null,mode='title',paused=false,mn=null,mi=0,tip='',trainT=0,trainTo=0,toastT=0,arena=null,arenaOffline=0,robotRun=null,clownBomb=null,clownBall=0,lightTree=null;
 const rnd=()=>(seed=seed*16807%2147483647)/2147483647,Rn=Math.random;
 const peers={},myId=(()=>{try{let id=localStorage.getItem('ww_player_id');if(!id){id='ww-'+Math.random().toString(36).slice(2,12)+'-'+Date.now().toString(36);localStorage.setItem('ww_player_id',id)}return id}catch(_){return 'ww-'+Math.random().toString(36).slice(2,12)+'-'+Date.now().toString(36)}})(),giftReservations=new Map();let party=null,pInvT=0,friendReqT=0,myEmo=null,emoN=0,onlineN=0,syncT=0,enemySyncT=0,netHost=false,netRoom='',ridingWith=null,localPeerRoom='',raidNow=null,raidWait=null;
 const FRIEND_KEY='ww_friend_ids_v1';let friendIds=new Set();try{const a=JSON.parse(localStorage.getItem(FRIEND_KEY)||'[]');if(Array.isArray(a))friendIds=new Set(a.filter(x=>typeof x==='string'&&x.length<=64))}catch(_){}
@@ -130,6 +130,7 @@ ws.onmessage=ev=>{try{const m=JSON.parse(ev.data);if(!m)return;
   if(m.type==='board_rank'){boardRank=m.rank;boardFill()}
   if(m.type==='board_notes'&&Array.isArray(m.notes)){boardNotes=m.notes;notesFill()}
   if(m.type==='grass')cut(m.z,m.i);
+  if(m.type==='name_result'&&nameWait[m.name]){nameWait[m.name](m.ok);delete nameWait[m.name]}
   if(m.type==='friend_request')friendInvite(m.from,m.name);
   if(m.type==='friend_added'){addFriend(m.friendId);toast((m.friendName||'プレイヤー')+'さんとフレンドになったよ！',3200)}
   if(m.type==='friend_removed'){removeFriendLocal(m.friendId);toast((m.friendName||'フレンド')+'さんとのフレンドを解除したよ',2800)}
@@ -503,7 +504,7 @@ en=[];const src=dg?(DSRC[i]!=null?ZD[DSRC[i]][5]:(d[6]?d[5]+','+d[6]:d[5])):d[5]
 bs.forEach(p=>{const[x,y]=fr(2,bs.length>3?MH*.65|0:MH/3|0);en.push(mk(p,x,y))});
 if(ns.length){ZN=ns;ns.forEach((p,j)=>{p.hx=6+rnd()*(MW-12)|0;p.hy=Math.round(MH-9-(j/Math.max(1,ns.length-1))*(MH-16)+(rnd()-.5)*4)});for(let k=0;k<(dg?14:26);k++){const p=ns[rnd()*ns.length|0],nu=rnd()<.07;let x,y;if(rnd()<.8){for(let q=0;q<40;q++){const a=Math.round(p.hx+(rnd()-.5)*16),b=Math.round(p.hy+(rnd()-.5)*12);if(a>1&&a<MW-2&&b>2&&b<MH-4&&!map[b][a]){x=a;y=b;break}}}if(x==null)[x,y]=fr(3,MH-7);const e=mk(p,x,y,nu);e.hx=p.hx*T;e.hy=p.hy*T;en.push(e)}}}
 en.forEach(e=>e.hp=e.mh);if(i==1&&!dg)mkHelp()}
-const mh=()=>Math.floor((20+S.lv*8+(S.hpb||0))*(S.eq&&S.eq.sc=='sg'?1.5:1)*(S.k==4?.8:S.k==5?1.25:1)),patk=()=>(4+S.lv*2.5)*(S.eq&&S.eq.sc=='sr'?2:1)*(S.pk>0?5:1)*orbMul();
+const mh=()=>Math.floor((20+S.lv*8+(S.hpb||0))*(S.eq&&S.eq.sc=='sg'?1.5:1)*(S.k==4?.8:S.k==5?1.25:1)*(kabutoOn()?1.2:1)),patk=()=>(4+S.lv*2.5)*(S.eq&&S.eq.sc=='sr'?2:1)*(S.pk>0?5:1)*orbMul();
 function warp(i,x,y){build(i);S.x=x??MW/2*T;S.y=y??([0,13,18,33,34,40,43,47,49,50,52,56,61].includes(i)?(MH/2+4)*T:(MH-3)*T);S.mapT=S.mapT||0;S.fx=S.fx||{xp:0,sz:0};S.sz=S.sz||1;S.hpb=S.hpb||0;S.q=S.q||0;S.qp=S.qp||0;S.eq=S.eq||{sh:0,sc:''};S.name=S.name||'ゆうしゃ';S.job=S.job||0;if(ws.readyState===1)wsSend({type:'pos',id:myId,name:S.name,k:S.k,x:S.x,y:S.y,d:S.d,an:S.an,z,dg,ins:!!ins,lv:S.lv,hat:S.hat??-1,ride:S.ride||null,ridingWith:ridingWith||null})}
 const isOffline=()=>ws.readyState>=2,OFFMSG='オフラインなので1人プレイを開始します。';
 function toast(s,ms=2200){$('ts').textContent=s;$('ts').style.display='inline-block';clearTimeout(toastT);toastT=setTimeout(()=>$('ts').style.display='none',ms)}
@@ -782,7 +783,7 @@ function mkNpc(i){npcs=[];seed=i*313+7;heroH=i==0?hs.findIndex(q=>q.m):-1;const 
 if(s)for(let k=0;k<4;k++)add(s.x*T+s.w*T/2-8,(s.y+s.h)*T+4+k*19,0,0,NPCC[(k+i)%6],'おみせに ならぶ人',QL[k]);
 const st=blds.find(b=>b.t==3);if(i==33&&s){add((s.x+s.w+1)*T+2,(s.y+s.h)*T+4,1,0,['#ffe0c4','#2a6fd8','#e24a4a'],'おにいさん',['']);npcs[npcs.length-1].fn=chalTalk}if(st){add(st.x*T+st.w*T/2+8,(st.y+st.h)*T+3,1,0,['#ffd9b5','#2b2b2b','#2a3f8f'],'えきいん',['いらっしゃいませ。ここは えき です。','電車に のれば 行ったことのある街へ 30秒で 行けるよ。','のりばは 駅の入り口だよ。乗っている間は スキップもできるよ。',i==13?'しば男シティの駅へようこそ！ シーズン1の街へも ここから もどれるよ。':'シュプリームドラゴンを たおすと しば男シティ行きの電車も 走るよ。']);npcs[npcs.length-1].uni=1}
 if(i===0){add((MW/2-14)*T,(MH-7)*T,1,0,['#ffe0c4','#3a245a','#ffcf45'],'闘技場の受付',['強敵との連戦に 挑戦するかい？','ここでは オンライン接続が 一時的に切れて ひとりで戦うよ。','準備はいい？ 闘技場へ入るなら もう一度 話しかけてね。']);npcs[npcs.length-1].fn=startArena;}
-if(tr)add(tr.x*T+16,(tr.y+3)*T-4,1,1,NPCC[2],['ふぅ…。アオカの木の下は きもちいいなあ。','この木の実は げんきが でるんだよ。','やられちゃったときは この木が 実を わけてくれるらしいよ。']);
+if(tr)add(tr.x*T+16,(tr.y+3)*T-4,1,1,NPCC[2],'木かげでひと休みの人',['ふぅ…。アオカの木の下は きもちいいなあ。','この木の実は げんきが でるんだよ。','やられちゃったときは この木が 実を わけてくれるらしいよ。']);
 for(let k=0,n=0;k<200&&n<7;k++){const a=3+Math.floor(rnd()*(MW-6)),b=3+Math.floor(rnd()*(MH-9));if(a>=MW/2-5&&a<=MW/2+4)continue;if(a>=18&&a<=23&&b>=23&&b<=29)continue;let ok=1;for(let yy=b-1;yy<=b+1;yy++)for(let xx=a-1;xx<=a+1;xx++)if(map[yy][xx])ok=0;if(!ok||npcs.some(q=>Math.hypot(q.x-a*T,q.y-b*T)<40))continue;n++;add(a*T,b*T,Math.floor(rnd()*4),0,NPCC[Math.floor(rnd()*6)],'まちの人',[cl[Math.floor(rnd()*cl.length)]||'こんにちは！',MEMO[Math.floor(rnd()*MEMO.length)]])}extraNpcs(i)}
 const ARENA_ROUNDS=[
  [{n:'キングスライム',lv:30}],
@@ -1124,7 +1125,7 @@ draw=function(){
       TX(['→','↘','↓','↙','←','↖','↑','↗'][(Math.round(a/(Math.PI/4))+8)%8]+f.name,px,py,'#ffe066',10,'center')}
   }
 };
-function renamePlayer(){
+async function renamePlayer(){
   if(!S)return;
   const v=prompt('あたらしい名前を ひらがなで 1〜8もじ いれてね',S.name);
   for(const k in K)K[k]=0;
@@ -1134,6 +1135,7 @@ function renamePlayer(){
   if(!/^[ぁ-ゔー]{1,8}$/.test(nm)){toast('名前は ひらがなで 1〜8もじ だよ',3000);return}
   const a=autoRead();
   if(a[nm]){toast('その名前のオートセーブがあるので使えないよ',3500);return}
+  if(!(await claimName(nm))){toast('この名前は使われているよ',3500);return}
   S.name=nm;
   try{for(const key of Object.keys(localStorage)){const q=key.match(/^(ww_(?:garden|xhat|far|mat)_(?:[a-z]+_)*)(.+)$/);if(q&&q[2]===old){localStorage.setItem(q[1]+nm,localStorage.getItem(key));localStorage.removeItem(key)}}}catch(_){}
   if(a[old]){a[nm]=a[old];delete a[old];autoWrite(a)}
@@ -2840,10 +2842,10 @@ function tradeList(c){
 }
 // ===== わいわい遊園地 =====
 const PARK=ZD.push(['わいわい遊園地','#b8e890','#a8dc82','#3a9a48',0,''])-1;
-const WHEEL={x:21*T,y:20*T,r:72,n:8,time:24000},MERRY={x:39*T,y:22*T,rx:46,ry:20,n:6,time:7000};
+const WHEEL={x:17*T,y:16*T,r:72,n:8,time:24000},MERRY={x:47*T,y:17*T,rx:46,ry:20,n:6,time:7000};
 let seat='',rideEnd=0;
 const inPark=()=>z===PARK&&!ins&&!dg&&!raidNow&&!arena;
-const seatPos=(id,now=Date.now())=>{const o=id[0]==='f'?WHEEL:MERRY,a=(+id[1]/o.n+now/o.time)*Math.PI*2;
+const seatPos=(id,now=Date.now())=>{if(id[0]==='c')return coasterPos((now-rideStart)/COASTER.time);const o=id[0]==='f'?WHEEL:MERRY,a=(+id[1]/o.n+now/o.time)*Math.PI*2;
   return id[0]==='f'?{x:o.x+Math.cos(a)*o.r,y:o.y+Math.sin(a)*o.r}:{x:o.x+Math.cos(a)*o.rx,y:o.y+Math.sin(a)*o.ry}};
 const taken=id=>Object.values(peers).some(p=>p.z===PARK&&p.acc&&p.acc.seat===id&&Date.now()-p.last<10000);
 function board_(kind){
@@ -2852,7 +2854,7 @@ function board_(kind){
   free.sort((a,b)=>seatPos(b).y-seatPos(a).y);seat=free[0];rideEnd=kind==='f'?Date.now()+WHEEL.time:0;S.ride=null;ridingWith=null;S.d=1;
   toast(kind==='f'?'観覧車に のった！ 1周で降りるよ':'メリーゴーランドに のった！（もう一度押すと降りる）',3000);
 }
-function leaveSeat(){if(!seat)return;const f=seat[0]==='f';seat='';S.x=(f?WHEEL.x:MERRY.x)-8;S.y=f?WHEEL.y+WHEEL.r+18:MERRY.y+MERRY.ry+22}
+function leaveSeat(){if(!seat)return;if(seat[0]==='c'){seat='';S.x=COASTER.sx-8;S.y=COASTER.sy+10;return}const f=seat[0]==='f';seat='';S.x=(f?WHEEL.x:MERRY.x)-8;S.y=f?WHEEL.y+WHEEL.r+18:MERRY.y+MERRY.ry+22}
 const parkAcc=myAcc;
 myAcc=function(){return {...parkAcc(),seat}};
 const exBuild=build;
@@ -2860,9 +2862,9 @@ build=function(i){
   exBuild(i);seat='';
   if(dg)return;
   if(i===0){solid(TRADE.pos.x,TRADE.pos.y,TRADE.pos.w,TRADE.pos.h);solid(GATE.x,GATE.y,GATE.w,GATE.h)}
-  if(i===PARK){map=map.map((r,y)=>r.map((_,x)=>x>=13&&x<47&&y>=11&&y<40?0:6));blds=[];hs=[];npcs=[];en=[];signs=[];ZN=[];dEnt=null;ch=null;tr=null;wt=null;wp=null;lightTree=null}
+  if(i===PARK){map=map.map((r,y)=>r.map((_,x)=>x>=2&&x<64&&y>=2&&y<51?0:6));blds=[];hs=[];npcs=[];en=[];signs=[];ZN=[];dEnt=null;ch=null;tr=null;wt=null;wp=null;lightTree=null}
 };
-const parkEnter=()=>openM('わいわい遊園地',()=>[{t:'入場する（1000G）',f:()=>{if(S.gold<1000){toast('入場料が たりないよ',2500);return}S.gold-=1000;S.ride=null;cM();warp(PARK,30*T,36*T);areaT=3;toast('わいわい遊園地へ ようこそ！',3000)}},{t:'やめる'}],()=>'入場料は 1000G。一度出ると、もう一度 払わないと入れないよ。');
+const parkEnter=()=>openM('わいわい遊園地',()=>[{t:'入場する（1000G）',f:()=>{if(S.gold<1000){toast('入場料が たりないよ',2500);return}S.gold-=1000;S.ride=null;cM();warp(PARK,33*T,47*T);areaT=3;toast('わいわい遊園地へ ようこそ！',3000)}},{t:'やめる'}],()=>'入場料は 1000G。一度出ると、もう一度 払わないと入れないよ。');
 const parkAct=gardenAct;
 gardenAct=function(){
   if(inPark()){
@@ -2876,9 +2878,9 @@ let exDoor='';
 const exUpd=upd;
 upd=function(dt){
   exUpd(dt);nengaTick();
-  if(seat){if(!inPark()||mode!=='play')seat='';else if(rideEnd&&Date.now()>=rideEnd){leaveSeat();toast('観覧車を おりたよ',2000)}else{const p=seatPos(seat);S.x=p.x-8;S.y=p.y-8;S.an=0}}
+  if(seat){if(!inPark()||mode!=='play')seat='';else if(rideEnd&&Date.now()>=rideEnd){leaveSeat();toast('のりものを おりたよ',2000)}else{const p=seatPos(seat);S.x=p.x-8;S.y=p.y-8;S.an=0}}
   const at=a=>onTown(0)&&ov([S.x+3,S.y+7,10,8],[a.x*T,(a.y+a.h)*T-2,a.w*T,14]);
-  const door=at(TRADE.pos)?'trade':at(GATE)?'gate':inPark()&&!seat&&S.y>39*T-18&&Math.abs(S.x+8-30*T)<34?'out':'';
+  const door=at(TRADE.pos)?'trade':at(GATE)?'gate':inPark()&&!seat&&S.y>50*T-18&&Math.abs(S.x+8-33*T)<34?'out':'';
   if(door&&door!==exDoor&&mode==='play'&&!mn&&!paused){
     if(door==='trade')tradeMenu();else if(door==='gate')parkEnter();else{warp(0,(GATE.x+GATE.w/2)*T-8,(GATE.y+GATE.h)*T+20);toast('わいわい遊園地を出たよ',2500)}}
   exDoor=door;
@@ -2892,9 +2894,7 @@ seaGround=function(){
     x=GATE.x*T-cx;y=GATE.y*T-cy;R('#e8483a',x,y,14,48);R('#3a7ae8',x+82,y,14,48);R('#ffd93a',x,y-8,96,18);for(let i=4;i<96;i+=14)R(((Date.now()/300|0)+i)&1?'#fff':'#ff8ac0',x+i,y-14,5,5);R('#0004',x+14,y+10,68,38);TX('わいわい遊園地',x+48,y+5,'#a02060',10,'center');
   }
   if(z===PARK){
-    for(let i=13;i<47;i++){const x=i*T-cx;R('#fff',x+6,11*T-10-cy,4,14);if(i<28||i>31)R('#fff',x+6,40*T-4-cy,4,14)}
-    for(let j=11;j<40;j++){R('#fff',13*T-6-cx,j*T-cy+4,6,10);R('#fff',47*T-cx,j*T-cy+4,6,10)}
-    R('#e8d8b0',28*T-cx,30*T-cy,4*T,10*T);TX('でぐち',30*T-cx,39*T-cy,'#fff',10,'center');
+    parkGround();
     const wx=WHEEL.x-cx,wy=WHEEL.y-cy;g.strokeStyle='#8a9ac0';g.lineWidth=4;g.beginPath();g.arc(wx,wy,WHEEL.r,0,7);g.stroke();g.lineWidth=2;g.beginPath();
     for(let i=0;i<8;i++){const p=seatPos('f'+i);g.moveTo(wx,wy);g.lineTo(p.x-cx,p.y-cy)}g.stroke();g.lineWidth=6;g.strokeStyle='#c0445a';g.beginPath();g.moveTo(wx-40,wy+WHEEL.r+24);g.lineTo(wx,wy);g.lineTo(wx+40,wy+WHEEL.r+24);g.stroke();
     for(let i=0;i<8;i++){const p=seatPos('f'+i),x=p.x-cx,y=p.y-cy,c=['#ff6b6b','#ffd93a','#4fd06a','#4a9ae8'][i%4];R(c,x-13,y-13,26,4);R(c,x-13,y+6,26,8);R('#fff8',x-13,y-9,2,15);R('#fff8',x+11,y-9,2,15)}
@@ -2939,9 +2939,10 @@ function takePhoto(){
   cv.parentElement.appendChild(f);requestAnimationFrame(()=>f.style.opacity=0);setTimeout(()=>f.remove(),450);
   toast('📷 写真を とったよ！（'+list.length+'/'+PHOTO_MAX+'）',2000);
 }
-const FRAMES=['なし','ウッド','キラキラ','レインボー','ワンコとその仲間たち'];
-const STAMPS=[['star','★ 星'],['heart','♥ ハート'],['circle','● 丸'],['tri','▲ 三角'],['square','■ 四角']];
+const FRAMES=['なし','ウッド','キラキラ','レインボー','ワンコとその仲間たち','撮った日付','激かわ'];
+const STAMPS=[['star','★ 星'],['heart','♥ ハート'],['circle','● 丸'],['tri','▲ 三角'],['square','■ 四角'],['ch0','まるまる'],['ch1','ワンコ'],['ch2','にゃんこ'],['ch3','ボールくん'],['ch4','うさぎ'],['ch5','きのこくん'],['ch6','ロボピー']];
 function drawStamp(q,t,x,y){
+  if(t.startsWith('ch')){charStamp(q,+t.slice(2),x,y);return}
   q.save();q.translate(x,y);q.lineWidth=5;q.strokeStyle='#fff';q.beginPath();
   if(t==='star'){for(let i=0;i<10;i++){const r=i&1?13:30,a=i*Math.PI/5-Math.PI/2;q[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r)}q.fillStyle='#ffd21f'}
   else if(t==='heart'){q.moveTo(0,24);q.bezierCurveTo(-40,-2,-24,-36,0,-14);q.bezierCurveTo(24,-36,40,-2,0,24);q.fillStyle='#ff4f8b'}
@@ -2950,7 +2951,9 @@ function drawStamp(q,t,x,y){
   else{q.rect(-23,-23,46,46);q.fillStyle='#a86ae8'}
   q.closePath();q.stroke();q.fill();q.restore();
 }
-function drawFrame(q,n){
+function drawFrame(q,n,p){
+  if(n===5){dateFrame(q,p.id);return}
+  if(n===6){cuteFrame(q);return}
   const W=640,H=480,B=36;
   const band=()=>{q.beginPath();q.rect(0,0,W,H);q.rect(B,B,W-B*2,H-B*2);q.fill('evenodd')};
   if(n===1){q.fillStyle='#9a6232';band();q.fillStyle='#6e421c';for(let y=4;y<B;y+=10){q.fillRect(0,y,W,3);q.fillRect(0,H-y,W,3)}for(const x of [8,22,W-24,W-10])q.fillRect(x,B,3,H-B*2);
@@ -2967,7 +2970,7 @@ function drawFrame(q,n){
 function renderPhoto(q,p,img){
   q.clearRect(0,0,640,480);q.drawImage(img,0,0,640,480);
   if(p.mono){const d=q.getImageData(0,0,640,480),a=d.data;for(let i=0;i<a.length;i+=4){const v=a[i]*.3+a[i+1]*.59+a[i+2]*.11;a[i]=a[i+1]=a[i+2]=v}q.putImageData(d,0,0)}
-  drawFrame(q,p.frame);for(const s of p.stamps)drawStamp(q,s.t,s.x,s.y);
+  drawFrame(q,p.frame,p);for(const s of p.stamps)drawStamp(q,s.t,s.x,s.y);
 }
 function openAlbum(){
   if(!S||mode!=='play')return;
@@ -2985,9 +2988,9 @@ function openPhoto(id){
   img.onload=redraw;img.src=p.src;
   const row=title=>{const r=el(box,'div',null,'margin-top:8px');el(r,'div',title,'font-weight:bold;font-size:13px');return r};
   const pick=(r,names,cur,fn)=>{const all=names.map((n,i)=>btn(r,n,()=>{fn(i);mark(i)}));const mark=i=>all.forEach((b,j)=>{b.style.background=i===j?'var(--ac)':'var(--pn)';b.setAttribute('aria-pressed',i===j)});mark(cur)};
-  pick(row('フレーム'),FRAMES,p.frame,i=>{p.frame=i;save();redraw()});
+  pick(row('フレーム'),p.cute?FRAMES:FRAMES.slice(0,6),p.frame,i=>{p.frame=i;save();redraw()});
   pick(row('画面'),['ノーマル','モノクロ'],p.mono?1:0,i=>{p.mono=!!i;save();redraw()});
-  const sr=row('スタンプ（えらんでから写真をタップ）');
+  const sr=row('スタンプ・シール（えらんでから写真をタップ）');
   pick(sr,STAMPS.map(v=>v[1]),-1,i=>{stamp=STAMPS[i][0]});
   c.onclick=e=>{if(!stamp){toast('スタンプを えらんでね',1500);return}if(p.stamps.length>=30){toast('スタンプは 30こまでだよ',1500);return}
     const r=c.getBoundingClientRect();p.stamps.push({t:stamp,x:Math.round((e.clientX-r.left)*640/r.width),y:Math.round((e.clientY-r.top)*480/r.height)});save();redraw()};
@@ -3018,6 +3021,172 @@ addEventListener('blur',()=>{pHeld=false;clearTimeout(pTimer)});
   cv.parentElement.appendChild(box);
   setInterval(()=>{box.style.display=S&&mode==='play'?'flex':'none'},300);
 }
+// ===== 名前は、ほかの人と同じものを使えない =====
+const nameWait={};
+function claimName(name){
+  if(ws.readyState!==1)return Promise.resolve(true); // オフラインのときは確かめられない
+  return new Promise(res=>{nameWait[name]=res;wsSend({type:'name_claim',name,owner:myId});setTimeout(()=>{if(nameWait[name]){delete nameWait[name];res(true)}},4000)});
+}
+const openStart=start;
+let starting=false;
+start=async function(k){
+  const nm=($('nm').value||'').trim();
+  if(starting)return;
+  if(/^[ぁ-ゔー]{1,8}$/.test(nm)){starting=true;const ok=await claimName(nm);starting=false;if(!ok){$('le').textContent='この名前は使われているよ';return}}
+  openStart(k);
+};
+let claimed='';
+setInterval(()=>{if(S&&mode==='play'&&ws.readyState===1&&claimed!==S.name){claimed=S.name;wsSend({type:'name_claim',name:S.name,owner:myId})}},3000);
+// ===== 写真の新しいフレームとシール =====
+function charStamp(q,k,x,y){
+  const c=document.createElement('canvas');c.width=24;c.height=28;const k2=c.getContext('2d'),old=tint;tint=0;chr(k2,k,4,10,1,0);tint=old;
+  q.save();q.imageSmoothingEnabled=false;q.drawImage(c,x-48,y-72,96,112);q.restore();
+}
+function dateFrame(q,id){
+  const d=new Date(id+324e5),text=d.getUTCFullYear()+'年'+(d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日';
+  q.fillStyle='#fffaf0';q.fillRect(0,0,640,20);q.fillRect(0,0,20,480);q.fillRect(620,0,20,480);q.fillRect(0,416,640,64);
+  q.fillStyle='#6a3a2a';q.font='bold 30px sans-serif';q.textAlign='center';q.fillText('📷 '+text,320,458);
+}
+function cuteFrame(q){
+  q.fillStyle='#ffc2dc';q.beginPath();q.rect(0,0,640,480);q.rect(34,34,572,412);q.fill('evenodd');
+  q.strokeStyle='#fff';q.lineWidth=8;q.strokeRect(34,34,572,412);
+  for(let x=20;x<=620;x+=50){drawStampSmall(q,(x/50|0)&1?'heart':'star',x,17);drawStampSmall(q,(x/50|0)&1?'star':'heart',x,463)}
+  for(let y=70;y<440;y+=52){drawStampSmall(q,'heart',17,y);drawStampSmall(q,'heart',623,y)}
+  for(const [x,y] of [[52,48],[588,48]]){q.fillStyle='#ff5a9a';for(const s of [-1,1]){q.beginPath();q.moveTo(x,y);q.lineTo(x+s*44,y-24);q.lineTo(x+s*44,y+24);q.fill()}q.beginPath();q.arc(x,y,13,0,7);q.fill()}
+  q.fillStyle='#e0457f';q.font='bold 24px sans-serif';q.textAlign='center';q.fillText('♡ わいわい遊園地 ♡',320,442);
+}
+function drawStampSmall(q,t,x,y){q.save();q.translate(x,y);q.scale(.42,.42);drawStamp(q,t,0,0);q.restore()}
+// ===== 飛ぶ乗り物から降りた場所が障害物でも、固まらないようにする =====
+const stuckAt=(x,y)=>[[3,7],[12,7],[3,14],[12,14]].some(([a,b])=>tl(Math.floor((x+a)/T),Math.floor((y+b)/T),1));
+function unstick(){
+  if(!stuckAt(S.x,S.y))return;
+  const tx=Math.round(S.x/T),ty=Math.round(S.y/T);
+  for(let r=1;r<40;r++)for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++){
+    if(Math.max(Math.abs(a),Math.abs(b))!==r)continue;
+    const x=(tx+a)*T,y=(ty+b)*T;
+    if(x>T&&y>T&&x<(MW-2)*T&&y<(MH-2)*T&&!stuckAt(x,y)){S.x=x;S.y=y;toast('空いている場所へ おりたよ',1800);return}}
+}
+let wasAttached=false;
+// ===== ワンワンシティの新しいガシャポン =====
+Object.assign(ACC,{gcrown:['豪華な王冠','head'],fpH:['フェイスペイント・ハート','face'],fpS:['フェイスペイント・スター','face'],starG:['星型メガネ','face'],cake:['ケーキぼうし','head'],kabuto:['かぶと（体力1.2倍）','head'],muffler:['マフラー','neck']});
+Object.assign(ITEMS,{senko:['🎇 線香花火','ふらない限り燃え続ける'],sheet:['🧺 レジャーシート','置くと5分間。乗ると体力全回復']});
+IT.push({id:'pumpkin',n:'かぼちゃ',d:'体力を最大体力の50%回復する',p:0,h:.5,keep:1});NEW_IT.push('pumpkin');
+GACHA[101]=['多様なアクセガチャ',['acc:gcrown','acc:fpH','acc:fpS','acc:starG','acc:cake','acc:kabuto']];
+GACHA[102]=['季節のガチャ',['item:senko','acc:muffler','item:sheet','pumpkin']];
+const MACHINES=[{id:101,x:45,y:23,c:'#9a5ad8'},{id:102,x:49,y:23,c:'#2aa870'}];
+DECO_AREAS[0]=[...DECO_AREAS[0],[44,21,8,6]];
+function kabutoOn(){return !!S&&gc().wear.head==='kabuto'}
+let lit=false,sheet=null,shake=false,prevIv=0;
+addEventListener('devicemotion',e=>{const a=e.acceleration;if(a&&Math.hypot(a.x||0,a.y||0,a.z||0)>14)shake=true});
+const seasonUse=useGacha;
+useGacha=function(id){
+  const G=gc();
+  if(id==='senko'){if(lit){toast('もう 火がついているよ',1800);return}G.items.senko--;gcSave();lit=true;shake=false;cM();toast('線香花火に 火をつけた！（ふる・ジャンプ・ダメージで消える）',3500);return}
+  if(id==='sheet'){if(ins||raidNow||arena||dg||gym){toast('ここには 置けないよ',2000);return}if(sheet){toast('もう置いてあるよ',1800);return}G.items.sheet--;gcSave();sheet={x:S.x+8,y:S.y+12,z,t:300};cM();toast('レジャーシートを置いた！ 乗ると全回復（5分で消える・自分だけに見える）',4000);return}
+  seasonUse(id);
+};
+const seasonAcc=myAcc;
+myAcc=function(){const a=seasonAcc();return lit?{...a,hand:'senko'}:a};
+const fancyAcc=accDraw;
+accDraw=function(a,k,x,y,d,after){
+  fancyAcc(a,k,x,y,d,after);if(!after)return;
+  const top=y+(HEAD_TOP[k]??0),ey=y+(EY[k]??6),ex=d===2?-1:d===3?1:0;
+  if(a.head==='gcrown'){R('#ffd21f',x+2,top-2,12,5);for(const i of [2,7,12])R('#ffd21f',x+i,top-7,2,5);R('#e83a4a',x+7,top-1,3,3);R('#3a9ae8',x+3,top,2,2);R('#3fd06a',x+11,top,2,2);R('#fff',x+7,top-8,2,2)}
+  if(a.head==='cake'){R('#f6d9a0',x+3,top-3,10,6);R('#fff',x+3,top-4,10,3);R('#fff',x+5,top-1,2,2);R('#fff',x+10,top-1,2,2);R('#e83a4a',x+7,top-7,3,3);R('#7ad8ff',x+4,top-6,1,2)}
+  if(a.head==='kabuto'){R('#3a3a4a',x+2,top-3,12,6);R('#3a3a4a',x,top+1,3,5);R('#3a3a4a',x+13,top+1,3,5);R('#ffd21f',x+7,top-3,2,3);R('#ffd21f',x+3,top-8,2,6);R('#ffd21f',x+11,top-8,2,6);R('#e83a4a',x+3,top+2,10,1)}
+  if(a.neck==='muffler'){R('#3a9a6a',x+2,y+10,12,4);R('#f4f4e8',x+2,y+12,12,1);if(d!==0){R('#3a9a6a',x+3+ex,y+13,3,5);R('#f4f4e8',x+3+ex,y+16,3,1)}}
+  if(d!==0){
+    if(a.face==='fpH'){R('#ff3a7a',x+2+ex,ey+2,1,1);R('#ff3a7a',x+4+ex,ey+2,1,1);R('#ff3a7a',x+2+ex,ey+3,3,1);R('#ff3a7a',x+3+ex,ey+4,1,1)}
+    if(a.face==='fpS'){R('#ffd21f',x+12+ex,ey+1,1,5);R('#ffd21f',x+10+ex,ey+3,5,1);R('#ffd21f',x+11+ex,ey+2,3,3)}
+    if(a.face==='starG')for(const q of [4,11]){const X=x+q+ex;R('#ffb000',X,ey-3,1,7);R('#ffb000',X-3,ey,7,1);R('#ffb000',X-2,ey-1,5,4);R('#8ae8ff',X-1,ey,3,2)}
+  }
+  if(a.hand==='senko'){const px=x+(d===2?-4:18),py=y+14,f=Date.now()/70|0;R('#a86a3a',px,y+6,1,8);R('#ff7a20',px-1,py,3,3);for(let i=0;i<7;i++){const an=(f*3+i*53)%360*Math.PI/180,r=3+((f+i)%4)*1.6;R(i&1?'#ffe060':'#fff',px+Math.cos(an)*r,py+1+Math.sin(an)*r,1,1)}}
+};
+// ===== 遊園地：ジェットコースター・フォトスポット・わんにゃんシアター =====
+const COASTER={x0:5*T,y0:6*T,x1:61*T,y1:45*T,time:26000,sx:13*T,sy:45*T};
+function coasterPos(u){
+  const {x0,y0,x1,y1,sx}=COASTER,w=x1-x0,hh=y1-y0,len=2*(w+hh);let d=((u%1+1)%1*len+(x1-sx))%len; // 駅（下の左より）から出発
+  d=(d+len)%len;
+  if(d<hh)return{x:x1+Math.sin(d/40)*14,y:y1-d};
+  d-=hh;if(d<w)return{x:x1-d,y:y0+Math.sin(d/55)*22};
+  d-=w;if(d<hh)return{x:x0+Math.sin(d/40)*14,y:y0+d};
+  d-=hh;return{x:x0+d,y:y1};
+}
+let rideStart=0;
+const SPOT={x:21*T,y:34*T},THEATER={x:39,y:29,w:12,h:5},MOVIE=300000,BREAK=60000;
+function parkGround(){
+  const X=v=>v-cx,Y=v=>v-cy,now=Date.now();
+  for(let i=2;i<64;i++){R('#fff',X(i*T+6),Y(2*T-10),4,14);if(i<31||i>34)R('#fff',X(i*T+6),Y(51*T-4),4,14)}
+  for(let j=2;j<51;j++){R('#fff',X(2*T-6),Y(j*T+4),6,10);R('#fff',X(64*T),Y(j*T+4),6,10)}
+  R('#e8d8b0',X(31*T),Y(46*T),4*T,5*T);TX('でぐち',X(33*T),Y(50*T),'#fff',10,'center');
+  for(let i=0;i<360;i++){const p=coasterPos(i/360),x=X(p.x),y=Y(p.y);if(x<-20||x>VW+20||y<-20||y>VH+20)continue;R('#8a5a3a',x-5,y+9,10,3);R('#c8ccd8',x-4,y+7,9,2)}
+  const st={x:X(COASTER.sx),y:Y(COASTER.sy)};R('#e8483a',st.x-34,st.y-38,68,10);R('#ffd93a',st.x-32,st.y-28,4,36);R('#ffd93a',st.x+28,st.y-28,4,36);TX('ジェットコースター',st.x,st.y-42,'#fff',10,'center');
+  // コースターの車（乗っている人の下にかく）
+  for(const p of [seat[0]==='c'?S:null,...Object.values(peers).filter(p=>p.z===PARK&&p.acc&&p.acc.seat&&p.acc.seat[0]==='c')]){if(!p)continue;const x=X(p.x),y=Y(p.y);R('#e83a5a',x-5,y+8,26,11);R('#ffd93a',x-5,y+8,26,2);R('#222',x-3,y+18,5,4);R('#222',x+14,y+18,5,4)}
+  const sx=X(SPOT.x),sy=Y(SPOT.y);R('#ffd6e8',sx-40,sy-34,80,52);R('#ff8ac0',sx-46,sy-40,92,8);for(let i=-36;i<40;i+=12)R((i/12&1)?'#fff':'#ffe066',sx+i,sy-28,5,5);R('#ff5a9a',sx-40,sy+18,80,5);TX('フォトスポット',sx,sy-44,'#fff',10,'center');TX('激かわフレームがあるよ！',sx,sy+34,'#ffe0f0',8,'center');
+  const tx=X(THEATER.x*T),ty=Y(THEATER.y*T),w=THEATER.w*T;R('#5a3a7a',tx,ty,w,THEATER.h*T);R('#e8483a',tx-6,ty-10,w+12,18);for(let i=8;i<w;i+=16)R(((now/300|0)+i/16)&1?'#ffe066':'#fff',tx+i,ty+14,5,5);R('#1a1020',tx+w/2-18,ty+THEATER.h*T-34,36,34);TX('わんにゃんシアター',tx+w/2,ty+36,'#fff',11,'center');
+  const c=now%(MOVIE+BREAK);TX(c<MOVIE?'上映中！':'次の上映まで '+Math.ceil((MOVIE+BREAK-c)/1000)+'秒',tx+w/2,ty+52,'#ffe0a0',9,'center');
+}
+function photoSpot(){
+  openM('フォトスポット',()=>[{t:'📷 激かわフレームで撮る',f:()=>{cM();const before=photos().length;takePhoto();const list=photos();if(list.length>before){const p=list[list.length-1];p.cute=true;p.frame=6;photoStore(list);setTimeout(()=>openPhoto(p.id),500)}}},{t:'とじる'}],()=>'激かわフレームがあるよ！');
+}
+function theater(){
+  const box=panel('theater','わんにゃんシアター'),info=el(box,'div','','margin-bottom:6px'),c=el(box,'canvas',null,'display:block;margin:0 auto;width:100%;max-width:420px;height:auto;background:#1a1020;border:6px solid #e8483a;border-radius:10px');
+  c.width=320;c.height=200;const q=c.getContext('2d');
+  const SCENES=[['ある朝、ワンコは 一通の手紙を ひろいました。','#bfe8ff','#8ad86a'],['「にゃんこ、いっしょに とどけに行こう！」','#ffe8c0','#d8b870'],['森で 雨が ふってきた…。ふたりは 葉っぱの下で 雨やどり。','#8a9ac0','#4a7a4a'],['うさぎに 道を おしえてもらって、丘を こえます。','#ffd0a0','#a8c860'],['手紙は「だいすき」と書かれた おたんじょう日カードでした。おしまい♪','#3a2a6a','#4a6a4a']];
+  const sprite=(k,x,y,d,f)=>{const o=document.createElement('canvas');o.width=24;o.height=28;const k2=o.getContext('2d'),old=tint;tint=0;chr(k2,k,4,10,d,f);tint=old;q.drawImage(o,x,y,60,70)};
+  const frame=()=>{if(!c.isConnected)return;
+    const t=Date.now()%(MOVIE+BREAK);q.imageSmoothingEnabled=false;
+    if(t>=MOVIE){q.fillStyle='#1a1020';q.fillRect(0,0,320,200);q.fillStyle='#fff';q.font='16px sans-serif';q.textAlign='center';q.fillText('次の上映まで '+Math.ceil((MOVIE+BREAK-t)/1000)+'秒',160,104);info.textContent='休けい中です'}
+    else{const n=Math.min(4,t/60000|0),[text,sky,ground]=SCENES[n],s=(t%60000)/60000,f=(t/250|0)&1;
+      q.fillStyle=sky;q.fillRect(0,0,320,200);q.fillStyle=ground;q.fillRect(0,140,320,60);
+      for(let i=0;i<5;i++){const x=((i*90-t/60)%400+400)%400-40;q.fillStyle=n===4?'#fff':'#ffffffaa';if(n===4)q.fillRect(x,20+i*17,3,3);else{q.fillRect(x,22+i*11,36,9);q.fillRect(x+8,16+i*11,20,8)}}
+      if(n===2){q.fillStyle='#cfe4ff';for(let i=0;i<60;i++)q.fillRect((i*53)%320,((i*37+t/3)%200),2,8);q.fillStyle='#3a9a4a';q.fillRect(100,70,120,14)}
+      sprite(1,n===0?20+s*110:n===2?108:30+s*130,100,n===2?1:3,f);
+      if(n>0)sprite(2,n===2?160:80+s*130,100,n===2?1:3,f^1);
+      if(n===3)sprite(4,250,100,2,f);
+      if(n===0){q.fillStyle='#fff';q.fillRect(200,150,26,18);q.fillStyle='#e83a5a';q.fillRect(210,156,6,6)}
+      if(n===4){sprite(0,10,108,1,f);sprite(5,250,108,1,f);for(let i=0;i<8;i++){q.fillStyle='#ff6a9a';q.font='18px sans-serif';q.fillText('♥',30+i*36,90-((t/20+i*31)%70))}}
+      q.fillStyle='#000a';q.fillRect(0,170,320,30);q.fillStyle='#fff';q.font='10px sans-serif';q.textAlign='center';q.fillText(text,160,189,310);
+      info.textContent='上映中　のこり '+Math.floor((MOVIE-t)/60000)+'分'+Math.floor((MOVIE-t)/1000%60)+'秒'}
+    requestAnimationFrame(frame)};
+  frame();
+}
+// ===== まとめ =====
+const bigBuild=build;
+build=function(i){MW=i===PARK?66:60;MH=i===PARK?52:48;bigBuild(i);if(dg)return;if(i===0)for(const m of MACHINES)solid(m.x,m.y,2,2);if(i===PARK)solid(THEATER.x,THEATER.y,THEATER.w,THEATER.h)};
+const parkAct2=gardenAct;
+gardenAct=function(){
+  if(onTown(0)){const m=MACHINES.find(m=>Math.hypot(S.x+8-(m.x*T+16),S.y+8-(m.y*T+36))<28);if(m){gachaMenu(m.id);return true}}
+  if(inPark()&&!seat){
+    if(Math.hypot(S.x+8-COASTER.sx,S.y+8-COASTER.sy)<34){seat='c0';rideStart=Date.now();rideEnd=Date.now()+COASTER.time;S.ride=null;ridingWith=null;S.d=3;toast('ジェットコースター しゅっぱつ！',2500);return true}
+    if(Math.hypot(S.x+8-SPOT.x,S.y+8-SPOT.y)<44){photoSpot();return true}
+  }
+  return parkAct2();
+};
+let theaterDoor=false;
+const bigUpd=upd;
+upd=function(dt){
+  bigUpd(dt);
+  if(!S)return;
+  const attached=!!ridingWith||isFly();
+  if(wasAttached&&!attached&&!ins&&mode==='play')unstick();
+  wasAttached=attached;
+  if(lit&&(shake||S.jp>0||(S.iv>prevIv+.3))){lit=false;toast('線香花火が おちた…',2000)}
+  shake=false;prevIv=S.iv;
+  if(sheet){sheet.t-=dt;if(sheet.t<=0){sheet=null;toast('レジャーシートが 消えた',2000)}
+    else if(sheet.z===z&&!ins&&!dg&&Math.abs(S.x+8-sheet.x)<18&&Math.abs(S.y+12-sheet.y)<14&&S.hp>0&&S.hp<mh()){S.hp=mh();toast('レジャーシートで ひとやすみ。体力全回復！',1800)}}
+  const at=inPark()&&!seat&&ov([S.x+3,S.y+7,10,8],[THEATER.x*T+THEATER.w*8-18,(THEATER.y+THEATER.h)*T-2,36,14]);
+  if(at&&!theaterDoor&&mode==='play'&&!mn&&!paused)theater();
+  theaterDoor=at;
+};
+const bigGround=seaGround;
+seaGround=function(){
+  bigGround();
+  if(dg||ins||raidNow||arena||gym)return;
+  if(sheet&&sheet.z===z){const x=sheet.x-cx-18,y=sheet.y-cy-12;R('#e8485a',x,y,36,24);for(let i=0;i<36;i+=12){R('#fff8',x+i,y,6,24)}R('#fff6',x,y+9,36,6)}
+  if(z===0)for(const m of MACHINES){const x=m.x*T-cx,y=m.y*T-cy;R(m.c,x+2,y+14,28,18);R('#fff',x+4,y-6,24,20);R('#bfe8ff',x+6,y-4,20,17);[['#ff6f9a',8,6],['#ffd93a',15,7],['#4fd06a',20,4],['#8a7aff',12,1]].forEach(([k,a,b])=>R(k,x+a,y+b,5,5));R(m.c,x+6,y-10,20,5);R('#ddd',x+12,y+17,8,6);TX(GACHA[m.id][0],x+16,y-13,'#fff',8,'center')}
+};
 let last=0;function loop(ts){requestAnimationFrame(loop);try{step(ts)}catch(e){console.error(e)}}function step(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
 if(mode=='play'&&!paused&&!mn&&!globalFrozen){upd(dt);if(areaT>0)areaT-=dt}
 else if(mode=='intro'){intro.t+=dt;$('sk').style.display='block';if(intro&&intro.t>8)introNext()}else if(mode=='train'){trainT-=dt;$('sk').style.display='block';if(trainT<=0){mode='play';$('sk').style.display='none';warp(trainTo)}}

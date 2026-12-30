@@ -92,6 +92,13 @@ function joinRaid(ws, info, z) {
   else for (const w of q) safeSend(w, { type: 'raid_wait', n: q.size });
 }
 
+// ===== プレイヤー名の登録（重複チェックなし：常にOKを返す） =====
+function handleName(ws, msg) {
+  const name = typeof msg.name === 'string' ? msg.name.slice(0, 24) : '';
+  if (!name) return;
+  safeSend(ws, { type: 'name_result', name, ok: true });
+}
+
 // ===== 不適切な言葉のフィルター（言葉を足すときは NG_WORDS に「|ことば」を追加） =====
 // ひらがな・カタカナ・全角半角・あいだの空白や記号の違いは、そろえてから調べる
 const NG_WORDS = /死ね|氏ね|^しね|(お前|おまえ|てめえ|あんた|きみ|君|はやく|早く)は?しね|しねしね|殺す|ころすぞ|ぶっころ|しんで(くれ|ほし)|死んで(くれ|ほし)|消えろ|きえろ|自殺しろ|じさつしろ|ばか(?!り)|馬鹿|あほ(?!うどり)|阿呆|くそ|糞|かすが|きもい|きしょい|うざい|うぜえ|ぶさいく|(?<!つ)ぶす|でぶ|くず(?!もち|れ|し)|ごみ(人間|野郎)|がいじ|池沼|きちがい|基地外|せっくす|sex|ちんこ|ちんぽ|まんこ|おっぱい|えろい|えろ画像|れいぷ|fuck|shit|bitch|住所(を)?おしえ|住所(を)?教え|じゅうしょおしえ|電話番号|でんわばんごう|らいんid|lineid|裸|はだか(の)?(写真|画像)/;
@@ -536,10 +543,12 @@ wss.on('connection', (ws) => {
     const info = clients.get(ws);
     if (!info) return;
 
+    if (msg.type === 'name_claim') return handleName(ws, msg);
+
     // 駅の行き先を選んだ運転手から、同乗者をその場に残して自動で降ろす。
     if (msg.type === 'ride_dismount_all') {
       if (!info.id || !info.room) return;
-      clients.forEach((passengerWs, passenger) => {
+      clients.forEach((passenger, passengerWs) => {
         if (passengerWs === ws || passenger.room !== info.room || passenger.ridingWith !== info.id || passengerWs.readyState !== WebSocket.OPEN) return;
         passenger.ridingWith = null;
         passenger.x = (Number(info.x) || 0) + 20;
