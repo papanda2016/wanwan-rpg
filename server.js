@@ -7,7 +7,9 @@ const crypto = require('crypto');
 
 const app = express();
 const server = http.createServer(app);
-const wss = new WebSocket.Server({ server, maxPayload: 16 * 1024 });
+// 弾幕が激しいときの敵・弾の同期データも受け取れる大きさ（小さすぎると接続が切れる）
+const MAX_PAYLOAD = 256 * 1024;
+const wss = new WebSocket.Server({ server, maxPayload: MAX_PAYLOAD });
 
 // server.js と同じフォルダにある wanwan-rpg-lan.html を配信
 const HTML_PATH = path.join(__dirname, 'wanwan-rpg-lan.html');
@@ -361,6 +363,7 @@ function getRoom(roomKey) {
   if (!rooms.has(roomKey)) {
     rooms.set(roomKey, {
       hostWs: null,
+      snapAt: Date.now(), // 敵管理役から最後にデータが届いた時刻
       enemies: new Map(),
       bullets: new Map(),
     });
@@ -425,17 +428,36 @@ function electRoomHost(roomKey) {
   }
 
   // 先頭のプレイヤーを新しい敵管理役（ホスト）にする
-  const [newHostWs] = members[0];
-  room.hostWs = newHostWs;
+  // （メニュー中・家の中などの人より、動ける人を優先する）
+  const [newHostWs] = members.find(([, info]) => !info.busy) || members[0];
+  setRoomHost(roomKey, room, newHostWs, members);
+}
 
+function setRoomHost(roomKey, room, hostWs, members) {
+  room.hostWs = hostWs;
+  room.snapAt = Date.now();
   for (const [ws] of members) {
-    safeSend(ws, {
-      type: 'net_role',
-      host: ws === newHostWs,
-      room: roomKey,
-    });
+    safeSend(ws, { type: 'net_role', host: ws === hostWs, room: roomKey, max: MAX_PAYLOAD });
   }
 }
+
+// 敵管理役がメニュー中・家の中・画面オフなどで止まると、みんなの敵が固まってしまう。
+// 2.5秒データが来なければ、同じエリアで動いている別の人に交代する
+setInterval(() => {
+  const now = Date.now();
+  for (const [roomKey, room] of rooms) {
+    if (now - room.snapAt < 2500) continue;
+    const members = [...clients.entries()].filter(
+      ([ws, info]) => info.room === roomKey && ws.readyState === WebSocket.OPEN
+    );
+    const next = members
+      .filter(([ws, info]) => ws !== room.hostWs && !info.busy && now - (info.posAt || 0) < 2000)
+      .sort((a, b) => (a[1].hostedAt || 0) - (b[1].hostedAt || 0))[0];
+    if (!next) continue;
+    next[1].hostedAt = now;
+    setRoomHost(roomKey, room, next[0], members);
+  }
+}, 1000);
 
 function sendPartyState(partyId) {
   const party = parties.get(partyId);
@@ -565,6 +587,8 @@ wss.on('connection', (ws) => {
 
     // 1. プレイヤー位置同期・部屋管理
     if (msg.type === 'pos') {
+      info.posAt = Date.now();
+      info.busy = !!msg.bz;
       const firstJoin = !info.id && !!msg.id;
       if (msg.id && typeof msg.id === 'string') info.id = msg.id.slice(0, 32);
       if (typeof msg.name === 'string') {
@@ -634,7 +658,7 @@ wss.on('connection', (ws) => {
 
         // ホスト役・協力プレイヤー表示を通知（ホスト本人にも送る）。
         const currentRoom = rooms.get(nextRoom);
-        safeSend(ws, { type: 'net_role', host: currentRoom.hostWs === ws, room: nextRoom });
+        safeSend(ws, { type: 'net_role', host: currentRoom.hostWs === ws, room: nextRoom, max: MAX_PAYLOAD });
         if (currentRoom.hostWs !== ws) {
           safeSend(ws, {
             type: 'enemy_world', room: nextRoom,
@@ -697,6 +721,7 @@ wss.on('connection', (ws) => {
       if (!roomKey) return;
       const room = getRoom(roomKey);
       if (room.hostWs !== ws) return;
+      room.snapAt = Date.now();
 
       const enemies = Array.isArray(msg.enemies) ? msg.enemies : [];
       const bullets = Array.isArray(msg.bullets) ? msg.bullets : [];
