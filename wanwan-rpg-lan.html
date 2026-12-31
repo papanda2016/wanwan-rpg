@@ -801,7 +801,7 @@ function applyUi(){
   uiStyle.textContent='#onl,#hud,#kk,#questPanel,#menu,#toast,#feed,#chat,#sk,#zoomb,#camb,#pty,#pinv,#frinv,#giftPick,#giftOffer,#floc,#dmbox,#bought,#pm>*,#tc button{zoom:'+UIS[uiI][0]+'}#menu{z-index:20;max-height:98%}#toast{z-index:30}body,#gameLayout{align-items:safe center;justify-content:safe center}#gameLayout{max-height:none}';
 }
 applyUi();
-function setM(){openM('せってい',()=>[{t:'画面演出レベル：<b>'+FXN[fxl]+'</b><br><small>'+FXD[fxl]+'</small>',k:1,f:()=>{fxl=(fxl+1)%3;try{localStorage.setItem('wwfx',fxl)}catch(e){}}},...(S?[{t:'キャラの色：<b>'+COLORS[S.k][myCol(S.k)][0]+'</b>',k:1,f:()=>{colSaved[S.k]=(myCol(S.k)+1)%COLORS[S.k].length;try{localStorage.setItem('ww_colors',JSON.stringify(colSaved))}catch(_){}}}]:[]),{t:'フレンドのオンライン通知：<b>'+(pushToken?'ON':'OFF')+'</b><br><small>'+pushNote+'</small>',k:1,f:togglePush},{t:'自分がオンラインになったら通知を送る：<b>'+(sendNotice?'ON':'OFF')+'</b><br><small>通知をONにしているフレンドに知らせる</small>',k:1,f:()=>{sendNotice=!sendNotice;try{localStorage.setItem('ww_sendnotice',sendNotice?'1':'0')}catch(_){}syncFriends()}},{t:'他の人の名前・レベル：<b>'+(showNames?'ON':'OFF')+'</b>',k:1,f:()=>{showNames=!showNames;saveJ('ww_shownames',showNames)}},{t:'名前・レベルの高さ：<b>'+nameH+'</b><br><small>0〜10（0がいつもの高さ）</small>',k:1,f:()=>{nameH=(nameH+1)%11;saveJ('ww_nameh',nameH)}},{t:'UIのサイズ：<b>'+UIS[uiI][1]+'（'+Math.round(UIS[uiI][0]*100)+'%）</b><br><small>文字・ボタン・メニューの大きさ</small>',k:1,f:()=>{uiI=(uiI+1)%UIS.length;try{localStorage.setItem('ww_uisize',uiI)}catch(_){}applyUi()}},{t:'ゲーム画面のわく線：<b>'+(frameOn?'ON':'OFF')+'</b><br><small>画面のまわりの線を 出す／消す</small>',k:1,f:()=>{frameOn=!frameOn;try{localStorage.setItem('wwframe',frameOn?'1':'0')}catch(e){}applyFrame()}},...(S&&mode==='play'?[{t:'プレイヤー名を変える<br><small>いま：'+S.name+'</small>',f:()=>{cM();renamePlayer()}}]:[]),...(raidNow?[{t:'レイドから出る',f:()=>{cM();warp(raidArea(raidNow.z))}}]:[]),{t:'とじる'}],()=>'えらぶたびに 重量→普通→軽量 とかわるよ')}
+function setM(){openM('せってい',()=>[hdItem(),{t:'画面演出レベル：<b>'+FXN[fxl]+'</b><br><small>'+FXD[fxl]+'</small>',k:1,f:()=>{fxl=(fxl+1)%3;try{localStorage.setItem('wwfx',fxl)}catch(e){}}},...(S?[{t:'キャラの色：<b>'+COLORS[S.k][myCol(S.k)][0]+'</b>',k:1,f:()=>{colSaved[S.k]=(myCol(S.k)+1)%COLORS[S.k].length;try{localStorage.setItem('ww_colors',JSON.stringify(colSaved))}catch(_){}}}]:[]),{t:'フレンドのオンライン通知：<b>'+(pushToken?'ON':'OFF')+'</b><br><small>'+pushNote+'</small>',k:1,f:togglePush},{t:'自分がオンラインになったら通知を送る：<b>'+(sendNotice?'ON':'OFF')+'</b><br><small>通知をONにしているフレンドに知らせる</small>',k:1,f:()=>{sendNotice=!sendNotice;try{localStorage.setItem('ww_sendnotice',sendNotice?'1':'0')}catch(_){}syncFriends()}},{t:'他の人の名前・レベル：<b>'+(showNames?'ON':'OFF')+'</b>',k:1,f:()=>{showNames=!showNames;saveJ('ww_shownames',showNames)}},{t:'名前・レベルの高さ：<b>'+nameH+'</b><br><small>0〜10（0がいつもの高さ）</small>',k:1,f:()=>{nameH=(nameH+1)%11;saveJ('ww_nameh',nameH)}},{t:'UIのサイズ：<b>'+UIS[uiI][1]+'（'+Math.round(UIS[uiI][0]*100)+'%）</b><br><small>文字・ボタン・メニューの大きさ</small>',k:1,f:()=>{uiI=(uiI+1)%UIS.length;try{localStorage.setItem('ww_uisize',uiI)}catch(_){}applyUi()}},{t:'ゲーム画面のわく線：<b>'+(frameOn?'ON':'OFF')+'</b><br><small>画面のまわりの線を 出す／消す</small>',k:1,f:()=>{frameOn=!frameOn;try{localStorage.setItem('wwframe',frameOn?'1':'0')}catch(e){}applyFrame()}},...(S&&mode==='play'?[{t:'プレイヤー名を変える<br><small>いま：'+S.name+'</small>',f:()=>{cM();renamePlayer()}}]:[]),...(raidNow?[{t:'レイドから出る',f:()=>{cM();warp(raidArea(raidNow.z))}}]:[]),{t:'とじる'}],()=>'えらぶたびに 重量→普通→軽量 とかわるよ')}
 $('st').onclick=setM;
 function web(x,y,d,s){g.globalAlpha=.9;const c='#f4f4ff';for(let i=0;i<s;i++){R(c,x+d*i,y,1,1);R(c,x,y+i,1,1);R(c,x+d*i,y+i,1,1);R(c,x+d*i,y+Math.round(i/2),1,1);R(c,x+d*Math.round(i/2),y+i,1,1)}for(const r of[s*.4,s*.7])for(let a=0;a<=90;a+=12){const rad=a*Math.PI/180;R(c,x+d*Math.round(r*Math.cos(rad)),y+Math.round(r*Math.sin(rad)),1,1)}g.globalAlpha=1}
 function nb(x,y,w,h,pl){return pl&&!gb&&npcs.some(n=>ov([x,y,w,h],[n.x+3,n.y+7,10,8]))}
@@ -5225,7 +5225,11 @@ setInterval(()=>{
   if(nyHold())nyStart();
 },200);
 // ===== 動画：Dキー（🎥ボタン）を押しているあいだ撮る。こまは IndexedDB、一覧は写真と同じアルバム =====
-const VID_FPS=8,VID_MAX=15,vidMem=new Map();
+const vidMem=new Map();
+let vidHd=false;try{vidHd=localStorage.getItem('ww_hdvid')==='1'}catch(_){}
+function hdItem(){return{t:'高度な動画：<b>'+(vidHd?'ON':'OFF')+'</b><br><small>'+(vidHd?'最長60秒・きれいな画質':'最長15秒・ふつうの画質')+'</small>',k:1,f:()=>{
+  if(!vidHd&&!confirm('高度な動画をONにしますか？動きが重くなる場合があります。'))return;
+  vidHd=!vidHd;for(const k in K)K[k]=0;try{localStorage.setItem('ww_hdvid',vidHd?'1':'0')}catch(_){}}}}
 let vidRec=null,vidWait=0,vidPlay=0;
 function vidDB(mode,fn){
   return new Promise((ok,ng)=>{const o=indexedDB.open('ww_videos',1);
@@ -5239,22 +5243,22 @@ function vidStart(){
   if(vidRec)return;
   if(!vidOK()){toast('いまは 動画を とれないよ',2000);return}
   if(photos().length>=PHOTO_MAX){toast('アルバムが いっぱいだよ（'+PHOTO_MAX+'こ）。いらない写真や動画を けしてね',3500);return}
-  const c=cvs(320,240),q=c.getContext('2d'),tag=document.createElement('div');
+  const hd=vidHd,max=hd?60:15,fps=hd?12:8,c=cvs(hd?640:320,hd?480:240),q=c.getContext('2d'),th=cvs(320,240),tag=document.createElement('div');
   tag.style.cssText='position:absolute;right:8px;top:8px;z-index:40;background:#000b;color:#fff;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:bold;pointer-events:none';
   cv.parentElement.appendChild(tag);
   const r=vidRec={frames:[],tag,t0:Date.now()};
   const shot=()=>{
-    if(!vidOK()||Date.now()-r.t0>=VID_MAX*1000){vidStop();return}
-    q.drawImage(cv,0,0,320,240);r.frames.push(c.toDataURL('image/jpeg',.7));
-    tag.textContent='🔴 録画中 '+Math.floor((Date.now()-r.t0)/1000)+'/'+VID_MAX+'秒';
+    if(!vidOK()||Date.now()-r.t0>=max*1000){vidStop();return}
+    q.drawImage(cv,0,0,c.width,c.height);r.frames.push(c.toDataURL('image/jpeg',hd?.92:.7));if(!r.thumb){th.getContext('2d').drawImage(cv,0,0,320,240);r.thumb=th.toDataURL('image/jpeg',.8)}
+    tag.textContent='🔴 録画中 '+Math.floor((Date.now()-r.t0)/1000)+'/'+max+'秒';
   };
-  r.timer=setInterval(shot,1000/VID_FPS);shot();
+  r.timer=setInterval(shot,1000/fps);shot();
 }
 function vidStop(){
   const r=vidRec;if(!r)return;vidRec=null;clearInterval(r.timer);r.tag.remove();
   if(r.frames.length<3){toast('もう少し 長く おしてね',2000);return}
   const id=Date.now(),data={frames:r.frames,ms:Math.max(80,Math.min(500,(Date.now()-r.t0)/r.frames.length))};
-  const add=()=>{const list=photos();list.push({id,video:1,src:data.frames[0],sec:Math.round(data.frames.length*data.ms/100)/10,frame:0,mono:false,stamps:[]});
+  const add=()=>{const list=photos();list.push({id,video:1,src:r.thumb,sec:Math.round(data.frames.length*data.ms/100)/10,frame:0,mono:false,stamps:[]});
     if(!photoStore(list)){vidDel(id);toast('保存する場所が たりないよ。写真を けしてね',3500);return}
     toast('🎥 動画を アルバムに いれたよ！（'+list.length+'/'+PHOTO_MAX+'）',2500)};
   vidDB('readwrite',s=>s.put(data,id)).then(add,()=>{vidMem.set(id,data);add();toast('このブラウザでは 動画は ページを閉じると 消えるよ',4000)});
@@ -5289,11 +5293,33 @@ function openVideo(p){
   vidGet(id).then(data=>{
     if(run!==vidPlay||!c.isConnected)return;
     if(!data){info.textContent='動画のデータが 見つかりません。';return}
-    const imgs=data.frames.map(src=>{const m=new Image();m.src=src;return m});let i=0;
-    const step=()=>{if(run!==vidPlay||!c.isConnected)return;const m=imgs[i%imgs.length];
-      if(m.complete&&m.naturalWidth){renderPhoto(q,p,m);info.textContent='▶ くりかえし再生中（'+p.sec+'秒）';i++}
-      setTimeout(step,data.ms)};
-    step();
+    const m=new Image(),n=data.frames.length;let i=0,busy=false,next=0;
+    const load=k=>new Promise(ok=>{m.onload=()=>ok(true);m.onerror=()=>ok(false);m.src=data.frames[k]});
+    const alive=()=>run===vidPlay&&c.isConnected,sleep=t=>new Promise(ok=>setTimeout(ok,t));
+    (async()=>{while(alive()){
+      if(busy){await sleep(200);continue}
+      const t=performance.now();if(await load(i%n)&&alive()&&!busy){renderPhoto(q,p,m);info.textContent='▶ くりかえし再生中（'+p.sec+'秒）';i++}
+      await sleep(Math.max(10,data.ms-(performance.now()-t)))}})();
+    const type=window.MediaRecorder&&c.captureStream?['video/mp4;codecs=avc1.42E01E','video/mp4;codecs=avc1','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t)):null;
+    const dl=btn(act,'⬇ ダウンロード（mp4）',async()=>{
+      if(!type){toast('このブラウザでは mp4を 作れないよ。SafariかChromeの 新しい版で ためしてね',4000);return}
+      if(busy)return;busy=true;dl.disabled=true;link.replaceChildren();await sleep(250);
+      try{
+        await load(0);renderPhoto(q,p,m);
+        const stream=c.captureStream(30),rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:5e6}),parts=[];
+        rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+        const done=new Promise((ok,ng)=>{rec.onstop=ok;rec.onerror=ng});rec.start(1000);
+        const t0=performance.now();
+        for(let k=0;k<n&&alive();k++){await load(k);renderPhoto(q,p,m);info.textContent='mp4を 作っています… '+Math.round((k+1)/n*100)+'%（この画面のまま 待ってね）';await sleep(Math.max(0,t0+(k+1)*data.ms-performance.now()))}
+        rec.stop();await done;stream.getTracks().forEach(t=>t.stop());
+        if(alive()){
+          const a=el(link,'a','💾 mp4を 保存する','display:inline-block;margin:6px;padding:10px 18px;border:2px solid var(--ac);border-radius:999px;background:var(--ac);color:var(--fg);font-weight:bold;text-decoration:none');
+          a.href=URL.createObjectURL(new Blob(parts,{type:'video/mp4'}));a.download='wanwan-'+id+'.mp4';a.click();
+        }
+      }catch(e){toast('mp4を 作れませんでした',3000)}
+      busy=false;dl.disabled=false;
+    },';background:var(--ac);font-weight:bold');
+    const link=el(box,'div');
   });
 }
 // 1か所でエラーが出ても、ゲーム全体が止まらないようにする
