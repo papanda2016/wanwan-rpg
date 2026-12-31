@@ -76,7 +76,7 @@ function hideNetWait(){clearTimeout(nwTimer);nwTimer=null;const el=$('netWait');
 function initNetWait(){const b=$('nwSkip');if(b)b.onclick=()=>{nwDismissed=true;hideNetWait()};if(wsUrl&&!nwDismissed){clearTimeout(nwTimer);nwTimer=setTimeout(()=>{if(!ws||ws.readyState!==1)showNetWait()},400)}}
 function connectWs(){if(!wsUrl)return;initNetWait();try{ws=new WebSocket(wsUrl)}catch(e){ws=dummyWs();return}bindWs()}
 const rk=()=>raidNow?'raid:'+raidNow.id:z+':'+(dg?1:0);
-function wsSend(o){if(o.type==='pos'&&raidNow)o.rd=raidNow.id;if(o.type==='pos'&&S){o.fx=fieldOut();if(z===OMEGA_Z&&(!omegaWon()||rematch))o.om=1;if(flute)o.fu=1;if(ins||mn||paused||mode!=='play'||document.hidden)o.bz=1}if(ws.readyState===1)ws.send(JSON.stringify(o))}
+function wsSend(o){if(o.type==='pos'&&raidNow)o.rd=raidNow.id;if(o.type==='pos'&&S){o.fx=fieldOut();if(z===OMEGA_Z&&(!omegaWon()||rematch))o.om=1;if(flute)o.fu=1;if(sbHere())o.sb=[SB.g,Math.round(SB.hp*10)/10,SB.brk?Date.now()-SB.brk:-1,SB.n,SB.k,SB.dir];if(ins||mn||paused||mode!=='play'||document.hidden)o.bz=1}if(ws.readyState===1)ws.send(JSON.stringify(o))}
 // ===== 敵と弾の同期：弾幕が激しくてもサーバーの上限をこえないように、小さくして送る =====
 const ENEMY_REST={w:0,tx:0,ty:0,fc:60,hs:-1,hb:[2,5,12,10]};
 let netMax=14000,syncGap=.1,netSeq=0;const netPre=Math.random().toString(36).slice(2,8);
@@ -3925,7 +3925,7 @@ function markTick(dt,cd0,acd0){
   boomers=boomers.filter(b=>!b.done&&b.t<5&&Math.hypot(b.x-S.x,b.y-S.y)<500);
   // 風：敵が近づくと、3秒に1回 突風が出る
   windCd-=dt;
-  if(markOn('mWind')&&windCd<=0&&foes().some(e=>touchFoe(e,S.x+8,S.y+8,34))){windCd=3;myFields=myFields.filter(f=>f.k!=='w');myFields.push({k:'w',x:S.x+8,y:S.y+8,until:Date.now()+FIELD_MS.w,room:rk()})}
+  if(markOn('mWind')&&windCd<=0&&(foes().some(e=>touchFoe(e,S.x+8,S.y+8,34))||sbNearWind())){windCd=3;myFields=myFields.filter(f=>f.k!=='w');myFields.push({k:'w',x:S.x+8,y:S.y+8,until:Date.now()+FIELD_MS.w,room:rk()})}
   for(const f of fieldsNow('w'))for(const e of en){
     if(e.mao&&!mao||e.sup)continue;const dx=e.x+8*e.u-f.x,dy=e.y+8*e.u-f.y,d=Math.hypot(dx,dy);
     if(d<100+7*e.u){const a=d>.5?Math.atan2(dy,dx):e.hx||0,m=280*dt;mv(e,Math.cos(a)*m,Math.sin(a)*m,0)}}
@@ -4914,6 +4914,93 @@ MOVIES.splice(4,0,
   {id:'sboss',n:'スーパーボス祭壇の脅威',lim:1,c:'#b81c2c'},
   {id:'frog',n:'カエルの暴走',lim:1,c:'#3a8a48'},
   {id:'myu',n:'ミュー、誕生',lim:1,c:'#4aa85a',ok:()=>vis.has(56),how:'ネオシティTHREEに行くと 見られるよ'});
+// ===== ワンワンシティのサンドバッグ =====
+const SB={tx:27,ty:30,x:27*T+8,y:31*T,max:40,g:0,hp:40,brk:0,born:0,ang:0,vel:0,n:0,k:0,dir:1,pile:0},SB_FADE=10000,SB_BACK=15000;
+let sbSand=[],sbSid=-1,sbWind=0;const sbSeen={};
+const sbHere=()=>onTown(0)&&!gym,sbUp=()=>sbHere()&&!SB.brk,sbBox=()=>[SB.x-9,SB.y-34,18,36];
+function sbDist(x,y){return Math.hypot(SB.x-x,SB.y-14-y)}
+function sbSpill(n,pw,dir){for(let i=0;i<n&&sbSand.length<320;i++)sbSand.push({x:SB.x+Math.sin(SB.ang)*18+(Math.random()-.5)*10,y:SB.y-22+Math.random()*14,vx:(Math.random()-.5)*pw+dir*pw*.35,vy:-Math.random()*pw*.8,fl:SB.y-3+Math.random()*9,l:2.2+Math.random()*1.6,c:i%3});SB.pile=Math.min(1,SB.pile+n/220)}
+// k：1=こうげき 2=爆発 3=風。友だちが当てたときも同じ動きにする
+function sbShake(k,dir){SB.vel=Math.max(-13,Math.min(13,SB.vel+dir*[0,2.6,6.5,11.5][k]));if(k===2)sbSpill(16,60,dir);if(k===3)sbSpill(100,120,dir)}
+function sbBreak(at){SB.brk=at;SB.hp=0;if(Date.now()-at<1500){sbSpill(130,110,0);SB.pile=1}}
+function sbHit(k,dm,mul,dir){
+  if(!sbUp())return;
+  dir=dir||(S.d===2?-1:S.d===3?1:Math.random()<.5?-1:1);
+  SB.n=(SB.n+1)%1000;SB.k=k;SB.dir=dir;sbShake(k,dir);SB.hp=Math.max(0,SB.hp-dm);
+  pop('-'+Math.max(1,Math.round(patk()*mul*(.85+Math.random()*.3))),SB.x-6+Math.random()*12,SB.y-66,k===3?'#8affd8':'#ffe066');
+  if(SB.hp<=0){sbBreak(Date.now());toast('サンドバッグが こわれた！',2200)}
+}
+const sbAway=x=>SB.x>=x?1:-1;
+function sbNearWind(){return sbUp()&&sbDist(S.x+8,S.y+8)<44}
+const sbBlast=blast;
+blast=function(a){sbBlast(a);if(sbUp()&&sbDist(a.x,a.y)<40)sbHit(2,6,1.1,sbAway(a.x))};
+const sbCastL=castL;
+castL=function(){sbCastL();const v=[[0,-1],[0,1],[-1,0],[1,0]][S.d];if(sbUp()&&sbDist(S.x+8+v[0]*26,S.y+8+v[1]*26)<34)sbHit(1,1.5,1.5)};
+const sbBuild=build;
+build=function(i){sbBuild(i);sbSand=[]};
+const sbUpd=upd;
+upd=function(dt){
+  if(!S)return sbUpd(dt);
+  const on=sbUp()&&mode==='play',cb=clownBomb&&{...clownBomb},rr=robotRun&&{...robotRun},bm=bomb,bd=bomb&&bomb.done;
+  if(on)arrows=arrows.filter(a=>{if(!ov([a.x-3,a.y-3,6,6],sbBox()))return true;if(a.fire)blast(a);else sbHit(1,S.job==2?1.2:.6,.6*(S.job==2?2:1),Math.sign(a.vx));return false});
+  sbUpd(dt);
+  const now=Date.now();
+  // こわれてから10秒で消えて、その5秒後に ふっかつ（ほかのエリアにいても時間は進む）
+  if(SB.brk&&now-SB.brk>=SB_BACK){SB.brk=0;SB.hp=SB.max;SB.g++;SB.ang=SB.vel=SB.pile=0;SB.born=now}
+  if(!sbHere()||mode!=='play')return;
+  for(const id in peers){const p=peers[id],q=p.sb;if(p.z!==0||!Array.isArray(q)||q.length<6||!q.every(Number.isFinite)||now-p.last>3000)continue;
+    const [pg,ph,pa,pn,pk,pd]=q,o=sbSeen[id];
+    if(pg>SB.g){SB.g=pg;SB.hp=ph;if(pa>=0){if(!SB.brk)sbBreak(now-pa)}else{if(SB.brk)SB.born=now;SB.brk=0}}
+    else if(pg===SB.g&&!SB.brk){if(pa>=0)sbBreak(now-pa);else SB.hp=Math.min(SB.hp,Math.max(0,ph))}
+    if(o!==undefined&&o!==pn&&!SB.brk&&pk>=1&&pk<=3)sbShake(pk|0,pd<0?-1:1);
+    sbSeen[id]=pn}
+  const want=SB.brk?0:4,row=map[SB.ty];if(row[SB.tx]!==want&&(row[SB.tx]===0||row[SB.tx]===4))row[SB.tx]=want;
+  if(want&&ov([S.x+3,S.y+7,10,8],[SB.tx*T,SB.ty*T,T,T]))S.y=SB.y-6;
+  if(on){
+    if(S.sw>0&&S.sid!==sbSid&&ov(S.sa,sbBox())){sbSid=S.sid;const m=S.job==1?1.5:S.job===4?.8:1;sbHit(1,m,m)}
+    if(cb&&!clownBomb&&sbDist(cb.x,cb.y)<100)sbHit(2,8,4,sbAway(cb.x));
+    if(rr&&!robotRun&&sbDist(rr.x,rr.y)<110)sbHit(2,8,4,sbAway(rr.x));
+    if(bm&&!bd&&bm.done)sbHit(2,16,20,sbAway(bm.x));
+    for(const w of waves)if(!w.hit.has('sb')&&sbDist(w.x,w.y)<22+w.t*8){w.hit.add('sb');sbHit(1,.7,.7,Math.sign(w.vx))}
+    for(const b of boomers)if(!b.hit.has('sb')&&sbDist(b.x,b.y)<19){b.hit.add('sb');sbHit(1,.9,.9,sbAway(b.x))}
+    const w=myFields.find(f=>f.k==='w'&&f.room===rk());if(w&&w.until!==sbWind){sbWind=w.until;if(sbDist(w.x,w.y)<105)sbHit(3,8,1,sbAway(w.x))}
+  }
+  for(let r=dt;r>0;r-=.016){const h=Math.min(.016,r);SB.vel+=(-58*SB.ang-1.5*SB.vel)*h;SB.ang=Math.max(-1.45,Math.min(1.45,SB.ang+SB.vel*h))}
+  if(!SB.brk&&SB.hp<SB.max*.3&&Math.abs(SB.vel)>1&&Math.random()<dt*9)sbSpill(1,14,0);
+  if(!SB.brk)SB.pile=Math.max(0,SB.pile-dt*.03);
+  for(const p of sbSand){p.l-=dt;if(p.y<p.fl||p.vy<0){p.vy+=260*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.y>=p.fl&&p.vy>0){p.y=p.fl;p.vy=0}}}
+  sbSand=sbSand.filter(p=>p.l>0);
+};
+function sbDraw(){
+  const age=SB.brk?Date.now()-SB.brk:-1;if(age>=SB_FADE)return;
+  const x=Math.round(SB.x-cx),y=Math.round(SB.y-cy);if(x<-60||x>VW+60||y<-20||y>VH+70)return;
+  g.save();if(age>=0)g.globalAlpha=1-age/SB_FADE;
+  const bn=(Date.now()-SB.born)/350;if(bn<1){g.translate(x,y);g.scale(.4+.6*bn,.4+.6*bn);g.translate(-x,-y)}
+  R('#0003',x-23,y-3,46,5);
+  if(SB.pile>0){const w=8+SB.pile*17,h=2+SB.pile*7;g.fillStyle='#c89a50';g.beginPath();g.ellipse(x,y+2,w,h,0,Math.PI,0);g.fill();g.fillStyle='#ecc87a';g.beginPath();g.ellipse(x-1,y+1,w*.72,h*.72,0,Math.PI,0);g.fill()}
+  for(const s of [-1,1]){R('#4a4e5e',x+s*20-2,y-50,4,50);R('#7a8094',x+s*20-2,y-50,1,50);R('#3a3e4c',x+s*20-5,y-3,10,4)}
+  R('#4a4e5e',x-22,y-53,44,5);R('#8a90a4',x-22,y-53,44,1);
+  g.save();g.translate(x,y-49);g.rotate(-SB.ang);
+  for(let i=0;i<4;i++)R(i&1?'#8a90a4':'#d8dce8',-1,i*2.5,2,2.5);
+  if(age<0){
+    const r=SB.hp/SB.max;
+    R('#5a1420',-8,10,16,30);R('#c8303e',-7,10,14,29);R('#e85a60',-6,11,3,27);R('#9a1e2c',4,11,3,27);R('#2a2430',-8,10,16,3);R('#2a2430',-8,36,16,4);R('#fff2d8',-7,21,14,5);R('#2a2430',-3,22,2,3);R('#2a2430',1,22,2,3);
+    if(r<.7){R('#5a1420',-5,15,5,1);R('#5a1420',-3,14,1,3);R('#ecc87a',2,30,3,2)}
+    if(r<.4){R('#5a1420',1,16,5,2);R('#ecc87a',2,17,3,1);R('#5a1420',-6,29,6,3);R('#ecc87a',-5,30,4,2)}
+  }else{R('#9a1e2c',-6,10,12,3);mvTri('#c8303e',-6,13,-2,13,-4,19);mvTri('#c8303e',0,13,6,13,3,17)}
+  g.restore();
+  if(age>=0){R('#5a1420',x-15,y-6,20,7);R('#c8303e',x-14,y-6,18,5);R('#e85a60',x-14,y-6,18,1);R('#2a2430',x-16,y-6,3,7);mvTri('#c8303e',x+4,y-6,x+10,y-3,x+4,y)}
+  else{TX('サンドバッグ',x,y-57,'#fff',8,'center');if(SB.hp<SB.max){R('#0006',x-16,y+4,32,3);R(SB.hp<SB.max*.3?'#ff2b2b':SB.hp<SB.max*.6?'#ffd800':'#6bd66b',x-16,y+4,32*SB.hp/SB.max,3)}}
+  g.restore();
+}
+const sbBack=()=>S.y+15<SB.y-6; // プレイヤーが うしろにいるときは手前に描く
+const sbGround=seaGround;
+seaGround=function(){sbGround();if(S&&sbHere()&&!sbBack())sbDraw()};
+const sbOver=townOver;
+townOver=function(){
+  sbOver();if(!S||!sbHere())return;if(sbBack())sbDraw();
+  for(const p of sbSand){g.globalAlpha=Math.min(1,p.l);R(['#ecc87a','#d8ac5c','#fff0c0'][p.c],p.x-cx,p.y-cy,2,2)}g.globalAlpha=1;
+};
 // 1か所でエラーが出ても、ゲーム全体が止まらないようにする
 let errN=0;const errLog=(w,e)=>{if(errN++<20)console.error(w,e)};
 let goodX=0,goodY=0;
@@ -5059,7 +5146,7 @@ const mk2=mkNpc;mkNpc=function(i){mk2(i);traps=[];const used=new Set(npcs.map(n=
  if(i===52||i===56){const p=spot(used);if(p)npcs.push(who('AI',p.x,p.y,['#8a9ac0','#40e0ff'],[],guide));for(let n=0;n<6;n++){const q=spot(used);if(q)traps.push(q)}}
  if(i===STAR){const p=spot(used);if(p)thing('望遠鏡',p,(x,y)=>{R('#6a4a2a',x+7,y+6,2,10);R('#6a4a2a',x+3,y+12,10,2);R('#c8d0e0',x,y+2,10,5);R('#8a9ac0',x+8,y-2,9,5);TX('望遠鏡',x+8,y-10,'#fff',8,'center')},stars)}};
 const draw3=npcDraw;npcDraw=function(){if(ins)return draw3();const all=npcs;
- for(const q of traps){const x=q.x-cx,y=q.y-cy,on=Math.hypot(q.x-S.x,q.y+2-S.y)<11;R('#44424a',x,y,16,16);R('#ffe033',x+2,y+2,12,12);R('#44424a',x+7,y+3,3,6);R('#44424a',x+5,y+8,3,5);
+ if((z===52||z===56)&&!dg&&!raidNow&&!gym)for(const q of traps){const x=q.x-cx,y=q.y-cy,on=Math.hypot(q.x-S.x,q.y+2-S.y)<11;R('#44424a',x,y,16,16);R('#ffe033',x+2,y+2,12,12);R('#44424a',x+7,y+3,3,6);R('#44424a',x+5,y+8,3,5);
   if(on&&Date.now()>zap&&mode==='play'){zap=Date.now()+1500;S.hp=Math.max(1,S.hp-Math.ceil(mh()*.3));toast('ビリビリ！！ 電撃トラップをふんだ！')}}
  npcs=all.filter(n=>!n.obj);draw3();npcs=all;for(const n of all)if(n.obj)n.obj(n.x-cx,n.y-cy)};
 // ダーク幽霊（夜8:30〜朝5時。10月31日は一日中）
