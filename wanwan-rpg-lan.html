@@ -76,7 +76,7 @@ function hideNetWait(){clearTimeout(nwTimer);nwTimer=null;const el=$('netWait');
 function initNetWait(){const b=$('nwSkip');if(b)b.onclick=()=>{nwDismissed=true;hideNetWait()};if(wsUrl&&!nwDismissed){clearTimeout(nwTimer);nwTimer=setTimeout(()=>{if(!ws||ws.readyState!==1)showNetWait()},400)}}
 function connectWs(){if(!wsUrl)return;initNetWait();try{ws=new WebSocket(wsUrl)}catch(e){ws=dummyWs();return}bindWs()}
 const rk=()=>raidNow?'raid:'+raidNow.id:z+':'+(dg?1:0);
-function wsSend(o){if(o.type==='pos'&&raidNow)o.rd=raidNow.id;if(o.type==='pos'&&S){o.fx=fieldOut();if(ins||mn||paused||mode!=='play'||document.hidden)o.bz=1}if(ws.readyState===1)ws.send(JSON.stringify(o))}
+function wsSend(o){if(o.type==='pos'&&raidNow)o.rd=raidNow.id;if(o.type==='pos'&&S){o.fx=fieldOut();if(z===OMEGA_Z&&(!omegaWon()||rematch))o.om=1;if(ins||mn||paused||mode!=='play'||document.hidden)o.bz=1}if(ws.readyState===1)ws.send(JSON.stringify(o))}
 // ===== 敵と弾の同期：弾幕が激しくてもサーバーの上限をこえないように、小さくして送る =====
 const ENEMY_REST={w:0,tx:0,ty:0,fc:60,hs:-1,hb:[2,5,12,10]};
 let netMax=14000,syncGap=.1,netSeq=0;const netPre=Math.random().toString(36).slice(2,8);
@@ -170,8 +170,8 @@ ws.onmessage=ev=>{lastRx=Date.now();try{const m=JSON.parse(ev.data);if(!m)return
   if(m.type==='net_role'){if(m.max>0)netMax=m.max*.9;netHost=!!m.host;netRoom=m.room||'';$('netStatus').textContent=netHost?'オンライン・敵管理役':'オンライン・協力プレイヤー';}
   if(m.room&&m.room!==rk()&&(m.type.startsWith('enemy_')||m.type==='bullet_removed'||m.type==='boss_respawn'))return;
   if(m.type==='enemy_world')applyEnemyWorld(m);
-  if(m.type==='enemy_state'){const e=en.find(q=>q.id===m.enemy.id);if(e){if(m.fz)e.fz=Date.now()+FREEZE;e.hp=m.enemy.hp;e.x=m.enemy.x;e.y=m.enemy.y;}else if(!netHost)en.push({...ENEMY_REST,hx:m.enemy.x,hy:m.enemy.y,...m.enemy});}
-  if(m.type==='enemy_removed'){const e=en.find(q=>q.id===m.enemy.id)||m.enemy;en=en.filter(q=>q.id!==m.enemy.id);if(e&&e.gh)ghostGone=true;if(e&&e.b&&!e.gb)done.add(z+e.bn);if(S){if(m.killer===myId)kill(e);else if(m.killer&&party&&party.leader===myId&&party.members.some(q=>q.id===m.killer))kill(e,true)}}
+  if(m.type==='enemy_state'){const e=en.find(q=>q.id===m.enemy.id);if(e){if(m.fz&&!e.omega)e.fz=Date.now()+FREEZE;e.hp=m.enemy.hp;e.x=m.enemy.x;e.y=m.enemy.y;}else if(!netHost)en.push({...ENEMY_REST,hx:m.enemy.x,hy:m.enemy.y,...m.enemy});}
+  if(m.type==='enemy_removed'){if(m.enemy.omega)omegaWin();const e=en.find(q=>q.id===m.enemy.id)||m.enemy;en=en.filter(q=>q.id!==m.enemy.id);if(e&&e.gh)ghostGone=true;if(e&&e.b&&!e.gb)done.add(z+e.bn);if(S){if(m.killer===myId)kill(e);else if(m.killer&&party&&party.leader===myId&&party.members.some(q=>q.id===m.killer))kill(e,true)}}
   if(m.type==='boss_respawn'){const area=Number(m.area);if(Number.isInteger(area)&&m.enemy?.bn){bossRespawnReady.add(area+m.enemy.bn);done.add(area+m.enemy.bn);}if(netHost&&m.room===rk()&&!en.some(q=>q.id===m.enemy.id)){en.push({...ENEMY_REST,hx:m.enemy.x,hy:m.enemy.y,...m.enemy,hp:m.enemy.mh||m.enemy.hp});toast('ボスが復活した！',2500)}}
   if(m.type==='bullet_removed')ebs=ebs.filter(b=>b.id!==m.bulletId);
 }catch(e){console.error('通信データの処理に失敗:',e)}};
@@ -509,8 +509,8 @@ const eb=e=>[e.x+e.hb[0],e.y+e.hb[1],e.hb[2],e.hb[3]],ov=(a,b)=>a[0]<b[0]+b[2]&&
 function mk(p,x,y,nu){const sh=/^シャドー/.test(p.n),nm=(sh?p.n.replace('まるまる',NM[S.k]):p.n)+(p.dg?'・最強':''),u=(p.b?1.75:nu?1.4:1)*(/ジャイアント・大/.test(p.n)?3:/ジャイアント/.test(p.n)?2.2:/ギガ/.test(p.n)?1.8:/デカデカ/.test(p.n)?5:/ミニミニ/.test(p.n)?.35:1),lv=p.lv+(p.dg?10:0)+(nu?5:0),rl=/鬼・バニラ/.test(p.n)?150+(p.dg?10:0):lv,b=p.b,pw=/ツヨイデス/.test(p.n)?1.6:/ふつうのスライム/.test(p.n)?3:/経験値のカケラ/.test(p.n)?2:1;return{x:x*T,y:y*T,hx:x*T,hy:y*T,fc:60+Math.random()*60,n:(nu?'ヌシ・':'')+nm,bn:nm,lv,b,nu,u,sh,dk:p.dg,nj:/隠れ忍者/.test(p.n),inv:/無敵大王/.test(p.n),xm:/経験値のカケラ/.test(p.n)?2:/無敵大王/.test(p.n)?4:1,rb:/レインボー/.test(p.n),hp:0,mh:Math.round((8+rl*6)*5*(b?5:1)*(nu?1.5:1)*pw*(p.dg?2:1)),atk:(2+rl*1.5)*1.7*(b?1.3:nu?1.2:1)*pw*(p.dg?1.5:1),sp:(b?.5:.38)*(/テレポーテーション/.test(p.n)?100:1),c:col(p.n),hb:[2*u,5*u,12*u,10*u],tx:0,ty:0,w:0,hs:-1}}
 function spawnBossAgain(area,name){if(z!==area||dg||ins||!S||en.some(e=>e.b&&e.bn===name))return;const src=ZD[area]?.[5]||'',raw=src.split(',').map(v=>v.match(/^(\d+)(\*?)(.+)$/)).find(m=>m&&m[2]&&m[3]===name);if(!raw)return;const p={lv:+raw[1],b:true,n:raw[3]};for(let k=0;k<80;k++){const x=2+Math.floor(Math.random()*(MW-5)),y=3+Math.floor(Math.random()*(MH-9));if(!map[y][x]&&Math.hypot(x*T-S.x,y*T-S.y)>160&&!en.some(e=>Math.abs(e.x/T-x)<3&&Math.abs(e.y/T-y)<3)){const e=mk(p,x,y,false);e.hx=x*T;e.hy=y*T;e.hp=e.mh;en.push(e);toast('ボス '+e.n+' が復活した！',3000);return}}}
 
-function hasUp(){return !dg&&(z<12||(z>=13&&z<17)||(z>=18&&z<=32)||(z>=35&&z<49)||(z>=50&&z<61))}
-function hasDown(){return !dg&&((z>0&&z<13)||(z>13&&z<18)||(z>18&&z<33)||(z>=35&&z<50)||(z>=51&&z<=61))}
+function hasUp(){return !dg&&(z<12||(z>=13&&z<17)||(z>=18&&z<=32)||(z>=35&&z<49)||(z>=50&&z<61)||z===FORT)}
+function hasDown(){return !dg&&((z>0&&z<13)||(z>13&&z<18)||(z>18&&z<33)||(z>=35&&z<50)||(z>=51&&z<=61)||z===OMEGA_Z)}
 function pb(){const s=S.sz||1;return[S.x+8-5*s,S.y+16-9*s,10*s,8*s]}
 const SH=[];function shd(x,y,u,r){const k=S.k+(r?4:0);if(!SH[k]){const c=document.createElement('canvas');c.width=c.height=16;const q=c.getContext('2d');chr(q,S.k,0,0,1,0);q.globalCompositeOperation='source-atop';q.fillStyle=r?'rgba(255,40,40,.85)':'rgba(30,20,50,.8)';q.fillRect(0,0,16,16);SH[k]=c}g.imageSmoothingEnabled=false;g.drawImage(SH[k],x,y,16*u,16*u)}
 function gbStart(){if(raidNow){toast('レイド中はできないよ');return}if(ws.readyState===1&&onlineN>=2){toast('オンラインプレイ中（2人以上）は グランドバトルができないよ',3000);return}if(ins){toast('家の中では はじめられないよ');return}if(gb){toast('もうグランドバトル中だよ！');return}en=en.filter(e=>e.b);if(S.y<2*T)S.y=2*T;if(S.y>(MH-3)*T)S.y=(MH-3)*T;gb={t:0,acc:0,nu:0,nm:0,nb:0};toast('グランドバトル開始！！ ヌシ30体＋ふつうの敵50体＋ボス3体があらわれる！',3500)}
@@ -565,8 +565,8 @@ if(S.job===5&&K.Space&&S.cd<=0&&!clownBomb){S.cd=999999;clownBomb={x:S.x+8,y:S.y
 if(S.sw>0)for(const e of[...en])if(e.hs!=S.sid&&ov(S.sa,eb(e))){e.hs=S.sid;hurt(e,patk()*(S.job==1?1.5:S.job===4?.8:1),S.d)}
 if(K.KeyZ&&S.job===5){S.acd=999999}else if(K.KeyZ&&S.acd<=0&&S.job==4){/* 踊り子は弓を使えない */}else if(K.KeyZ&&S.acd<=0&&S.job==3){S.acd=1;castF()}else if(K.KeyZ&&S.acd<=0&&S.job!=1&&S.job!==5&&S.job!==4){S.acd=.55;const v=[[0,-1],[0,1],[-1,0],[1,0]][S.d];arrows.push({x:S.x+8,y:S.y+8,vx:v[0]*3.5,vy:v[1]*3.5,l:40})}
 arrows=arrows.filter(a=>{a.x+=a.vx*f;a.y+=a.vy*f;a.l-=f;if(a.l<=0||tl(Math.floor(a.x/T),Math.floor(a.y/T),0)){if(a.fire)blast(a);return 0}const e=en.find(e=>ov([a.x-2,a.y-2,4,4],eb(e)));if(e){if(a.fire)blast(a);else hurt(e,patk()*.6*(S.job==2?2:1),S.d);return 0}return 1});
-for(const e of en){const ex=S.x-e.x,ey=S.y-e.y,dd=cloakOn()?1e9:Math.hypot(ex,ey)||1;if((netHost||ws.readyState!==1||isMine(e))&&!isFrozen(e)){if(e.rb)e.c='hsl('+((t*5)%360|0)+',85%,65%)';
-if(dd<(e.b?140:90))mv(e,ex/dd*e.sp*f,ey/dd*e.sp*f,0);else{if((e.w-=f)<=0){e.w=40+Math.random()*80;const a=Math.hypot(e.x-e.hx,e.y-e.hy)>150?Math.atan2(e.hy-e.y,e.hx-e.x):Math.random()*6.28,m=Math.random()<.3?0:.6*e.sp;e.tx=Math.cos(a)*m;e.ty=Math.sin(a)*m}mv(e,e.tx*f,e.ty*f,0)}
+for(const e of en){const ex=S.x-e.x,ey=S.y-e.y,dd=cloakOn()&&!e.omega?1e9:Math.hypot(ex,ey)||1;if((netHost||ws.readyState!==1||isMine(e))&&!isFrozen(e)){if(e.rb)e.c='hsl('+((t*5)%360|0)+',85%,65%)';
+if(dd<(e.omega?700:e.b?140:90))mv(e,ex/dd*e.sp*f,ey/dd*e.sp*f,0);else{if((e.w-=f)<=0){e.w=40+Math.random()*80;const a=Math.hypot(e.x-e.hx,e.y-e.hy)>150?Math.atan2(e.hy-e.y,e.hx-e.x):Math.random()*6.28,m=Math.random()<.3?0:.6*e.sp;e.tx=Math.cos(a)*m;e.ty=Math.sin(a)*m}mv(e,e.tx*f,e.ty*f,0)}
 const H=/ホーミング/.test(e.bn);if((e.b||H)&&dd<(e.lv>=80?320:220)&&(e.fc-=f)<=0){const L=e.lv;e.fc=(H?(e.b?60:110):L>=90?22:L>=60?40:Math.max(50,130-L*.5))+Math.random()*(L>=60?20:50);const ring=!H&&L>=90&&(e.rc=(e.rc||0)+1)%3==0,n=H?(e.b?3:1):ring?20:L>=80?9:L>=60?7:L>=30?3:1,ba=Math.atan2(ey,ex),sp=H?1.3:L>=60?1.8:1.5,dm=e.atk*(L>=60?.45:.7);for(let k=0;k<n;k++){const a=ring?ba+k*6.283/n:ba+(k-(n-1)/2)*(L>=60?.2:.28);ebs.push({x:e.x+8*e.u,y:e.y+8*e.u,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:H?400:200,dm,c:e.c,hm:H,mao:!!e.mao})}}
 if(/超・バニラ|最・バニラ|暴・|危・|極・|無・/.test(e.bn)&&dd<320&&(e.sc=(e.sc??100)-f)<=0){const M=/無・/.test(e.bn),ba=Math.atan2(ey,ex),n=M?3:1;e.sc=M?45:170;for(let k=0;k<n;k++){const a=ba+(k-(n-1)/2)*.4;ebs.push({x:e.x+8*e.u,y:e.y+8*e.u,vx:Math.cos(a)*.7,vy:Math.sin(a)*.7,l:700,dm:0,kill:1,c:'#fff',mao:!!e.mao})}}}
 if(e.arena&&e.note&&!cloakOn()&&!isFrozen(e)&&(e.fc-=f)<=0){e.fc=72;const a=Math.atan2(ey,ex);for(let k=-1;k<=1;k++){const q=a+k*.32;ebs.push({x:e.x+8*e.u,y:e.y+8*e.u,vx:Math.cos(q)*2.4,vy:Math.sin(q)*2.4,l:180,dm:e.atk*.55,c:'#ffe45e',arena:1,note:1})}}
@@ -585,7 +585,7 @@ function use(i){tip='';const n=S.it[i.id];if(i.id=='dg'){S.it.dg--;S.dgb=10;tip=
 else if(i.id=='m1'){if(z==0)tip='ここはもうワンワンシティだよ';else{S.it.m1--;S.mapT=60;tip='1ぷんごに かえれるよ'}}
 else if(i.id=='m2'){if(z==0)tip='ここはもうワンワンシティだよ';else{S.it.m2--;S.mapT=0;cM();warp(0)}}
 else if(i.id=='m3'){if(z==0&&S.ret){const r=S.ret;S.ret=null;S.it.m3--;cM();warp(r.z,r.x,r.y)}else if(z==0)tip='まだ ばしょをきおくしてないよ';else{S.ret={z,x:S.x,y:S.y};S.mapT=0;cM();warp(0)}}
-else if(i.id=='ms'){tip='モンスターサーチは所持しているだけで効果があるよ！'}else if(i.id=='xp'){if(S.fx.xp>0)tip='こうかちゅうは つかえないよ';else{S.it.xp--;S.fx.xp=300;tip='5ふんかん けいけんちが1.5ばい！'}}else if(i.id=='gr'){const a=S.fx.sz>0;S.it.gr--;S.sz=Math.min(8,(a?S.sz:1)*(1.5+Math.random()*1.5));S.fx.sz=300;tip='おおきくなった！（'+S.sz.toFixed(1)+'ばい）'}else if(i.id=='sm'){if(S.fx.sz>0&&S.sz<1)tip='こうかちゅうは つかえないよ';else{S.it.sm--;S.sz=.5;S.fx.sz=300;tip='ちいさくなった！'}}else if(i.id=='hu'){S.it.hu--;S.hpb=(S.hpb||0)+10;S.hp+=10;tip='さいだいたいりょくが10ふえた！'}else if(i.id=='hd'){const q=en.filter(e=>Math.hypot(e.x+8*e.u-S.x-8,e.y+8*e.u-S.y-8)<44+8*e.u).sort((a,b)=>Math.hypot(a.x-S.x,a.y-S.y)-Math.hypot(b.x-S.x,b.y-S.y))[0];if(!q)tip='目の前にてきがいないよ';else{S.it.hd--;q.hp=Math.max(1,Math.ceil(q.hp/4));tip=q.n+'の体力が4ぶんの1になった！'}}else if(i.id=='bk'){S.it.bk--;S.hp=mh();S.rg2=1;tip='体力が全回復！ やられるまで 1秒ごとに2回復するよ'}else if(i.id=='sp'){if(S.pk>0)tip='こうかちゅうは つかえないよ';else{S.pk=3;tip='3びょうかん 攻撃力が大はばアップ！（自分よりレベルが低い敵にだけ）'}}else if(i.id=='rs'){S.eq.sh=S.eq.sh?0:1;tip=S.eq.sh?'ランニングシューズを はいた！':'シューズを ぬいだ'}else if(i.id=='bm'){if(robotRun)tip='ロボットは すでに出動中だよ';else{S.it.bm--;try{localStorage.setItem('ww_item_bm',S.it.bm)}catch(_){}const targets=en.filter(e=>!e.arena);let tx=S.x,ty=S.y;if(targets.length){const counts=targets.map(e=>({x:e.x,y:e.y,n:targets.filter(q=>Math.hypot(q.x-e.x,q.y-e.y)<150).length})).sort((a,b)=>b.n-a.n);tx=counts[0].x;ty=counts[0].y}robotRun={x:S.x,y:S.y,tx,ty,t:0};tip='ロボット出動！ 魔物の多い場所へ向かうよ！'}}else if(i.id=='gs'){S.eq.sc=S.eq.sc=='gs'?'':'gs';tip=S.eq.sc?'金のスカーフを そうびした！':'金のスカーフを はずした'}else if(SC.includes(i.id)){if(S.eq.sc==i.id){S.eq.sc='';tip='スカーフを はずした'}else{S.eq.sc=i.id;tip=i.n+'を つけた！'}}else if(i.id=='cr'){if(cp)tip='もう いるよ';else{S.it.cr--;cp={x:S.x+16,y:S.y,hb:[3,7,10,8],hp:Math.floor(mh()/2),mh:Math.floor(mh()/2),iv:0,cd:0};tip='コピーロボットを よびだした！'}}else if(i.tm){S.ride=S.ride==i.id?null:i.id}else tip='もっているだけで ミニマップにでるよ'}
+else if(i.id=='ms'){tip='モンスターサーチは所持しているだけで効果があるよ！'}else if(i.id=='xp'){if(S.fx.xp>0)tip='こうかちゅうは つかえないよ';else{S.it.xp--;S.fx.xp=300;tip='5ふんかん けいけんちが1.5ばい！'}}else if(i.id=='gr'){const a=S.fx.sz>0;S.it.gr--;S.sz=Math.min(8,(a?S.sz:1)*(1.5+Math.random()*1.5));S.fx.sz=300;tip='おおきくなった！（'+S.sz.toFixed(1)+'ばい）'}else if(i.id=='sm'){if(S.fx.sz>0&&S.sz<1)tip='こうかちゅうは つかえないよ';else{S.it.sm--;S.sz=.5;S.fx.sz=300;tip='ちいさくなった！'}}else if(i.id=='hu'){S.it.hu--;S.hpb=(S.hpb||0)+10;S.hp+=10;tip='さいだいたいりょくが10ふえた！'}else if(i.id=='hd'){const q=en.filter(e=>!e.omega&&Math.hypot(e.x+8*e.u-S.x-8,e.y+8*e.u-S.y-8)<44+8*e.u).sort((a,b)=>Math.hypot(a.x-S.x,a.y-S.y)-Math.hypot(b.x-S.x,b.y-S.y))[0];if(!q)tip='目の前にてきがいないよ';else{S.it.hd--;q.hp=Math.max(1,Math.ceil(q.hp/4));tip=q.n+'の体力が4ぶんの1になった！'}}else if(i.id=='bk'){S.it.bk--;S.hp=mh();S.rg2=1;tip='体力が全回復！ やられるまで 1秒ごとに2回復するよ'}else if(i.id=='sp'){if(S.pk>0)tip='こうかちゅうは つかえないよ';else{S.pk=3;tip='3びょうかん 攻撃力が大はばアップ！（自分よりレベルが低い敵にだけ）'}}else if(i.id=='rs'){S.eq.sh=S.eq.sh?0:1;tip=S.eq.sh?'ランニングシューズを はいた！':'シューズを ぬいだ'}else if(i.id=='bm'){if(robotRun)tip='ロボットは すでに出動中だよ';else{S.it.bm--;try{localStorage.setItem('ww_item_bm',S.it.bm)}catch(_){}const targets=en.filter(e=>!e.arena);let tx=S.x,ty=S.y;if(targets.length){const counts=targets.map(e=>({x:e.x,y:e.y,n:targets.filter(q=>Math.hypot(q.x-e.x,q.y-e.y)<150).length})).sort((a,b)=>b.n-a.n);tx=counts[0].x;ty=counts[0].y}robotRun={x:S.x,y:S.y,tx,ty,t:0};tip='ロボット出動！ 魔物の多い場所へ向かうよ！'}}else if(i.id=='gs'){S.eq.sc=S.eq.sc=='gs'?'':'gs';tip=S.eq.sc?'金のスカーフを そうびした！':'金のスカーフを はずした'}else if(SC.includes(i.id)){if(S.eq.sc==i.id){S.eq.sc='';tip='スカーフを はずした'}else{S.eq.sc=i.id;tip=i.n+'を つけた！'}}else if(i.id=='cr'){if(cp)tip='もう いるよ';else{S.it.cr--;cp={x:S.x+16,y:S.y,hb:[3,7,10,8],hp:Math.floor(mh()/2),mh:Math.floor(mh()/2),iv:0,cd:0};tip='コピーロボットを よびだした！'}}else if(i.tm){S.ride=S.ride==i.id?null:i.id}else tip='もっているだけで ミニマップにでるよ'}
 function openM(title,gen,sub){mn={title,gen,sub};mi=0;rM()}
 // 「とじる」「やめる」「もどる」がある画面は、スクロールしても消えないボタンを右上に出す
 function menuClose(L){
@@ -897,9 +897,9 @@ const DEX_TEXT={"ボルケーノくん": "マグマを噴き出すスライム�
 DEX.forEach(x=>{if(x.d==='不明'&&DEX_TEXT[x.n])x.d=DEX_TEXT[x.n]});
 const sn=new Set(),df=new Set();let dexI=0;
 const dtx=(s,x,y,c,z,a)=>{g.textAlign=a||'left';g.font=z+'px DotGothic16,sans-serif';g.fillStyle=c;g.fillText(s,x,y)};
-function dexSp(x,y,u,e,f){const c=f?col(e.n):'#2a2038',wc=f?'#7a5a8a':c,hc=f?'#ffd84d':c;if(/竜|ドラゴン/.test(e.n)){R(wc,x-3*u,y+3*u,5*u,7*u);R(wc,x+14*u,y+3*u,5*u,7*u);R(hc,x+3*u,y,2*u,3*u);R(hc,x+11*u,y,2*u,3*u)}R(c,x+3*u,y+2*u,10*u,2*u);R(c,x+u,y+4*u,14*u,9*u);R(c,x+2*u,y+13*u,12*u,2*u);if(f)R('#ffffff77',x+3*u,y+4*u,3*u,2*u);if(/魔女/.test(e.n)){const k=f?'#4a2a6a':c;R(k,x+2*u,y-2*u,12*u,3*u);R(k,x+5*u,y-7*u,6*u,6*u)}if(/大王|キング|王/.test(e.n)){R(hc,x+3*u,y-2*u,10*u,3*u);R(hc,x+3*u,y-4*u,2*u,2*u);R(hc,x+7*u,y-4*u,2*u,2*u);R(hc,x+11*u,y-4*u,2*u,2*u)}if(f){R('#fff',x+4*u,y+6*u,3*u,3*u);R('#fff',x+9*u,y+6*u,3*u,3*u);R('#222',x+5*u,y+7*u,2*u,2*u);R('#222',x+10*u,y+7*u,2*u,2*u)}}
+function dexSp(x,y,u,e,f){const c=f?col(e.n):'#2a2038',wc=f?'#7a5a8a':c,hc=f?'#ffd84d':c;if(/竜|ドラゴン/.test(e.n)){R(wc,x-3*u,y+3*u,5*u,7*u);R(wc,x+14*u,y+3*u,5*u,7*u);R(hc,x+3*u,y,2*u,3*u);R(hc,x+11*u,y,2*u,3*u)}R(c,x+3*u,y+2*u,10*u,2*u);R(c,x+u,y+4*u,14*u,9*u);R(c,x+2*u,y+13*u,12*u,2*u);if(f)R('#ffffff77',x+3*u,y+4*u,3*u,2*u);if(/魔女/.test(e.n)){const k=f?'#4a2a6a':c;R(k,x+2*u,y-2*u,12*u,3*u);R(k,x+5*u,y-7*u,6*u,6*u)}if(!e.omega&&/大王|キング|王/.test(e.n)){R(hc,x+3*u,y-2*u,10*u,3*u);R(hc,x+3*u,y-4*u,2*u,2*u);R(hc,x+7*u,y-4*u,2*u,2*u);R(hc,x+11*u,y-4*u,2*u,2*u)}if(f){R('#fff',x+4*u,y+6*u,3*u,3*u);R('#fff',x+9*u,y+6*u,3*u,3*u);R('#222',x+5*u,y+7*u,2*u,2*u);R('#222',x+10*u,y+7*u,2*u,2*u)}}
 function drawDex(){const x=DEX[dexI],s=sn.has(x.n),d=df.has(x.n),ZL=[['木漏れ日の丘',6],['木漏れ日の森',8],['暗闇の沼地',7],['沼地の研究所',8],['雪原の谷',6],['連戦の雪山',7]];let zl='',acc=0;for(const[n,c]of ZL){acc+=c;if(dexI<acc){zl=n;break}}
-if(dexI>=42)zl=ZD.find(q=>(q[5]||'').split(',').some(e=>e.replace(/^\d+\*?/,'')===x.n))?.[0]||'とくべつな敵';
+if(dexI>=42)zl=ZD.find(q=>(q[5]||'').split(',').some(e=>e.replace(/^\d+\*?/,'')===x.n))?.[0]||'とくべつな敵';if(x.omega&&!s)zl='？？？';
 R('#fff0f6',0,0,320,240);R('#ff7fa8',0,0,320,20);dtx('モンスターずかん',8,14,'#fff',11);dtx((dexI+1)+'/'+DEX.length+'　'+zl,312,14,'#fff',9,'right');
 R(x.b?'#ffd84d':'#ff9ac0',12,26,88,88);R('#ffe9f2',14,28,84,84);if(!s)dtx('？？？',56,78,'#b090a0',20,'center');else dexSp(36,56,3,x,d);
 dtx(d?'たおした！':s?'みつけた':'？',56,128,d?'#e0507a':'#7a6a8a',9,'center');
@@ -916,12 +916,12 @@ function say(name,t){openM(name,()=>[{t:t+'<br><small>（スペースキー：�
 function OJ(l){return l<50?['お主がレベル50になったらいいことを教えてやろう。']:l<100?['「すごいくるま」はとても便利じゃぞ。レベル100になったらもうひとつ教えてやろう。']:l<150?['ドクロ型の攻撃を見たことあるかのう？それにあたると一気に体力がゼロになってしまうのじゃ！レベル150になったらさらにいいことを教えてやろう。']:l<200?['レベル300になったらすごいことが起きるらしいのじゃがワシのレベルは294から上がらんのじゃ。レベル200になったらわかってると思うがさらにいいことを教えよう。']:l<250?['実は最初の「草スライム」を一撃で倒していくと意外にレベルが上がるという噂があるのじゃ。レベル250になったらまたまたいいことを教えてやろう。']:l<300?['レベル300まであと少しじゃな！実はワシのレベルが300になったのじゃ！…いいことじゃなかったかのう？ともかくレベル300にするのじゃあああ！']:l<350?['新しい街がオープンされたぞい！ところで「テレポーテーション」という敵はご存知かのう？最強中の最強じゃ。見るより聞いた方がいいものじゃ。レベル350になったらまたきてくれ。']:l<400?['ワン吉シティにある飛行機に乗って「シャボンアイランド」にいくと赤い服のお兄さんがいるはずじゃ。お兄さんに話しかけるとチャレンジが始まるのじゃ。レベル500になっても難しいから今は挑戦しない方がいいぞい。レベル400になったらきておくれ。']:l<500?['「ダークキング」は倒したかのう？最後のラスボスじゃ！レベル450ではなく500になったらまたきてくれ！']:['フッフッフ…ついに最終レベルに辿り着いてしまったか…ならば教えよう…。','実は…我が姫を攀った魔王だ！はっはっはっはっは！']}
 function mkPrincess(){return{x:ojiP.x,y:ojiP.y,d:1,sit:0,pr:1,c:['#ffe0c4','#f5d060','#ff8fc0'],name:'姫',get lines(){return done.has('end')?['またいつでも あそびに きてね！ 勇者'+S.name+'さま。']:['助けてくれてありがとう。勇者'+S.name+'さん。']},after(){if(!done.has('end'))startEnding()}}}
 const MATH_LEVELS=['かんたん','ふつう','むずかしい','超難問'];
-function mathSchoolMenu(){openM('おばちゃんの算数講座',()=>[{t:'🌱 かんたん',k:1,f:()=>mathChooseMode(0)},{t:'📘 ふつう',k:1,f:()=>mathChooseMode(1)},{t:'🔥 むずかしい',k:1,f:()=>mathChooseMode(2)},{t:'👑 超難問',k:1,f:()=>mathChooseMode(3)},{t:'しば子シティへ戻る',f:()=>{warp(8);toast('しば子シティに戻ったよ！',1800)}},{t:'とじる'}],()=>'授業とクイズ、好きな方を選んでね。使う計算は ＋ − × ÷ だけだよ。')}
+function mathSchoolMenu(){openM('おばちゃんの算数講座',()=>[{t:'🌱 かんたん',k:1,f:()=>mathChooseMode(0)},{t:'📘 ふつう',k:1,f:()=>mathChooseMode(1)},{t:'🔥 むずかしい',k:1,f:()=>mathChooseMode(2)},{t:'👑 超難問',k:1,f:()=>mathChooseMode(3)},{t:mathOpen()?'💀 最難関':'🔒 最難関<br><small>しば男シティに行くと あそべるよ</small>',k:1,f:mathHardest},{t:'しば子シティへ戻る',f:()=>{warp(8);toast('しば子シティに戻ったよ！',1800)}},{t:'とじる'}],()=>'授業とクイズ、好きな方を選んでね。使う計算は ＋ − × ÷ だけだよ。')}
 function mathChooseMode(level){openM('難易度：'+MATH_LEVELS[level],()=>[{t:'📖 授業を受ける',k:1,f:()=>mathLesson(level)},{t:'📝 クイズに挑戦（5問）',k:1,f:()=>mathQuizStart(level)},{t:'難易度選択へ戻る',k:1,f:mathSchoolMenu},{t:'しば子シティへ戻る',f:()=>{warp(8);toast('しば子シティに戻ったよ！',1800)}},{t:'とじる'}],()=>'四則演算だけを学習・出題するよ。')}
-function mathLesson(level){const examples=[[['たし算','3 ＋ 4 ＝ 7','3こ と 4こ を あわせると 7こ。'],['ひき算','9 − 5 ＝ 4','9こ から 5こ とると 4こ。'],['かけ算','3 × 2 ＝ 6','3を 2回たすと 6。'],['わり算','8 ÷ 2 ＝ 4','8を 2つに 同じ数ずつ分けると 4。']],[['たし算','27 ＋ 15 ＝ 42','一の位：7＋5＝12。十の位にくり上がって 42。'],['ひき算','53 − 28 ＝ 25','一の位でくり下がり、25になるよ。'],['かけ算','7 × 8 ＝ 56','7を8回たすと56。九九を使おう。'],['わり算','72 ÷ 8 ＝ 9','8 × 9 ＝ 72 だから答えは9。']],[['たし算','368 ＋ 257 ＝ 625','一の位から順に計算して、くり上がりを忘れずに。'],['ひき算','704 − 286 ＝ 418','位ごとにくり下がりをして計算しよう。'],['かけ算','24 × 6 ＝ 144','20×6＝120、4×6＝24。合わせて144。'],['わり算','936 ÷ 9 ＝ 104','9×100＝900、残り36。36÷9＝4。']],[['たし算','3,785 ＋ 4,968 ＝ 8,753','一の位から順に、くり上がりを正確に足そう。'],['ひき算','8,004 − 3,786 ＝ 4,218','0の位をまたぐくり下がりに注意。'],['かけ算','37 × 24 ＝ 888','37×20＝740、37×4＝148。合計888。'],['わり算','2,856 ÷ 34 ＝ 84','34×80＝2,720、残り136。34×4＝136。']]];const ex=examples[level];let idx=0;openM('授業：'+MATH_LEVELS[level],()=>[{t:'第'+(idx+1)+'回　'+ex[idx][0]+'<br><b>'+ex[idx][1]+'</b><br><small>'+ex[idx][2]+'</small>',k:1,f:()=>{idx++;if(idx>=4){cM();mathChooseMode(level)}}},{t:'授業を終える',f:()=>mathChooseMode(level)}],()=>'おばちゃん「よく見ておくんだよ！」')}
+function mathLesson(level){const examples=[[['たし算','3 ＋ 4 ＝ 7','3こ と 4こ を あわせると 7こ。'],['ひき算','9 − 5 ＝ 4','9こ から 5こ とると 4こ。'],['かけ算','3 × 2 ＝ 6','3を 2回たすと 6。'],['わり算','8 ÷ 2 ＝ 4','8を 2つに 同じ数ずつ分けると 4。']],[['たし算','27 ＋ 15 ＝ 42','一の位：7＋5＝12。十の位にくり上がって 42。'],['ひき算','53 − 28 ＝ 25','一の位でくり下がり、25になるよ。'],['かけ算','7 × 8 ＝ 56','7を8回たすと56。九九を使おう。'],['わり算','72 ÷ 8 ＝ 9','8 × 9 ＝ 72 だから答えは9。']],[['たし算','368 ＋ 257 ＝ 625','一の位から順に計算して、くり上がりを忘れずに。'],['ひき算','704 − 286 ＝ 418','位ごとにくり下がりをして計算しよう。'],['かけ算','24 × 6 ＝ 144','20×6＝120、4×6＝24。合わせて144。'],['わり算','936 ÷ 9 ＝ 104','9×100＝900、残り36。36÷9＝4。']],[['たし算','3,785 ＋ 4,968 ＝ 8,753','一の位から順に、くり上がりを正確に足そう。'],['ひき算','8,004 − 3,786 ＝ 4,218','0の位をまたぐくり下がりに注意。'],['かけ算','37 × 24 ＝ 888','37×20＝740、37×4＝148。合計888。'],['わり算','2,856 ÷ 34 ＝ 84','34×80＝2,720、残り136。34×4＝136。']],MATH_EX5];const ex=examples[level];let idx=0;openM('授業：'+MATH_LEVELS[level],()=>[{t:'第'+(idx+1)+'回　'+ex[idx][0]+'<br><b>'+ex[idx][1]+'</b><br><small>'+ex[idx][2]+'</small>',k:1,f:()=>{idx++;if(idx>=4){cM();mathChooseMode(level)}}},{t:'授業を終える',f:()=>mathChooseMode(level)}],()=>'おばちゃん「よく見ておくんだよ！」')}
 function makeMathQuestion(level){const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));let a,b,op,ans;op=['＋','−','×','÷'][rnd(0,3)];if(level===0){if(op==='＋'){a=rnd(1,9);b=rnd(1,9);ans=a+b}if(op==='−'){a=rnd(2,18);b=rnd(1,a);ans=a-b}if(op==='×'){a=rnd(1,5);b=rnd(1,5);ans=a*b}if(op==='÷'){b=rnd(1,5);ans=rnd(1,5);a=b*ans}}else if(level===1){if(op==='＋'){a=rnd(10,99);b=rnd(10,99);ans=a+b}if(op==='−'){a=rnd(20,99);b=rnd(1,a);ans=a-b}if(op==='×'){a=rnd(2,9);b=rnd(2,9);ans=a*b}if(op==='÷'){b=rnd(2,9);ans=rnd(2,9);a=b*ans}}else if(level===2){if(op==='＋'){a=rnd(100,999);b=rnd(100,999);ans=a+b}if(op==='−'){a=rnd(100,999);b=rnd(1,a);ans=a-b}if(op==='×'){a=rnd(10,99);b=rnd(2,9);ans=a*b}if(op==='÷'){b=rnd(2,12);ans=rnd(10,99);a=b*ans}}else{if(op==='＋'){a=rnd(1000,9999);b=rnd(1000,9999);ans=a+b}if(op==='−'){a=rnd(1000,9999);b=rnd(1,a);ans=a-b}if(op==='×'){a=rnd(10,99);b=rnd(10,99);ans=a*b}if(op==='÷'){b=rnd(10,99);ans=rnd(10,99);a=b*ans}}return{a,b,op,ans}}
 function mathQuizStart(level){mathQuizQuestion(level,0,0)}
-function mathQuizQuestion(level,index,score){if(index>=5){openM('クイズ結果',()=>[{t:'5問中 '+score+'問正解！<br><small>'+(score===5?'満点！すばらしいね！':score>=3?'よくがんばったね！':'授業を復習してみよう！')+'</small>',k:1,f:()=>mathChooseMode(level)},{t:'もう一度クイズ',k:1,f:()=>mathQuizStart(level)},{t:'とじる'}],()=>'おばちゃん「最後までよくがんばったね！」');return}const q=makeMathQuestion(level),opts=new Set([q.ans]);while(opts.size<4){const delta=Math.max(1,Math.ceil(Math.max(5,q.ans)*(.1+Math.random()*.25)));opts.add(Math.max(0,q.ans+(Math.random()<.5?-delta:delta)))}const choices=[...opts].sort(()=>Math.random()-.5);openM('クイズ '+(index+1)+'/5：'+MATH_LEVELS[level],()=>choices.map(v=>({t:String(v),k:1,f:()=>{const ok=v===q.ans;openM(ok?'⭕ 正解！':'❌ ざんねん！',()=>[{t:ok?'その調子！':'正解は '+q.ans+' だよ。',k:1,f:()=>mathQuizQuestion(level,index+1,score+(ok?1:0))}],()=>'問題：'+q.a+' '+q.op+' '+q.b+' ＝ ?')}})),()=>'問題：'+q.a+' '+q.op+' '+q.b+' ＝ ?')}
+function mathQuizQuestion(level,index,score){if(index>=5){openM('クイズ結果',()=>[{t:'5問中 '+score+'問正解！<br><small>'+(score===5?'満点！すばらしいね！':score>=3?'よくがんばったね！':'授業を復習してみよう！')+'</small>',k:1,f:()=>mathChooseMode(level)},{t:'もう一度クイズ',k:1,f:()=>mathQuizStart(level)},{t:'とじる'}],()=>'おばちゃん「最後までよくがんばったね！」');return}const q=level===4?mathQ5():makeMathQuestion(level),opts=level===4?mathOpts5(q.ans):new Set([q.ans]);while(opts.size<4){const delta=Math.max(1,Math.ceil(Math.max(5,q.ans)*(.1+Math.random()*.25)));opts.add(Math.max(0,q.ans+(Math.random()<.5?-delta:delta)))}const choices=[...opts].sort(()=>Math.random()-.5);openM('クイズ '+(index+1)+'/5：'+MATH_LEVELS[level],()=>choices.map(v=>({t:String(v),k:1,f:()=>{const ok=v===q.ans;openM(ok?'⭕ 正解！':'❌ ざんねん！',()=>[{t:ok?'その調子！':'正解は '+q.ans+' だよ。',k:1,f:()=>mathQuizQuestion(level,index+1,score+(ok?1:0))}],()=>'問題：'+q.a+' '+q.op+' '+q.b+' ＝ ?')}})),()=>'問題：'+q.a+' '+q.op+' '+q.b+' ＝ ?')}
 function extraNpcs(i){const A=o=>npcs.push(o),pk=a=>a[Math.floor(Math.random()*a.length)];if(i===34){const gx=MW/2,gy=MH/2+1;for(let yy=gy-2;yy<=gy+2;yy++)for(let xx=gx-2;xx<=gx+2;xx++)if(yy>1&&yy<MH-2&&xx>1&&xx<MW-2)map[yy][xx]=0;A({x:gx*T,y:gy*T,d:1,sit:0,c:['#ffe0c4','#cfcfe0','#8a4ab8'],name:'おばちゃん',fn:mathSchoolMenu})}let p=fsp();
 if(i===18){const q=fsp();if(q)A({x:q[0]*T,y:q[1]*T,d:1,sit:0,c:['#ffe0c4','#3a5268','#77d8cf'],name:'発明家',fn(){if(hiddenDone('machine')){say('発明家','暴走マシンを止めてくれてありがとう！');return}if(en.some(e=>e.machine)){say('発明家','あそこに出した暴走マシンを止めてくれ！');return}const a=Math.max(3,Math.min(MW-4,Math.round(S.x/T)+3)),b=Math.max(4,Math.min(MH-8,Math.round(S.y/T)));const e=mk({lv:180,b:true,n:'暴走マシン'},a,b,false);e.machine=1;e.u=2;e.hp=e.mh;e.hx=e.x;e.hy=e.y;e.sp*=1.1;en.push(e);say('発明家','しまった！機械が暴走した！表に出したぞ！頼む、止めてくれ！')}})}
 if(p)A({x:p[0]*T,y:p[1]*T,d:1,sit:0,an:1,c:NPCC[0],name:'いぬ',fn(){say('いぬ',pk(['わん、わん！','くぅん…。']))}});
@@ -1091,8 +1091,8 @@ const drawList=list=>{for(const e of list){tint=e!==S&&e.id&&e.k!==undefined?e.c
 if(e.nj){if((Date.now()+(e.hx|0)*7)%10000>=200)continue;g.globalAlpha=.5}const u=e.u,x=e.x-cx,y=e.y-cy;if(e.nu){g.globalAlpha=gb?.6+.2*Math.sin(t/8):.3+.15*Math.sin(t/8);R(gb?'#4a0fb0':'#f33',x-3,y-3,16*u+6,16*u+6);if(gb)R('#7a2cf0',x-1,y-1,16*u+2,16*u+2);g.globalAlpha=1}
 if(e.dk){g.globalAlpha=.55+.2*Math.sin(t/7);R('#000',x-4,y-4,16*u+8,16*u+8);g.globalAlpha=.8;R('#1a0a2a',x-2,y-2,16*u+4,16*u+4);g.globalAlpha=1}
 R('#0002',x+2*u,y+14*u,12*u,2*u);if(/竜|ドラゴン/.test(e.n)){R('#7a5a8a',x-3*u,y+3*u,5*u,7*u);R('#7a5a8a',x+14*u,y+3*u,5*u,7*u);R('#ffd84d',x+3*u,y,2*u,3*u);R('#ffd84d',x+11*u,y,2*u,3*u)}
-const lw=e.hp<=e.mh*.15&&(fxl>=2||(t/5|0)%2),fc=lw?'#ff2020':e.c;if(e.vil)vl(x,y,u,Date.now()/1000);else if(e.hum)hdraw(x,y,u);else if(e.sh)shd(x,y,u,lw);else if(e.gh)ghostDraw(x,y,u,lw);else if(/雪だるま/.test(e.bn))snowDraw(x,y,u,lw?'#ff2020':e.c,/MAX/.test(e.bn));else{R(fc,x+3*u,y+2*u,10*u,2*u);R(fc,x+u,y+4*u,14*u,9*u);R(fc,x+2*u,y+13*u,12*u,2*u);R('#ffffff77',x+3*u,y+4*u,3*u,2*u)}
-if(/魔女/.test(e.n)){R('#4a2a6a',x+2*u,y-2*u,12*u,3*u);R('#4a2a6a',x+5*u,y-7*u,6*u,6*u)}if(/大王|キング|王/.test(e.n)){R('#ffd84d',x+3*u,y-2*u,10*u,3*u);R('#ffd84d',x+3*u,y-4*u,2*u,2*u);R('#ffd36a',x+7*u,y-4*u,2*u,2*u);R('#ffd84d',x+11*u,y-4*u,2*u,2*u)}
+const lw=e.hp<=e.mh*.15&&(fxl>=2||(t/5|0)%2),fc=lw?'#ff2020':e.c;if(e.omega)omegaDraw(x,y,u,e);else if(e.vil)vl(x,y,u,Date.now()/1000);else if(e.hum)hdraw(x,y,u);else if(e.sh)shd(x,y,u,lw);else if(e.gh)ghostDraw(x,y,u,lw);else if(/雪だるま/.test(e.bn))snowDraw(x,y,u,lw?'#ff2020':e.c,/MAX/.test(e.bn));else{R(fc,x+3*u,y+2*u,10*u,2*u);R(fc,x+u,y+4*u,14*u,9*u);R(fc,x+2*u,y+13*u,12*u,2*u);R('#ffffff77',x+3*u,y+4*u,3*u,2*u)}
+if(/魔女/.test(e.n)){R('#4a2a6a',x+2*u,y-2*u,12*u,3*u);R('#4a2a6a',x+5*u,y-7*u,6*u,6*u)}if(!e.omega&&/大王|キング|王/.test(e.n)){R('#ffd84d',x+3*u,y-2*u,10*u,3*u);R('#ffd84d',x+3*u,y-4*u,2*u,2*u);R('#ffd36a',x+7*u,y-4*u,2*u,2*u);R('#ffd84d',x+11*u,y-4*u,2*u,2*u)}
 seaDeco(e,x,y,u);const q=S.x>e.x?1:-1;if(!e.sh&&!e.hum&&!e.vil&&!e.gh&&!/雪だるま/.test(e.bn)){R('#fff',x+4*u,y+6*u,3*u,3*u);R('#fff',x+9*u,y+6*u,3*u,3*u);R('#222',x+5*u+q*.5,y+7*u,2*u,2*u);R('#222',x+10*u+q*.5,y+7*u,2*u,2*u)};
 if(e.hp<e.mh){R('#0006',x,y-6,16*u,3);R(e.hp<=e.mh*.2?'#ff2b2b':e.hp<=e.mh*.5?'#ffd800':'#6bd66b',x,y-6,16*u*e.hp/e.mh,3)}{const ly=y-(e.hp<e.mh?8:3)-(/魔女/.test(e.n)?6*u:0),cc=e.b?'#ffe066':'#fff';TX('Lv'+e.lv,x+8*u,ly,cc,8,'center');TX(e.n,x+8*u,ly-9,cc,6,'center')}}tint=null;g.globalAlpha=1};drawList(L.filter(e=>!isPl(e)));
 
@@ -1103,7 +1103,7 @@ for(const b of ebs){const bx=b.x-cx,by=b.y-cy;if(bx<-8||bx>VW+8||by<-8||by>VH+8)
 for(const p of pops)TX(p.s,p.x-cx,p.y-cy,p.c,10,'center');
 drawChristmas();drawAltar();airDraw();drawList(L.filter(isPl));cityOver();townOver();g.restore();cx=ocx;cy=ocy;VW=320;VH=240;
 if(zoom<.5)TX('▼じぶん',(S.x+8-camX)*zoom,(S.y-camY)*zoom-3,'#ffe066',9,'center');
-seaSky();if(dg)R('rgba(20,10,40,.3)',0,0,320,240);torchGlow(activePeers);if(areaT>0){g.globalAlpha=Math.min(1,areaT);R('rgba(40,20,60,.65)',50,26,220,26);TX(areaN,160,45,'#fff',13,'center');g.globalAlpha=1}
+seaSky();if(dg)R('rgba(20,10,40,.3)',0,0,320,240);torchGlow(activePeers);deepVeil(activePeers);if(areaT>0){g.globalAlpha=Math.min(1,areaT);R('rgba(40,20,60,.65)',50,26,220,26);TX(areaN,160,45,'#fff',13,'center');g.globalAlpha=1}
 if(gb&&fxl==0){const kk=Math.min(1,gb.t/3),w=.5+.5*Math.sin(Date.now()/300);R('rgba(165,110,255,'+((.5+.08*w)*kk)+')',0,0,320,240);g.globalAlpha=.6*kk;for(let i=0;i<420;i++){const r1=Math.abs(Math.sin(i*12.9898)*43758.5453%1),r2=Math.abs(Math.sin(i*78.233)*12345.6789%1),ph=(Date.now()/40+i*37)%160,x=r1*MW*T-cx+Math.sin(ph/12+i)*4,y=r2*MH*T-cy-ph;if(x<-8||x>328||y<-12||y>252)continue;R(i%3?'#ff3b6b':'#9b3bff',x,y,3,7-ph/30);R('#ffd0e0',x+1,y,1,3)}g.globalAlpha=1}
 if(gb)TX('グランドバトル！ のこり'+en.filter(e=>e.gb).length+'体'+(gb.t<10?'　（わきだし中 '+Math.ceil(10-gb.t)+'秒）':''),160,16,'#ffe066',9,'center');
 {const dg=mode=='play'?en.filter(e=>e.lv>=S.lv*10&&e.x-cx>-24&&e.x-cx<320&&e.y-cy>-24&&e.y-cy<240):[],tg=dg.length?1:0,nw=Date.now(),dt=Math.min(.1,(nw-vt)/1000);vt=nw;if(tg)vd+=(2+12*(1-Math.min(1,Math.min(...dg.map(e=>Math.hypot(e.x-S.x,e.y-S.y)))/220))-vd)*.1;vp+=vd*dt;vg+=(tg-vg)*.08;if(vg>.01){const r0=fxl>=2?80:65+30*Math.sin(vp),V=g.createRadialGradient(160,120,r0,160,120,175);V.addColorStop(0,'rgba(0,0,0,0)');V.addColorStop(1,'rgba(0,0,0,.97)');g.globalAlpha=vg;g.fillStyle=V;g.fillRect(0,0,320,240);g.globalAlpha=Math.min(1,vg*1.5);TX('危険',160,46,fxl>=2||Math.sin(vp*2)>0?'#ff4a4a':'#fff',16,'center');g.globalAlpha=1}}
@@ -3343,7 +3343,7 @@ useGacha=function(id){
   if(raidNow||arena)return stop();
   if(id==='boom'){
     use();cM();S.hp=1;let n=0;
-    for(const e of [...en]){if(e.mao||e.inv||Math.hypot(e.x+8*e.u-S.x-8,e.y+8*e.u-S.y-8)>110+8*e.u)continue;n++;
+    for(const e of [...en]){if(e.mao||e.omega||e.inv||Math.hypot(e.x+8*e.u-S.x-8,e.y+8*e.u-S.y-8)>110+8*e.u)continue;n++;
       if(e.id&&!isMine(e)&&ws.readyState===1){if(e.hp>1)wsSend({type:'enemy_hit',enemyId:e.id,damage:e.hp-1,direction:S.d})}else e.hp=Math.min(e.hp,1);
       fxs.push({x:e.x+8*e.u,y:e.y+8*e.u,t:.4,k:'b'})}
     fxs.push({x:S.x+8,y:S.y+8,t:.7});toast('ドカーン！ 自分と 周囲の敵'+n+'体の体力が 1になった！',3000);return}
@@ -3894,7 +3894,7 @@ drawStamp=function(q,t,x,y,s){
 // ---- 紋章の力 ----
 const FREEZE=1000,isFrozen=e=>e.fz>Date.now();
 const mkHurt=hurt;
-hurt=function(e,b,d){if(markOn('mIce')&&!e.inv&&!(S.pk>0&&e.lv>=S.lv))e.fz=Date.now()+FREEZE;mkHurt(e,b,d)};
+hurt=function(e,b,d){if(markOn('mIce')&&!e.omega&&!e.inv&&!(S.pk>0&&e.lv>=S.lv))e.fz=Date.now()+FREEZE;mkHurt(e,b,d)};
 let waves=[],boomers=[],windCd=0;
 function throwLeaf(){
   if(!markOn('mGrass')||mode!=='play'||paused||mn||ins||ridingWith||S.hp<=0)return;
@@ -4080,7 +4080,7 @@ const DETAIL={
   'it:c1':'乗ると移動が1.5倍の速さになります。乗った時間の合計が10分になると壊れます。Cキーか「くるま」でも乗れます。','it:c2':'乗ると移動が2倍の速さになります。乗った時間の合計が1時間になると壊れます。Cキーか「くるま」でも乗れます。','it:c3':'乗ると移動が2.5倍の速さになります。時間がたっても壊れません。Cキーか「くるま」でも乗れます。',
   'it:ms':'持っているだけで、画面の右上にミニマップが出ます。\nピンク：敵　黄色：ボス　白：プレイヤー\nオレンジ：フレンド　青：パーティーの仲間\n使ってもなくなりません。',
   'it:xp':'5分間、もらえる経験値が1.5倍になります。効果が続いているあいだは、もう1つ使えません。','it:gr':'5分間、体が1.5〜3倍に大きくなります（大きさはランダム）。効果中に使うと、さらに大きくなります（最大8倍）。','it:sm':'5分間、体が半分の大きさになり、敵の攻撃に当たりにくくなります。小さいあいだは、もう1つ使えません。',
-  'it:hu':'最大体力が10ふえます。効果はずっと続き、何回でも使えます。','it:hd':'すぐ近くの敵1体の体力を、いまの4分の1にします。近くに敵がいないと使えず、なくなりません。','it:rs':'そうびすると、移動が1.2倍の速さになります。もう一度使うと、ぬぎます。',
+  'it:hu':'最大体力が10ふえます。効果はずっと続き、何回でも使えます。','it:hd':'すぐ近くの敵1体の体力を、いまの4分の1にします（大魔王には効きません）。近くに敵がいないと使えず、なくなりません。','it:rs':'そうびすると、移動が1.2倍の速さになります。もう一度使うと、ぬぎます。',
   'it:cr':'自分のコピーが出てきて、近くの敵と戦ってくれます。\n体力：自分の最大体力の半分\n攻撃力：自分の0.8倍\n1体しか出せません。エリアを移動すると消えます。',
   'it:sr':'そうび中は、攻撃力が2倍になります。','it:sb':'そうび中は、2秒ごとに体力が3回復します。','it:sg':'そうび中は、最大体力が1.5倍になります。','it:sw':'そうび中は、移動が1.5倍の速さになります。',
   'it:sk':'そうびしてVキー（スマホはメニューの「最強技」）を押すと、画面の中でいちばん近い敵を一撃で倒します。\nかわりに自分の体力は1になり、スカーフは消えます。ボスには使えません。',
@@ -4095,13 +4095,13 @@ const DETAIL={
   'item:bal3':'ふうせんを3つ持って、体が少し浮きます。1時間でしぼみます。強さは変わりません。','item:robot':'ロボットが近くの敵を攻撃してくれます（攻撃力は自分の1.5倍）。100体たおすと壊れます。','item:gun':'1分間、近くの敵に自動でビームを連射します。1発は弱いですが、とても速くうちます。',
   'item:vr':'ゲームのオープニングを、もう一度見られます。何回使ってもなくなりません。','item:coinS':'使っても何も起きません。交換所で、大きなコインやお金と交換できます。','item:coinB':'使っても何も起きません。交換所で、たくさんのお金と交換できます。',
   'item:senko':'線香花火に火をつけます。端末をふる・ジャンプする・ダメージを受けると、火が落ちて終わります。','item:sheet':'足元にシートを置きます。5分間、上に乗ると体力が全回復します。シートは自分にだけ見えます。家の中やダンジョンには置けません。',
-  'item:boom':'自分の体力が1になるかわりに、まわりの敵（およそ7マス以内）の体力も1にします。ボスにも効きますが、魔王には効きません。\nレイドと闘技場では使えません。','item:hole':'置いた場所に、まわりの敵（およそ9マス以内）を引き寄せます。ダメージは与えません。1分で消えます。ほかの人にも見えて、効果もあります。',
+  'item:boom':'自分の体力が1になるかわりに、まわりの敵（およそ7マス以内）の体力も1にします。ボスにも効きますが、魔王と大魔王には効きません。\nレイドと闘技場では使えません。','item:hole':'置いた場所に、まわりの敵（およそ9マス以内）を引き寄せます。ダメージは与えません。1分で消えます。ほかの人にも見えて、効果もあります。',
   'item:chalk':'そうびして歩くと、光る線をかきます。線で輪を作ると、中の敵全員に攻撃力の15倍のダメージを与えます。\n敵に当たるとチョークは1本消えます。線は12秒で消えます。','item:barrier':'その場にドームをはります。敵も、敵の攻撃も中に入れません。15秒で消えます。ほかの人も中に入って身を守れます。',
   'item:homing':'そうび中は、矢とファイアボールが近くの敵を追いかけます。ピエロの爆弾は、敵が集まっている場所へ動きます。石の斧などと一緒に使えます。使ってもなくなりません。','item:mobegg':'倒したことがある敵の中から1体が、近くにあらわれます。ボスは出ません。あらわれた敵は、自分にだけ見えます。',
-  'item:axe':'そうび中は、攻撃力が1.1倍になります。使ってもなくなりません。','item:torch':'そうび中は、自分のまわりが明るくなります。夜やダンジョンで便利です。使ってもなくなりません。',
+  'item:axe':'そうび中は、攻撃力が1.1倍になります。使ってもなくなりません。','item:torch':'そうび中は、自分のまわりが明るくなります。夜やダンジョン、真っ暗な街で便利です。使ってもなくなりません。',
   'item:shPow':'wanwan-shootingを始めるときに使えます。最初から、たまが5方向・威力2倍になります。ダメージを受けると1段階ずつ弱くなり、Pを取ると戻ります。','item:shBar':'wanwan-shootingを始めるときに使えます。始まってから30秒間、ぜったいにダメージを受けません。','item:shBeam':'wanwan-shootingを始めるときに使えます。プレイ中に1回だけ、Zキー（スマホはビームボタン）でスーパービームをうてます。敵のたまも消せます。','item:shTwin':'wanwan-shootingを始めるときに使えます。自機のコピーが、いっしょに戦ってくれます。3発当たると壊れます。',
-  'acc:cape':'つけると、ジャンプがふだんの2倍以上高くなります。','acc:kabuto':'つけると、最大体力が1.2倍になります。','acc:clear':'つけているあいだ、ほかのプレイヤーからも敵からも見えなくなります。自分の画面では、うすく見えます。敵は追いかけてきませんが、ぶつかるとダメージを受けます。','acc:icerobe':'つけると、自分の画面が うすい水色の膜におおわれます。強さは変わりません。','acc:ghost':'つけるだけで、お化けになれます。強さは変わりません。',
-  'acc:mFire':'つけると、攻撃力が1.2倍になります。','acc:mIce':'攻撃した敵を、1秒間動けなくします。攻撃し続けると、止め続けられます。ボスにも効きます。','acc:mWind':'敵が近づくと、自動で突風が出て、まわりの敵を吹き飛ばします。3秒に1回出ます。','acc:mWater':'攻撃すると、向いている方向に波が飛びます。波は敵を通りぬけて、攻撃力の0.7倍のダメージを与えます。','acc:mGrass':'Oキー（スマホは🌿ボタン）で、草のブーメランを投げます。行きと帰りで1回ずつ当たり、それぞれ攻撃力の0.9倍のダメージを与えます。2個まで同時に投げられます。',
+  'acc:cape':'つけると、ジャンプがふだんの2倍以上高くなります。','acc:kabuto':'つけると、最大体力が1.2倍になります。','acc:clear':'つけているあいだ、ほかのプレイヤーからも敵からも見えなくなります。自分の画面では、うすく見えます。敵は追いかけてきませんが、ぶつかるとダメージを受けます。大魔王には見やぶられます。','acc:icerobe':'つけると、自分の画面が うすい水色の膜におおわれます。強さは変わりません。','acc:ghost':'つけるだけで、お化けになれます。強さは変わりません。',
+  'acc:mFire':'つけると、攻撃力が1.2倍になります。','acc:mIce':'攻撃した敵を、1秒間動けなくします。攻撃し続けると、止め続けられます。ボスにも効きますが、大魔王には効きません。','acc:mWind':'敵が近づくと、自動で突風が出て、まわりの敵を吹き飛ばします。3秒に1回出ます。','acc:mWater':'攻撃すると、向いている方向に波が飛びます。波は敵を通りぬけて、攻撃力の0.7倍のダメージを与えます。','acc:mGrass':'Oキー（スマホは🌿ボタン）で、草のブーメランを投げます。行きと帰りで1回ずつ当たり、それぞれ攻撃力の0.9倍のダメージを与えます。2個まで同時に投げられます。',
 };
 // 一覧に番号がついていないもの（名前で探す）
 const DETAIL_NAME=[['ガチャコイン','ガチャを1回まわすのに1まい使います。敵を倒すと、5%の確率で手に入ります。'],['水の入った水桶','育てている花にあげられます。花壇の前で使ってください。'],['水桶','井戸で水をくめます。くんだ水は、育てている花にあげられます。'],['いちご','食べると、体力を最大体力の10%回復します。'],['肥料','育っている植物の前でボタンを押すと使えます。成長が2分早くなります。1つの植物に1回だけ使えます。'],
@@ -4181,6 +4181,205 @@ pick=function(){
   b.style.cssText='width:38px;height:38px;border-radius:50%;border:2px solid var(--ac);background:var(--pn);font-size:17px;padding:0;opacity:.75;touch-action:manipulation;display:none';
   b.addEventListener('click',e=>{e.stopPropagation();b.blur();lookToggle()});for(const ev of ['pointerdown','touchstart'])b.addEventListener(ev,e=>e.stopPropagation(),{passive:true});
   $('camb').prepend(b);setInterval(()=>{const v=TOUCH?'block':'none';if(b.style.display!==v)b.style.display=v},500)}
+// ===== 隠しエリア：魔界の砦・大魔王オメガ・ディープダークシティ =====
+const FORT=ZD.push(['魔界の砦・入り口','#3a2432','#331f2c','#5a4450',1,''])-1;
+const OMEGA_Z=ZD.push(['魔界の砦・内部','#2c1a2e','#261628','#4a3850',1,'600*大魔王オメガ'])-1;
+const DEEP=ZD.push(['ディープダークシティ','#1c1826','#18141f','#0c0a14',0,''])-1;
+CITY.push(DEEP);
+const STARCITY=61;
+const omegaWon=()=>!!S&&!!loadJ('ww_far_omega_'+S.name,false);
+let portals=[],portalAt=false,portalHold=false,omegaNext=0,meteors=[],metT=0;
+// 空いている場所を、ねらった所の近くからさがす
+function openSpot(tx,ty,w,h){
+  let best=null,bd=1e9;
+  for(let y=3;y<MH-3-h;y++)for(let x=2;x<MW-2-w;x++){
+    const d=Math.hypot(x-tx,y-ty);if(d>=bd||(x+w>MW/2-4&&x<MW/2+4))continue;
+    let ok=true;for(let b=y-1;b<=y+h&&ok;b++)for(let a=x-1;a<=x+w&&ok;a++)if(map[b][a]!==0)ok=false;
+    if(ok&&npcs.some(n=>Math.abs(n.x+8-(x+w/2)*T)<w*8+22&&Math.abs(n.y+8-(y+h/2)*T)<h*8+22))ok=false;
+    if(ok){bd=d;best=[x,y]}}
+  return best||[tx,ty];
+}
+const addPortal=(x,y,to,px,py,label)=>portals.push({x:x*T,y:y*T,to,px,py,label});
+const DARK_NAMES=['魔界ﾉ住民','闇ﾉ旅人','影ﾉ番人','深淵ﾉ老人','黒衣ﾉ者'];
+const DARK_LINES=['ｺﾝﾆﾁﾊ…。魔界ﾉ街ﾆﾖｳｺｿ…。','此処ﾊ…光ﾉ無ｲ街…。足元ﾆ注意…。','大魔王ｵﾒｶﾞ…倒ｼﾀﾉﾊ…貴方ｶ…？','久々ﾉ客人…。歓迎ｽﾙ…。','松明ｶﾞ有ﾚﾊﾞ…少ｼ遠ｸﾏﾃﾞ見ｴﾙ…。','太陽…？　聞ｲﾀ事ﾓ無ｲ…。','店ﾓ駅ﾓ…営業中…。','闇ﾊ友達…。怖ｸ無ｲ…。','昔…此処ﾆﾓ星ｶﾞ見ｴﾀﾗｼｲ…。','人間…珍ｼｲ…。握手…？','迷子ﾆ注意…。出口ﾊ…門…。','静寂…。良ｲ夜ﾀﾞ…。毎日…夜ﾀﾞｶﾞ…。'];
+const DARK_SKIN=[['#9a8ac0','#2a2040','#3a2a5a'],['#8aa0b8','#181828','#2a3a4a'],['#b08aa8','#301828','#4a2038']];
+const darkPerson=(n,i)=>({x:n.x,y:n.y,d:n.d||0,sit:n.sit||0,still:n.still,name:DARK_NAMES[i%DARK_NAMES.length],c:DARK_SKIN[i%3],lines:[DARK_LINES[(i*2)%12],DARK_LINES[(i*2+1)%12]]});
+const demonBuild=build;
+build=function(i){
+  demonBuild(i);portals=[];portalAt=true;meteors=[];if(dg)return;
+  const clear=(x,y,w,h)=>{for(let b=y;b<y+h;b++)for(let a=x;a<x+w;a++)if(a>0&&b>0&&a<MW-1&&b<MH-1)map[b][a]=0};
+  if(i===STARCITY&&done.has('maou')){
+    const [x,y]=openSpot(MW/2-9,MH/2+7,3,3);addPortal(x,y,FORT,MW/2*T-8,(MH-12)*T,'秘密の入り口');
+    if(S){const k='ww_far_secret_'+S.name;if(!loadJ(k,false)){saveJ(k,true);setTimeout(()=>toast('ゴゴゴ…！ 街のどこかに 秘密の入り口が あらわれた…！',5000),1500)}}
+  }
+  if(i===FORT){
+    clear(1,1,MW-2,13);clear(MW/2-14,MH-16,28,14);en=[];
+    solid(MW/2-15,4,12,6);solid(MW/2+3,4,12,6); // 砦のかべ。まんなかの門だけ通れる
+    addPortal(MW/2-11,MH-11,STARCITY,null,null,'戻るゲート');
+  }
+  if(i===OMEGA_Z){
+    clear(1,1,MW-2,MH-2);en=[];omegaNext=Date.now()+900;
+    for(const [x,y] of [[MW/2-12,14],[MW/2+10,14],[MW/2-12,30],[MW/2+10,30]])solid(x,y,2,2);
+  }
+  if(i===DEEP){
+    npcs=npcs.map(darkPerson);
+    const [x,y]=openSpot(MW/2-8,MH-9,3,3);addPortal(x,y,OMEGA_Z,MW/2*T-8,15*T,'戻るゲート');
+  }
+};
+const demonHouse=enterHouse;
+enterHouse=function(i){demonHouse(i);if(z===DEEP&&ins){for(const k of ['npc','npc2'])if(ins[k])ins[k]=darkPerson(ins[k],i+(k==='npc2'?3:0));ins.p=['#2a2038','#3a3048','#332a40']}};
+// 勝つと、魔界の街への入り口がひらく（1人ずつ記録）
+function omegaWin(){
+  omegaNext=Date.now()+8000;meteors=[];ebs=[];rematch=false;if(!S)return;
+  const again=omegaWon();if(again&&Date.now()-omegaWinAt<3000)return;omegaWinAt=Date.now();
+  saveJ('ww_far_omega_'+S.name,omegaWins()+1);sn.add('大魔王オメガ');df.add('大魔王オメガ');
+  if(again){autoSave();toast('🎉 大魔王オメガに また勝った！（'+omegaWins()+'回目）',5000);return}
+  feedAdd(S.name+'が大魔王オメガをたおしました！');autoSave();
+  toast('大魔王オメガ：ﾊﾞｶﾅ…この わたしが…。　🎉 大勝利！ 新しい入り口が あらわれた！',7000);
+}
+const demonKill=kill;
+kill=function(e,sh){demonKill(e,sh);if(e.omega)omegaWin()};
+function omegaSpawn(){
+  const e=mk({lv:600,b:true,n:'大魔王オメガ'},MW/2-1,11,false);
+  e.u=3.4;e.hb=[2*e.u,5*e.u,12*e.u,10*e.u];e.x=MW/2*T-8*e.u;e.hx=e.x;e.hy=e.y;e.omega=1;e.vil=1;e.gb=1;e.c='#b01838';e.sp=.68;e.mh=Math.round(e.mh*2.5);e.hp=e.mh;e.fc=120;en.push(e);
+}
+const omegaNow=()=>z===OMEGA_Z&&!dg&&!ins&&!raidNow?en.find(e=>e.omega):null;
+let omegaWinAt=0,omegaSaid=false,omegaRage=false,spinT=0;
+function omegaTick(dt){
+  if(z!==OMEGA_Z||dg||raidNow||arena){omegaSaid=omegaRage=false;return}
+  if(mode!=='play'||ins)return;
+  const host=netHost||ws.readyState!==1,need=!omegaWon()||rematch||Object.values(peers).some(p=>p.om&&Date.now()-p.last<3000);
+  if(host&&need&&Date.now()>omegaNext&&!en.some(e=>e.omega))omegaSpawn();
+  const e=omegaNow();if(!e){meteors=[];return}
+  if(!omegaSaid){omegaSaid=true;omegaRage=false;toast('Lv600 BOSS「大魔王オメガ」が あらわれた！！',4000)}
+  const rage=e.hp<e.mh*.5;if(rage&&!omegaRage){omegaRage=true;toast('大魔王オメガが 本気を出した…！',3000)}
+  // うずまき弾（体力が半分をきってから）
+  if(rage&&host&&Math.hypot(S.x-e.x,S.y-e.y)<340&&(spinT-=dt)<=0){spinT=.3;const a=Date.now()/500;for(let k=0;k<3;k++){const q=a+k*2.094;ebs.push({x:e.x+8*e.u,y:e.y+8*e.u,vx:Math.cos(q)*1.3,vy:Math.sin(q)*1.3,l:220,dm:e.atk*.3,c:'#c040ff'})}}
+  // いん石：赤い丸が出たあとに落ちてくる
+  if((metT-=dt)<=0&&Math.hypot(S.x-e.x,S.y-e.y)<420){metT=rage?3:4.5;for(let k=0;k<(rage?7:5);k++)meteors.push({x:S.x+8+(k?(Math.random()-.5)*190:0),y:S.y+12+(k?(Math.random()-.5)*150:0),t:1.3+k*.09})}
+  for(const m of meteors){const b=m.t;m.t-=dt;
+    if(b>0&&m.t<=0&&S.iv<=0&&!inBarrier()&&Math.hypot(S.x+8-m.x,S.y+12-m.y)<19){const d=Math.ceil(mh()*.22);S.hp-=d;S.iv=.9;pop('-'+d,S.x+4,S.y,'#ff5f7e');if(S.hp<=0){die();return}}}
+  meteors=meteors.filter(m=>m.t>-.3);
+}
+const demonUpd=upd;
+upd=function(dt){
+  demonUpd(dt);if(!S)return;omegaTick(dt);
+  if(mode!=='play'||ins||dg||raidNow||arena||gb){return}
+  const list=portalList(),p=list.find(p=>ov([S.x+3,S.y+7,10,8],[p.x+12,p.y+20,24,26]));
+  // 出てすぐ、歩いた勢いで戻ってしまわないように、いちど指やキーをはなすまで待つ
+  if(portalHold&&!K.ArrowUp&&!K.ArrowDown&&!K.ArrowLeft&&!K.ArrowRight)portalHold=false;
+  if(p&&!portalAt&&!portalHold&&!ridingWith){
+    S.ride=null;
+    if(p.to===STARCITY){warp(STARCITY);const q=portals[0];if(q){S.x=q.x+16;S.y=q.y+44;if(stuckAt(S.x,S.y))unstick()}}
+    else warp(p.to,p.px,p.py);
+    portalAt=portalHold=true;return}
+  portalAt=!!p;
+};
+const portalList=()=>z===OMEGA_Z&&omegaWon()&&!en.some(e=>e.omega)?[{x:(MW/2-1.5)*T,y:7*T,to:DEEP,px:MW/2*T-8,py:(MH-7)*T,label:'新しい入り口'}]:portals;
+// ---- 見た目 ----
+function omegaDraw(x,y,s,e){
+  const t2=Date.now()/1000,w=Math.sin(t2*5)*1.5,rage=e.hp<e.mh*.5;
+  g.save();g.translate(x,y);g.scale(s,s);const P=(c,a,b,ww,h)=>{g.fillStyle=e.dark?'#2a2038':c;g.fillRect(a,b,ww,h)};
+  g.globalAlpha=.35+.15*Math.sin(t2*4);g.fillStyle=e.dark?'#8a7a98':rage?'#ff2050':'#7a20c0';g.beginPath();g.arc(8,8,12.5,0,7);g.fill();g.globalAlpha=1;
+  for(const f of [-1,1]){const X=(a,ww)=>f<0?a:16-a-ww;P('#3a0a20',X(-7,4),-1+w,4,9);P('#5a1030',X(-4,4),1+w,4,9);P('#3a0a20',X(-9,2),-4+w,2,7);P('#ffd36a',X(-9,2),-5+w,2,1);P('#ffd36a',X(2,2),-4,2,5);P('#ffd36a',X(1,2),-6,2,3);P('#fff0b0',X(1,1),-7,1,2)}
+  P('#12060f',3,1,10,2);P('#12060f',1,3,14,11);P('#12060f',3,14,10,2);P('#6a1030',2,10,12,1);P('#8a1840',3,11,2,3);P('#8a1840',11,11,2,3);
+  P(rage?'#ffef5a':'#ff2a4a',3,5,4,2);P(rage?'#ffef5a':'#ff2a4a',9,5,4,2);P('#fff',4,5,1,1);P('#fff',11,5,1,1);P('#ff2a4a',7,2,2,2);P('#ffd0d8',7,2,1,1);
+  P('#fff',4,8,8,1);P('#fff',4,9,1,1);P('#fff',6,9,1,1);P('#fff',9,9,1,1);P('#fff',11,9,1,1);
+  g.strokeStyle=e.dark?'#2a2038':'#ffd36a';g.lineWidth=.9;g.beginPath();g.arc(8,12.2,1.7,2.4,7);g.stroke();P('#ffd36a',5.8,13.4,1.6,.8);P('#ffd36a',8.6,13.4,1.6,.8);
+  g.restore();
+}
+function portalDraw(p){
+  const x=p.x-cx,y=p.y-cy,t2=Date.now()/400;R('#0005',x-2,y+42,52,7);
+  R('#4a3a5a',x,y+4,9,42);R('#4a3a5a',x+39,y+4,9,42);R('#5a4a6e',x+3,y-4,42,10);R('#7a6a90',x+3,y-4,42,2);R('#c03050',x+21,y-2,6,6);
+  R('#0a0414',x+9,y+6,30,40);g.save();g.beginPath();g.rect(x+9,y+6,30,40);g.clip();for(let i=0;i<4;i++){g.strokeStyle=['#7a2ad8','#c050ff','#4a1a9a','#ff70c0'][i];g.lineWidth=2.5;g.beginPath();for(let j=0;j<16;j++){const q=t2+i*1.57+j*.3,r=22-j*1.4;g[j?'lineTo':'moveTo'](x+24+Math.cos(q)*r*.75,y+26+Math.sin(q)*r)}g.stroke()}g.restore();
+  TX(p.label,x+24,y-8,'#f0c8ff',9,'center');
+}
+const demonGround=seaGround;
+seaGround=function(){
+  demonGround();if(dg||ins||raidNow||arena)return;const now=Date.now();
+  const flame=(x,y)=>{const f=(now/110|0)%3;R('#3a2a20',x-2,y+6,5,8);R('#ff5a1a',x-4,y-2,9,9);R('#ffb030',x-2,y-5+f,5,9);R('#fff0a0',x-1,y+1,3,4)};
+  if(z===FORT){
+    const L=(MW/2-15)*T-cx,y=4*T-cy,Rr=(MW/2+3)*T-cx;
+    for(const x of [L,Rr]){R('#0004',x+4,y+94,192,8);R('#4a4054',x,y,192,96);R('#5a4e66',x,y,192,5);for(let j=0;j<5;j++)for(let i=0;i<8;i++)R('#0003',x+i*24+(j&1?12:0)+1,y+12+j*17,20,2);for(let i=0;i<192;i+=24)R('#4a4054',x+i,y-10,14,10);for(const a of [30,92,154]){R('#120814',x+a,y+34,12,24);R((now/500+a|0)&1?'#ff3a4a':'#a01828',x+a+3,y+42,6,4)}}
+    for(const x of [L+152,Rr-10]){R('#3a3044',x,y-46,50,142);for(let i=0;i<50;i+=18)R('#3a3044',x+i,y-55,12,9);R('#120814',x+18,y-26,14,24);R('#c02040',x+20,y+16,10,34)}
+    const gx=(MW/2-3)*T-cx;R('#2a2034',gx-2,y-22,100,24);R('#c02040',gx-2,y-22,100,3);TX('魔界の砦',gx+48,y-6,'#ff9aa8',12,'center');R('#0a0410aa',gx,y+2,96,94);
+    for(const x of [gx-14,gx+110])flame(x,y+70);TX('▲ この先 ボス Lv600',gx+48,y+116,'#ffb0b8',9,'center');
+  }
+  if(z===OMEGA_Z){
+    const x=MW/2*T-cx,y=MH/2*T-cy;g.strokeStyle='#8a204860';g.lineWidth=3;for(const r of [70,92]){g.beginPath();g.arc(x,y,r,0,7);g.stroke()}g.beginPath();for(let i=0;i<=5;i++){const a=i*2.513-1.57;g[i?'lineTo':'moveTo'](x+Math.cos(a)*70,y+Math.sin(a)*70)}g.stroke();
+    for(const [a,b] of [[MW/2-12,14],[MW/2+10,14],[MW/2-12,30],[MW/2+10,30]]){const X=a*T-cx,Y=b*T-cy;R('#0005',X+2,Y+30,32,5);R('#4a4058',X,Y-20,32,52);R('#5e5270',X-3,Y-24,38,7);R('#5e5270',X-3,Y+26,38,7);R('#c02040',X+12,Y-8,8,24);flame(X+16,Y-34)}
+  }
+  for(const p of portalList())portalDraw(p);
+  if(z===OMEGA_Z)for(const m of meteors){const x=m.x-cx,y=m.y-cy;if(m.t>0){R('#ff204044',x-17,y-10,34,20);R('#ff204088',x-11,y-6,22,12);const h=m.t*170;R('#ff8a30',x-6,y-h-16,12,16);R('#4a2a3a',x-7,y-h-7,14,13);R('#ffd060',x-3,y-h-3,5,5)}else{R('#ff5a20',x-19,y-14,38,28);R('#ffd060',x-10,y-8,20,16)}}
+};
+// 自分のまわりしか見えない暗さ（松明を持っている人のまわりは、少し広く見える）
+let veil=null;
+function deepVeil(list){
+  if(z!==DEEP||dg||raidNow||arena)return;
+  if(!veil)veil=cvs(320,240);const q=veil.getContext('2d');q.globalCompositeOperation='source-over';q.clearRect(0,0,320,240);q.fillStyle='#020104';q.fillRect(0,0,320,240);q.globalCompositeOperation='destination-out';
+  const hole=(p,r)=>{const x=(p.x+8-camX)*zoom,y=(p.y+8-camY)*zoom;r*=zoom;const G=q.createRadialGradient(x,y,0,x,y,r);G.addColorStop(0,'rgba(0,0,0,.96)');G.addColorStop(.5,'rgba(0,0,0,.8)');G.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=G;q.fillRect(x-r,y-r,r*2,r*2)};
+  hole(S,(handOn('torch')?88:50)+Math.sin(Date.now()/300)*1.5);
+  for(const p of list)if(p.acc&&p.acc.hand==='torch'&&!isCloak(p))hole(p,70);
+  g.drawImage(veil,0,0,320,240);
+}
+const demonDraw=draw;
+draw=function(){
+  demonDraw();if(!S||mode!=='play')return;const e=omegaNow();if(!e)return;
+  const w=200*Math.max(0,e.hp/e.mh);R('#000b',56,14,208,20);R('#4a1020',60,25,200,6);R(e.hp<e.mh*.5?'#ffb020':'#ff2a4a',60,25,Math.max(1,w),6);TX('Lv600 BOSS　大魔王オメガ',160,23,'#ffd0d8',8,'center');
+};
+// ===== おばちゃんの算数講座「最難関」 =====
+MATH_LEVELS.push('最難関');
+const mathOpen=()=>vis.has(13);
+function mathHardest(){
+  if(!mathOpen()){toast('🔒 しば男シティに 行ったことがあると 遊べるようになるよ',3000);return}
+  mathChooseMode(4);
+}
+const MATH_EX5=[['3けたのかけ算','487 × 326 ＝ 158,762','487×300＝146,100、487×26＝12,662。合わせて158,762。'],['大きなわり算','158,762 ÷ 487 ＝ 326','487×300＝146,100、残り12,662。487×26＝12,662。'],['まざった計算','84 × 37 − 1,248 ＝ 1,860','かけ算が先！ 84×37＝3,108。そこから1,248を引くよ。'],['かっこの計算','（385 ＋ 167）× 24 ＝ 13,248','かっこの中が先！ 385＋167＝552。552×24＝13,248。']];
+function mathQ5(){
+  const r=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),k=r(0,6);let a,b,c,d;
+  if(k===0){a=r(100000,999999);b=r(100000,999999);return {a,op:'＋',b,ans:a+b}}
+  if(k===1){a=r(300000,999999);b=r(100000,a-1);return {a,op:'−',b,ans:a-b}}
+  if(k===2){a=r(112,989);b=r(112,989);return {a,op:'×',b,ans:a*b}}
+  if(k===3){b=r(112,989);c=r(112,989);return {a:b*c,op:'÷',b,ans:c}}
+  if(k===4){a=r(23,98);b=r(23,98);c=r(100,a*b-1);return {a:a+' × '+b,op:'−',b:c,ans:a*b-c}}
+  if(k===5){a=r(120,890);b=r(120,890);c=r(13,68);return {a:'（'+a+' ＋ '+b+'）',op:'×',b:c,ans:(a+b)*c}}
+  c=r(12,48);d=r(23,98);a=r(23,98);b=r(12,64);return {a:a+' × '+b+' ＋ '+c*d,op:'÷',b:c,ans:a*b+d};
+}
+// 一の位が同じ、まぎらわしい選択肢にする
+function mathOpts5(ans){const s=new Set([ans]),st=ans>=20000?[100,200,1000,1100,900,10000]:ans>=1000?[10,20,100,110,90,1000]:[10,20,30,100,90];let n=0;while(s.size<4&&n++<200){const v=ans+(Math.random()<.5?-1:1)*st[Math.random()*st.length|0];if(v>0)s.add(v)}return s}
+// ===== 大魔王オメガ：再戦と図鑑 =====
+let rematch=false;
+const omegaWins=()=>S?Number(loadJ('ww_far_omega_'+S.name,0))||0:0;
+const REM={x:(MW/2+6)*T,y:9*T};
+const remOn=()=>z===OMEGA_Z&&!dg&&!ins&&!raidNow&&!arena&&omegaWon()&&!rematch&&!en.some(e=>e.omega);
+const remNear=()=>remOn()&&Math.hypot(S.x+8-REM.x-16,S.y+10-REM.y-16)<34;
+const remAct=gardenAct;
+gardenAct=function(){
+  if(!remNear())return remAct();
+  openM('再戦の祭壇',()=>[{t:'⚔ 大魔王オメガと もう一度たたかう',f:()=>{cM();if(!remOn())return;rematch=true;omegaNext=Date.now()+1500;omegaSaid=false;toast('祭壇が あやしく光りはじめた…！',1500)}},{t:'やめる'}],()=>'Lv600「大魔王オメガ」　勝った回数：'+omegaWins()+'回');
+  return true;
+};
+const remBuild=build;
+build=function(i){remBuild(i);rematch=false};
+const remGround=seaGround;
+seaGround=function(){
+  remGround();if(!remOn())return;
+  const x=REM.x-cx,y=REM.y-cy,p=.5+.5*Math.sin(Date.now()/350);
+  R('#0005',x-3,y+30,40,6);R('#4a3a5a',x-2,y+20,36,13);R('#6a5a80',x,y+15,32,8);R('#c02040',x+13,y+22,6,8);
+  g.globalAlpha=.3+.4*p;R('#ff3060',x+4,y-9,24,24);g.globalAlpha=1;R('#8a1030',x+9,y-5,14,16);R('#ff4a6a',x+11,y-3,10,12);R('#ffc0cc',x+12,y-2,3,4);
+  TX('再戦の祭壇',x+16,y-13,'#ffb0c0',9,'center');if(remNear())TX(TOUCH?'「けん・はなす」で しらべる':'スペースで しらべる',x+16,y+46,'#fff',8,'center');
+};
+// 図鑑：セーブコードの並びは変えずに、いちばん後ろへ足す（見つけた・たおした記録は別に保存）
+DEX.push({lv:600,n:'大魔王オメガ',d:'不明',b:true,omega:1});
+const seenKey=()=>'ww_far_omegaseen_'+S.name;
+let dexFor=null;
+setInterval(()=>{
+  if(!S||mode==='title')return;
+  if(dexFor!==S){dexFor=S;if(omegaWon()){sn.add('大魔王オメガ');df.add('大魔王オメガ')}else if(loadJ(seenKey(),false))sn.add('大魔王オメガ')}
+  if(sn.has('大魔王オメガ')&&!loadJ(seenKey(),false))saveJ(seenKey(),true);
+},700);
+const omegaDex=dexSp;
+dexSp=function(x,y,u,e,f){if(e.omega)omegaDraw(37,46,2.4,{hp:1,mh:1,dark:!f});else omegaDex(x,y,u,e,f)};
 // 1か所でエラーが出ても、ゲーム全体が止まらないようにする
 let errN=0;const errLog=(w,e)=>{if(errN++<20)console.error(w,e)};
 let goodX=0,goodY=0;
