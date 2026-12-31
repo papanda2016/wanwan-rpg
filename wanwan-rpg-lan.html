@@ -53,7 +53,7 @@ body.nf canvas{border:0;border-radius:0}
 <div id="w"><canvas id="c"></canvas>
 <div id="title" class="ov" style="display:flex"><h2>ワンワンRPG</h2><p>ワンワンシティから、ぼうけんに でかけよう！<br>まず ユーザーめいを ひらがなで いれてね</p><input id="nm" maxlength="8" placeholder="ひらがなで 8もじまで" style="width:min(70%,240px);font:inherit;padding:6px;border:2px solid var(--ac);border-radius:8px;background:var(--pn);color:var(--fg);text-align:center"><p>だれで あそぶ？</p><div class="cards" id="cards"></div><div style="margin-top:12px"><input id="cd" placeholder="セーブコードをいれてね" style="width:min(80%,320px);font:inherit;padding:6px;border:2px solid var(--ac);border-radius:8px;background:var(--pn);color:var(--fg)"> <button id="ld" style="font:inherit;padding:6px 10px;border:2px solid var(--ac);border-radius:8px;background:var(--ac);color:#fff;cursor:pointer">つづきから</button> <button id="st" style="font:inherit;padding:6px 10px;border:2px solid var(--ac);border-radius:8px;background:var(--pn);color:var(--fg);cursor:pointer">せってい</button> <button id="tt" style="font:inherit;padding:6px 10px;border:2px solid var(--ac);border-radius:8px;background:var(--pn);color:var(--fg);cursor:pointer"></button><p id="le" style="margin:6px"></p></div></div>
 <div id="ov" class="ov"></div><div id="pty" style="display:none;position:absolute;left:8px;bottom:46px;z-index:7;padding:6px 8px;border:2px solid var(--ac);border-radius:10px;background:var(--pn);color:var(--fg);font-size:12px;line-height:1.5"></div><div id="pm" style="display:none;position:absolute;z-index:9;min-width:150px;padding:8px;border:2px solid var(--ac);border-radius:10px;background:var(--pn);color:var(--fg);font-size:13px;text-align:center"></div><div id="pinv" style="display:none;position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:9;width:min(86%,260px);padding:10px;border:2px solid var(--ac);border-radius:10px;background:var(--pn);color:var(--fg);font-size:13px;text-align:center"></div><div id="frinv" style="display:none;position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:10;width:min(86%,260px);padding:10px;border:2px solid #e99a32;border-radius:10px;background:var(--pn);color:var(--fg);font-size:13px;text-align:center"></div><div id="giftPick" style="display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:12;width:min(88%,300px);max-height:75%;overflow:auto;padding:10px;border:2px solid var(--ac);border-radius:12px;background:var(--pn);color:var(--fg);font-size:13px;text-align:center;box-shadow:0 5px 24px #0006"></div><div id="giftOffer" style="display:none;position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:13;width:min(88%,300px);padding:10px;border:2px solid #e8a52b;border-radius:12px;background:var(--pn);color:var(--fg);font-size:13px;text-align:center;box-shadow:0 5px 24px #0006"></div><div id="menu"></div><div id="toast"><span id="ts"></span></div><div id="feed"></div><div id="chat" style="display:none;position:absolute;left:8px;bottom:8px;gap:4px;z-index:6"><input id="ci" maxlength="30" placeholder="ひとこと（右上に表示）" style="width:min(46vw,230px);font:inherit;font-size:13px;padding:4px 6px;border:2px solid var(--ac);border-radius:8px;background:var(--pn);color:var(--fg)"><button id="cb" style="font:inherit;font-size:13px;padding:4px 10px;border:2px solid #fff;border-radius:8px;background:var(--ac);color:#fff;cursor:pointer">投稿</button></div><button id="sk" style="display:none;position:absolute;right:10px;bottom:10px;font:inherit;font-size:14px;padding:6px 14px;border:2px solid #fff;border-radius:10px;background:var(--ac);color:#fff;cursor:pointer">スキップ（スペース）</button></div>
-<div class="k" id="kk" style="display:none">矢印キー：いどう　スペース：けん　Z：ゆみや　X：どうぐ　C：くるま　F：同乗/降りる　Q：クエスト　G：グランドバトル　1：ダンス　2：ガーン…　3：すいみん　4：ありがとう　5：たすけて！　6：ついてきて　7：そっちはあぶないよ！　8：こんにちは！　9：おはよう！　0：ジャンプ　M：ずかん　E：せってい　P：しゃしん（長押しでアルバム）　L：フレンドの場所　V：さいきょう技　S：セーブ　H：自宅の模様替え　A：ポーズ</div></div><aside id="questPanel" aria-live="polite"><h3>📜 クエスト <span class="qcount" id="qPanelCount"></span></h3><div class="qactive" id="qPanelActive"></div><div class="qitems" id="qPanelItems"></div></aside></div>
+<div class="k" id="kk" style="display:none">矢印キー：いどう　スペース：けん　Z：ゆみや　X：どうぐ　C：くるま　F：同乗/降りる　Q：クエスト　G：グランドバトル　1：ダンス　2：ガーン…　3：すいみん　4：ありがとう　5：たすけて！　6：ついてきて　7：そっちはあぶないよ！　8：こんにちは！　9：おはよう！　0：ジャンプ　M：ずかん　E：せってい　Y：アイテムの説明（どうぐを開いて）　P：しゃしん（長押しでアルバム）　L：フレンドの場所　V：さいきょう技　S：セーブ　H：自宅の模様替え　A：ポーズ</div></div><aside id="questPanel" aria-live="polite"><h3>📜 クエスト <span class="qcount" id="qPanelCount"></span></h3><div class="qactive" id="qPanelActive"></div><div class="qitems" id="qPanelItems"></div></aside></div>
 <div id="tc"><div id="tcl"><button id="tcm">☰<br>メニュー</button><button id="tce">エモート</button></div><button id="thome" type="button">🏠 模様替え</button><div id="tcr"><button data-h="Digit0">ジャンプ</button><button data-h="KeyZ">ゆみ</button><button data-h="Space" class="big">けん<br>はなす</button></div><div id="tmenu"></div></div><div id="joy"><i></i></div>
 <script>
 const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');cv.width=640;cv.height=480;g.scale(2,2);
@@ -576,10 +576,10 @@ for(const b of ebs){if(b.hm&&!cloakOn()){const a=Math.atan2(S.y+8-b.y,S.x+8-b.x)
 pops=pops.filter(p=>(p.l-=dt,p.y-=.3*f,p.l>0));
 if(!arena&&!raidNow&&S.y<-6&&hasUp()){build(z===32?35:z+1);S.y=(MH-2)*T}else if(!arena&&!raidNow&&S.y>MH*T-10&&hasDown()){build(z===35?32:z-1);S.y=T}
 else if(S.y<6&&hasUp()&&!(S.tw>0)&&en.some(e=>e.b&&!e.gh)){S.tw=3;toast('ボスをたおさないと 先にすすめないよ！')}S.tw-=dt;if(gb&&S.tw<=0&&(S.y<=T+4||S.y>=(MH-2)*T-4)&&S.x>(MW/2-4)*T&&S.x<(MW/2+3)*T){S.tw=3;toast('グランドバトルちゅうは でられないよ！')}
-if(lightTree&&z===50&&!dg&&!gb&&!chal&&!mao&&ov([S.x+3,S.y+7,10,8],[lightTree.x*T-34,lightTree.y*T-38,68,82])){if(!S.lightTreeNear){S.lightTreeNear=1;openM('光の樹：行き先を選んで！',()=>ZD.slice(0,50).map((d,i)=>({t:'✨ '+d[0],k:1,f:()=>{cM();trainTo=i;tv='lighttree';mode='train';trainT=1.8;toast('光の樹が輝きだした！ ぶっ飛ぶよ！！',1800)}})).concat([{t:'やめる'}]),()=>'光の樹に触れると、すべての場所へ一瞬で飛んでいけるよ！')} }else if(!lightTree||!ov([S.x+3,S.y+7,10,8],[lightTree.x*T-34,lightTree.y*T-38,68,82]))S.lightTreeNear=0;let nr=0;for(const b of blds)if(ov([S.x+3,S.y+7,10,8],[b.x*T-3,b.y*T-3,b.w*T+6,b.h*T+6])){nr=1;if(!S.near){S.near=1;if(gb||chal||mao)continue;S.y+=b.t==2?0:0;tip='';if(b.t==9){warp(34);toast('おばちゃんの算数講座へようこそ！',2500)}else if(b.t==6)openM('飛行機（1回800G）',()=>[0,13,18,33].map(q=>({t:ZD[q][0],k:1,f:()=>{if(S.gold<800){tip='おかねがたりないよ';return}S.gold-=800;cM();fly(q)}})).concat([{t:'やめる'}]),()=>'1回800G　もっているお金：'+S.gold+'G　'+tip);else if(b.t==5)openM('船（1回250G）',()=>[...vis].filter(q=>q!=z&&q!=13&&q!=14&&q!=15&&q!=33&&!(q>=32)).sort((a,b)=>a-b).map(q=>({t:ZD[q][0]+'（'+(q<=12?50:20)+'びょう）',k:1,f:()=>{if(S.gold<250){tip='おかねがたりないよ';return}S.gold-=250;cM();sail(q)}})).concat([{t:'やめる'}]),()=>'1回250G　もっているお金：'+S.gold+'G　'+tip);else if(b.t==2&&z===47)darkShop();else if(b.t==2)openM('おみせ',()=>IT.filter(i=>!i.keep&&(!i.s2||s2())&&(!i.s3||s3())).map(i=>({t:`${i.n}　${i.p}G<br><small>${i.d}</small>`,k:1,f:()=>buy(i)})).concat([{t:'🪣 水桶　150G<br><small>井戸で水をくめる</small>',k:1,f:()=>{tip=buyBucket(150)}},{t:'💎 ダイヤショップ',k:1,f:diamondShop},{t:'とじる'}]),()=>`もっているお金：${S.gold}G　${tip}`);else if(b.t==10)openM('エンドシティ図書館',()=>LIBRARY_BOOKS.map(book=>({t:'📖 '+book.n,k:1,f:()=>openM(book.n,()=>[{t:'図書館にもどる',k:1,f:()=>{cM();S.near=0}}],()=>book.d)})).concat([{t:'とじる'}]),()=>'ふしぎな物語集が10冊ならんでいるよ。');else openM('えき（のると30秒）',()=>CITY.filter(c=>c!=33&&(c==13?s2():c==18?s3():c==50?vis.has(49)||vis.has(50):vis.has(c))&&c!=z).map(c=>({t:ZD[c][0]+'へ',f:()=>{if(ws.readyState===1)wsSend({type:'ride_dismount_all'});mode='train';tv='train';m0=Math.floor(Math.random()*10);mT0=Date.now();if(S.q==11)S.qp=1;trainT=30;trainTo=c;tE=[];tN=Date.now()/1000+2}})).concat([{t:'やめる'}]))}}
+if(lightTree&&z===50&&!dg&&!gb&&!chal&&!mao&&ov([S.x+3,S.y+7,10,8],[lightTree.x*T-34,lightTree.y*T-38,68,82])){if(!S.lightTreeNear){S.lightTreeNear=1;openM('光の樹：行き先を選んで！',()=>ZD.slice(0,50).map((d,i)=>({t:'✨ '+d[0],k:1,f:()=>{cM();trainTo=i;tv='lighttree';mode='train';trainT=1.8;toast('光の樹が輝きだした！ ぶっ飛ぶよ！！',1800)}})).concat([{t:'やめる'}]),()=>'光の樹に触れると、すべての場所へ一瞬で飛んでいけるよ！')} }else if(!lightTree||!ov([S.x+3,S.y+7,10,8],[lightTree.x*T-34,lightTree.y*T-38,68,82]))S.lightTreeNear=0;let nr=0;for(const b of blds)if(ov([S.x+3,S.y+7,10,8],[b.x*T-3,b.y*T-3,b.w*T+6,b.h*T+6])){nr=1;if(!S.near){S.near=1;if(gb||chal||mao)continue;S.y+=b.t==2?0:0;tip='';if(b.t==9){warp(34);toast('おばちゃんの算数講座へようこそ！',2500)}else if(b.t==6)openM('飛行機（1回800G）',()=>[0,13,18,33].map(q=>({t:ZD[q][0],k:1,f:()=>{if(S.gold<800){tip='おかねがたりないよ';return}S.gold-=800;cM();fly(q)}})).concat([{t:'やめる'}]),()=>'1回800G　もっているお金：'+S.gold+'G　'+tip);else if(b.t==5)openM('船（1回250G）',()=>[...vis].filter(q=>q!=z&&q!=13&&q!=14&&q!=15&&q!=33&&!(q>=32)).sort((a,b)=>a-b).map(q=>({t:ZD[q][0]+'（'+(q<=12?50:20)+'びょう）',k:1,f:()=>{if(S.gold<250){tip='おかねがたりないよ';return}S.gold-=250;cM();sail(q)}})).concat([{t:'やめる'}]),()=>'1回250G　もっているお金：'+S.gold+'G　'+tip);else if(b.t==2&&z===47)darkShop();else if(b.t==2)openM('おみせ',()=>IT.filter(i=>!i.keep&&(!i.s2||s2())&&(!i.s3||s3())).map(i=>({t:`${i.n}　${i.p}G<br><small>${i.d}</small>`,info:'it:'+i.id,k:1,f:()=>buy(i)})).concat([{t:'🪣 水桶　150G<br><small>井戸で水をくめる</small>',k:1,f:()=>{tip=buyBucket(150)}},{t:'💎 ダイヤショップ',k:1,f:diamondShop},{t:'とじる'}]),()=>`もっているお金：${S.gold}G　${tip}`);else if(b.t==10)openM('エンドシティ図書館',()=>LIBRARY_BOOKS.map(book=>({t:'📖 '+book.n,k:1,f:()=>openM(book.n,()=>[{t:'図書館にもどる',k:1,f:()=>{cM();S.near=0}}],()=>book.d)})).concat([{t:'とじる'}]),()=>'ふしぎな物語集が10冊ならんでいるよ。');else openM('えき（のると30秒）',()=>CITY.filter(c=>c!=33&&(c==13?s2():c==18?s3():c==50?vis.has(49)||vis.has(50):vis.has(c))&&c!=z).map(c=>({t:ZD[c][0]+'へ',f:()=>{if(ws.readyState===1)wsSend({type:'ride_dismount_all'});mode='train';tv='train';m0=Math.floor(Math.random()*10);mT0=Date.now();if(S.q==11)S.qp=1;trainT=30;trainTo=c;tE=[];tN=Date.now()/1000+2}})).concat([{t:'やめる'}]))}}
 if(!nr)S.near=0;let hnr=0;for(let q=0;q<hs.length;q++){const h=hs[q];if(ov([S.x+3,S.y+7,10,8],[h.x*T+h.w*T/2-8,(h.y+h.h)*T-4,16,12])){hnr=1;if(!S.hn&&!gb&&!chal&&!mao){S.hn=1;enterHouse(q);return}}}if(!hnr)S.hn=0;if(dEnt&&!gb){if(ov([S.x+3,S.y+7,10,8],[dEnt.x*T-2,(dEnt.y+2)*T-2,3*T+4,10])){if(!S.dn){S.dn=1;if(dg)leaveDun();else enterDun();return}}else S.dn=0}if(ch&&!ch.o&&ov([S.x+3,S.y+7,10,8],[ch.x*T-4,ch.y*T-4,T+8,T+8])){ch.o=1;openChest()}
 if(ws.readyState===1&&netHost&&netRoom===rk()&&(enemySyncT+=dt)>=syncGap){enemySyncT=0;sendWorld()}cx=Math.max(0,Math.min(MW*T-320,S.x+8-160));cy=Math.max(0,Math.min(MH*T-240,S.y+8-120))}
-function diamondShop(){tip='';openM('ダイヤショップ',()=>HATS.filter(q=>(z===47?q.id>=10&&q.id<=13:q.id<=9||(z===49&&q.id>=14))||(S.hats||0)&(1<<q.id)).map(h=>({t:`${h.n}　💎${h.p}${(S.hats||0)&(1<<h.id)?'【もっている】':''}${S.hat===h.id?'【そうび中】':''}`,k:1,f:()=>{S.hats=S.hats||0;if(h.id===6&&!(S.hats&(1<<6))){tip='サンタさんからもらってね';return}if(h.id===7&&!(S.hats&128)){tip='かがみもちスライムを たおすと もらえるよ';return}if(!(S.hats&(1<<h.id))){if((S.dia||0)<h.p){tip='ダイヤがたりないよ';return}S.dia-=h.p;S.hats|=1<<h.id;bought(h.n)}S.hat=h.id;tip=h.n+'をそうびした！'}})).concat([{t:'ぼうしをぬぐ',k:1,f:()=>{S.hat=-1;tip='ぼうしをぬいだ'}},{t:'とじる'}]),()=>`もっているダイヤ：💎${S.dia||0}　${tip}`)}
+function diamondShop(){tip='';openM('ダイヤショップ',()=>HATS.filter(q=>(z===47?q.id>=10&&q.id<=13:q.id<=9||(z===49&&q.id>=14))||(S.hats||0)&(1<<q.id)).map(h=>({t:`${h.n}　💎${h.p}${(S.hats||0)&(1<<h.id)?'【もっている】':''}${S.hat===h.id?'【そうび中】':''}`,info:'hat:'+h.id,k:1,f:()=>{S.hats=S.hats||0;if(h.id===6&&!(S.hats&(1<<6))){tip='サンタさんからもらってね';return}if(h.id===7&&!(S.hats&128)){tip='かがみもちスライムを たおすと もらえるよ';return}if(!(S.hats&(1<<h.id))){if((S.dia||0)<h.p){tip='ダイヤがたりないよ';return}S.dia-=h.p;S.hats|=1<<h.id;bought(h.n)}S.hat=h.id;tip=h.n+'をそうびした！'}})).concat([{t:'ぼうしをぬぐ',k:1,f:()=>{S.hat=-1;tip='ぼうしをぬいだ'}},{t:'とじる'}]),()=>`もっているダイヤ：💎${S.dia||0}　${tip}`)}
 function buy(i){if(S.gold<i.p)tip='おかねがたりないよ';else if((i.s||i.u)&&S.it[i.id]>0)tip='もうもっているよ';else{S.gold-=i.p;S.it[i.id]=(S.it[i.id]||0)+1;if(i.tm)S.rem[i.id]=i.tm;tip='';bought(i.n)}}
 function use(i){tip='';const n=S.it[i.id];if(i.id=='dg'){S.it.dg--;S.dgb=10;tip='次の敵10体はダイヤ入手率30%！'}else if(i.h){if(S.hp>=mh())tip='たいりょくは まんたんだよ';else{S.hp=Math.min(mh(),S.hp+Math.ceil(mh()*i.h));S.it[i.id]--;tip='かいふくした！'}}
 else if(i.id=='m1'){if(z==0)tip='ここはもうワンワンシティだよ';else{S.it.m1--;S.mapT=60;tip='1ぷんごに かえれるよ'}}
@@ -596,7 +596,7 @@ function rM(){const L=mn.gen();mn.L=L;mi=Math.min(mi,L.length-1);$('menu').style
 function cM(){mn=null;$('menu').style.display='none'}
 function pick(){const x=mn.L[mi];if(!x)return;if(x.f)x.f();if(!mn)return;if(x.k)rM();else cM()}
 $('menu').onclick=e=>{const d=e.target.closest('[data-i]');if(d){mi=+d.dataset.i;pick()}};
-function bag(){tip='';openM('どうぐ',()=>{const L=IT.filter(i=>S.it[i.id]>0).map(i=>({t:`${i.n}${isEq(i.id)?'【そうび中】':''}${i.id=='ms'?'【所持中・自動効果】':i.s?(S.ride==i.id?'【のってる】':'')+'　のこり'+(i.id=='c3'?'∞':Math.ceil(S.rem[i.id]/60)+'分'):' x'+S.it[i.id]}`,k:1,f:()=>use(i)}));gardenBag(L);matBag(L);if(gd().fert>0)L.push({t:'🧪 肥料 x'+gd().fert,k:1,f:()=>{tip='育っている植物の前で ボタンを押すと使えるよ'}});gachaBag(L);cafeBag(L);darkBag(L);if(S.grape>0)L.push({t:'🍇 ぶどう x'+S.grape,k:1,f:()=>{S.grape--;tip='ぶどうを食べた。おいしい！（効果はないよ）'}});return L.concat([{t:'とじる'}])},()=>tip||'つかうどうぐを えらんでね')}
+function bag(){tip='';openM('どうぐ',()=>{const L=IT.filter(i=>S.it[i.id]>0).map(i=>({t:`${i.n}${isEq(i.id)?'【そうび中】':''}${i.id=='ms'?'【所持中・自動効果】':i.s?(S.ride==i.id?'【のってる】':'')+'　のこり'+(i.id=='c3'?'∞':Math.ceil(S.rem[i.id]/60)+'分'):' x'+S.it[i.id]}`,info:'it:'+i.id,k:1,f:()=>use(i)}));gardenBag(L);matBag(L);if(gd().fert>0)L.push({t:'🧪 肥料 x'+gd().fert,k:1,f:()=>{tip='育っている植物の前で ボタンを押すと使えるよ'}});gachaBag(L);cafeBag(L);darkBag(L);if(S.grape>0)L.push({t:'🍇 ぶどう x'+S.grape,k:1,f:()=>{S.grape--;tip='ぶどうを食べた。おいしい！（効果はないよ）'}});return L.concat([{t:'とじる'}])},()=>tip||'つかうどうぐを えらんでね')}
 const PARTY_PFX='§PARTY§',PARTY_MS=30*60*1000,PARTY_REWARD=1000;
 let partyEv=null,partyOwner=false,partyBcT=0,partyVenue=null,partyVenueMap=null;const partyClaimed=new Set();
 function partyIsClaimed(id){if(partyClaimed.has(id))return true;try{return localStorage.getItem('wwparty_'+id)==='1'}catch(_){return false}}
@@ -1940,7 +1940,7 @@ function mallMenu(){
     .map(([t,f])=>({t,k:1,f:()=>{if(t.includes('算数')){cM();f()}else f()}})).concat([{t:'とじる'}]),()=>'なんでも そろっているよ！');
 }
 function mallShop(){
-  openM('おみせ',()=>IT.filter(i=>!i.keep&&(!i.s2||s2())&&(!i.s3||s3())).map(i=>({t:`${i.n}　${i.p}G<br><small>${i.d}</small>`,k:1,f:()=>buy(i)})).concat([{t:'🪣 水桶　150G',k:1,f:()=>{tip=buyBucket(150)}},{t:'もどる',k:1,f:mallMenu},{t:'とじる'}]),()=>`もっているお金：${S.gold}G　${tip}`);
+  openM('おみせ',()=>IT.filter(i=>!i.keep&&(!i.s2||s2())&&(!i.s3||s3())).map(i=>({t:`${i.n}　${i.p}G<br><small>${i.d}</small>`,info:'it:'+i.id,k:1,f:()=>buy(i)})).concat([{t:'🪣 水桶　150G',k:1,f:()=>{tip=buyBucket(150)}},{t:'もどる',k:1,f:mallMenu},{t:'とじる'}]),()=>`もっているお金：${S.gold}G　${tip}`);
 }
 function mallStation(){
   openM('えき（のると30秒）',()=>CITY.filter(c=>c!=33&&(c==13?s2():c==18?s3():c==50?vis.has(49)||vis.has(50):vis.has(c))&&c!=z).map(c=>({t:ZD[c][0]+'へ',f:()=>{if(ws.readyState===1)wsSend({type:'ride_dismount_all'});mode='train';tv='train';m0=Math.floor(Math.random()*10);mT0=Date.now();if(S.q==11)S.qp=1;trainT=30;trainTo=c;tE=[];tN=Date.now()/1000+2}})).concat([{t:'もどる',k:1,f:mallMenu},{t:'とじる'}]));
@@ -2535,8 +2535,8 @@ chr=function(c,k,x,y,d,fr){
 function gachaBag(L){
   const G=gc(),say=t=>{tip=t};
   L.push({t:'🪙 ガチャコイン x'+G.coin,k:1,f:()=>say('ガシャポンで使えるよ')});
-  for(const id in G.own){const [n,slot]=ACC[id]||[];if(n)L.push({t:'🎀 '+n+(G.wear[slot]===id?'<br><small>そうび中</small>':''),k:1,f:()=>{G.wear[slot]=G.wear[slot]===id?'':id;gcSave();say(G.wear[slot]?n+'を つけた！':n+'を はずした')}})}
-  for(const id in G.items){const n=G.items[id];if(n>0&&ITEMS[id])L.push({t:ITEMS[id][0]+(id==='car'?'':' x'+n)+(itemOn(id)?'【そうび中】':'')+'<br><small>'+ITEMS[id][1]+'</small>',f:()=>useGacha(id)})}
+  for(const id in G.own){const [n,slot]=ACC[id]||[];if(n)L.push({t:'🎀 '+n+(G.wear[slot]===id?'<br><small>そうび中</small>':''),info:'acc:'+id,k:1,f:()=>{G.wear[slot]=G.wear[slot]===id?'':id;gcSave();say(G.wear[slot]?n+'を つけた！':n+'を はずした')}})}
+  for(const id in G.items){const n=G.items[id];if(n>0&&ITEMS[id])L.push({t:ITEMS[id][0]+(id==='car'?'':' x'+n)+(itemOn(id)?'【そうび中】':'')+'<br><small>'+ITEMS[id][1]+'</small>',info:'item:'+id,f:()=>useGacha(id)})}
 }
 function useGacha(id){
   const G=gc(),use=()=>{G.items[id]--;gcSave()};
@@ -4072,6 +4072,115 @@ upd=function(dt){
   if(at&&!psDoor&&mode==='play'&&!mn&&!paused&&!gb)photoShop();
   psDoor=at;
 };
+// ===== アイテムのくわしい説明：Yキー／スマホは🔍ボタン =====
+const SLOT_NAME={head:'頭',face:'顔',neck:'首',back:'背中',hand:'手',body:'体',mark:'額'};
+// ここに書いてあるものは、一覧の短い説明より くわしい説明を出す
+const DETAIL={
+  'it:m1':'使ってから1分たつと、ワンワンシティに帰れます。待っているあいだも遊べます。','it:m2':'使うとすぐに、ワンワンシティに帰れます。','it:m3':'使うとワンワンシティに帰り、いた場所を覚えます。ワンワンシティでもう一度使うと、元の場所に戻れます。戻ったときに1つ減ります。',
+  'it:c1':'乗ると移動が1.5倍の速さになります。乗った時間の合計が10分になると壊れます。Cキーか「くるま」でも乗れます。','it:c2':'乗ると移動が2倍の速さになります。乗った時間の合計が1時間になると壊れます。Cキーか「くるま」でも乗れます。','it:c3':'乗ると移動が2.5倍の速さになります。時間がたっても壊れません。Cキーか「くるま」でも乗れます。',
+  'it:ms':'持っているだけで、画面の右上にミニマップが出ます。\nピンク：敵　黄色：ボス　白：プレイヤー\nオレンジ：フレンド　青：パーティーの仲間\n使ってもなくなりません。',
+  'it:xp':'5分間、もらえる経験値が1.5倍になります。効果が続いているあいだは、もう1つ使えません。','it:gr':'5分間、体が1.5〜3倍に大きくなります（大きさはランダム）。効果中に使うと、さらに大きくなります（最大8倍）。','it:sm':'5分間、体が半分の大きさになり、敵の攻撃に当たりにくくなります。小さいあいだは、もう1つ使えません。',
+  'it:hu':'最大体力が10ふえます。効果はずっと続き、何回でも使えます。','it:hd':'すぐ近くの敵1体の体力を、いまの4分の1にします。近くに敵がいないと使えず、なくなりません。','it:rs':'そうびすると、移動が1.2倍の速さになります。もう一度使うと、ぬぎます。',
+  'it:cr':'自分のコピーが出てきて、近くの敵と戦ってくれます。\n体力：自分の最大体力の半分\n攻撃力：自分の0.8倍\n1体しか出せません。エリアを移動すると消えます。',
+  'it:sr':'そうび中は、攻撃力が2倍になります。','it:sb':'そうび中は、2秒ごとに体力が3回復します。','it:sg':'そうび中は、最大体力が1.5倍になります。','it:sw':'そうび中は、移動が1.5倍の速さになります。',
+  'it:sk':'そうびしてVキー（スマホはメニューの「最強技」）を押すと、画面の中でいちばん近い敵を一撃で倒します。\nかわりに自分の体力は1になり、スカーフは消えます。ボスには使えません。',
+  'it:sp':'使うと3秒間、攻撃力が5倍になります。そのあいだ、自分と同じレベルか、それより強い敵は攻撃できません。','it:bk':'体力を全回復します。さらに、やられるまで1秒ごとに体力が2ずつ回復し続けます。','it:dg':'次に倒す敵10体が、ダイヤを落とす確率が30%になります（ふだんは5%）。',
+  'it:gs':'そうびすると、体が金色に輝きます。強さは変わりません。隠しミッションでもらえる限定アイテムです。','it:bm':'ロボットが、敵がたくさんいる場所へ走っていって自爆します。まわりの敵に、攻撃力の4倍のダメージを与えます。',
+  'it:stick':'使うことはできません。ショコラシティにいる魔女に話しかけると、わたせます。','it:flash':'使うことはできません。ライトシティにいるお姉さんに話しかけると、わたせます。','it:fish':'体力を全回復します。ショコラシティにいる「のらねこ」にあげることもできます。','it:bread':'体力を最大体力の20%回復します。しば子シティのパンをほしがっているおばあちゃんにあげることもできます。','it:oni1':'体力を全回復します。しば美シティにいる「料理人」にあげることもできます。',
+  'it:egg':'ふしぎなたまごです。今は見守ることしかできません。','it:ban':'使うと、首にバンダナをつけたり、はずしたりできます。強さは変わりません。',
+  'item:egg':'たまごからドラゴンが生まれ、5分間いっしょに戦ってくれます。近くの敵を自分から攻撃します（攻撃力は自分の1.2倍）。','item:car':'くるまの中でいちばん速い乗り物です（ふだんの3.75倍の速さ）。Cキーか「くるま」で乗り降りします。何回でも使えます。',
+  'item:pen':'光るペンライトを手に持ちます。少しずつ暗くなり、10分で光が消えます。','item:berry':'いちご狩り会場に行かなくても、その場でいちご狩り体験ができます。1回使うと1枚なくなります。','item:train':'トレーニング場に行かなくても、その場でトレーニングができます。1回使うと1枚なくなります。',
+  'item:bomb':'足元に爆弾を置きます。10秒後に爆発して、エリア全体の敵に攻撃力の20倍のダメージを与えます。自分はダメージを受けません。','item:carpet':'乗ると、壁や敵の上を飛んで通れます。体当たりのダメージも受けません。Cキーで降ります。壁や敵の真上では降りられません。何回でも使えます。',
+  'item:rocket':'乗ると、壁や敵の上を飛んで通れます。Cキーで降ります。壁や敵の真上では降りられません。何回でも使えます。','item:aokacar':'「すごいくるま」と同じ、ふだんの2.5倍の速さで走れます。Cキーで降ります。何回でも使えます。',
+  'item:bal3':'ふうせんを3つ持って、体が少し浮きます。1時間でしぼみます。強さは変わりません。','item:robot':'ロボットが近くの敵を攻撃してくれます（攻撃力は自分の1.5倍）。100体たおすと壊れます。','item:gun':'1分間、近くの敵に自動でビームを連射します。1発は弱いですが、とても速くうちます。',
+  'item:vr':'ゲームのオープニングを、もう一度見られます。何回使ってもなくなりません。','item:coinS':'使っても何も起きません。交換所で、大きなコインやお金と交換できます。','item:coinB':'使っても何も起きません。交換所で、たくさんのお金と交換できます。',
+  'item:senko':'線香花火に火をつけます。端末をふる・ジャンプする・ダメージを受けると、火が落ちて終わります。','item:sheet':'足元にシートを置きます。5分間、上に乗ると体力が全回復します。シートは自分にだけ見えます。家の中やダンジョンには置けません。',
+  'item:boom':'自分の体力が1になるかわりに、まわりの敵（およそ7マス以内）の体力も1にします。ボスにも効きますが、魔王には効きません。\nレイドと闘技場では使えません。','item:hole':'置いた場所に、まわりの敵（およそ9マス以内）を引き寄せます。ダメージは与えません。1分で消えます。ほかの人にも見えて、効果もあります。',
+  'item:chalk':'そうびして歩くと、光る線をかきます。線で輪を作ると、中の敵全員に攻撃力の15倍のダメージを与えます。\n敵に当たるとチョークは1本消えます。線は12秒で消えます。','item:barrier':'その場にドームをはります。敵も、敵の攻撃も中に入れません。15秒で消えます。ほかの人も中に入って身を守れます。',
+  'item:homing':'そうび中は、矢とファイアボールが近くの敵を追いかけます。ピエロの爆弾は、敵が集まっている場所へ動きます。石の斧などと一緒に使えます。使ってもなくなりません。','item:mobegg':'倒したことがある敵の中から1体が、近くにあらわれます。ボスは出ません。あらわれた敵は、自分にだけ見えます。',
+  'item:axe':'そうび中は、攻撃力が1.1倍になります。使ってもなくなりません。','item:torch':'そうび中は、自分のまわりが明るくなります。夜やダンジョンで便利です。使ってもなくなりません。',
+  'item:shPow':'wanwan-shootingを始めるときに使えます。最初から、たまが5方向・威力2倍になります。ダメージを受けると1段階ずつ弱くなり、Pを取ると戻ります。','item:shBar':'wanwan-shootingを始めるときに使えます。始まってから30秒間、ぜったいにダメージを受けません。','item:shBeam':'wanwan-shootingを始めるときに使えます。プレイ中に1回だけ、Zキー（スマホはビームボタン）でスーパービームをうてます。敵のたまも消せます。','item:shTwin':'wanwan-shootingを始めるときに使えます。自機のコピーが、いっしょに戦ってくれます。3発当たると壊れます。',
+  'acc:cape':'つけると、ジャンプがふだんの2倍以上高くなります。','acc:kabuto':'つけると、最大体力が1.2倍になります。','acc:clear':'つけているあいだ、ほかのプレイヤーからも敵からも見えなくなります。自分の画面では、うすく見えます。敵は追いかけてきませんが、ぶつかるとダメージを受けます。','acc:icerobe':'つけると、自分の画面が うすい水色の膜におおわれます。強さは変わりません。','acc:ghost':'つけるだけで、お化けになれます。強さは変わりません。',
+  'acc:mFire':'つけると、攻撃力が1.2倍になります。','acc:mIce':'攻撃した敵を、1秒間動けなくします。攻撃し続けると、止め続けられます。ボスにも効きます。','acc:mWind':'敵が近づくと、自動で突風が出て、まわりの敵を吹き飛ばします。3秒に1回出ます。','acc:mWater':'攻撃すると、向いている方向に波が飛びます。波は敵を通りぬけて、攻撃力の0.7倍のダメージを与えます。','acc:mGrass':'Oキー（スマホは🌿ボタン）で、草のブーメランを投げます。行きと帰りで1回ずつ当たり、それぞれ攻撃力の0.9倍のダメージを与えます。2個まで同時に投げられます。',
+};
+// 一覧に番号がついていないもの（名前で探す）
+const DETAIL_NAME=[['ガチャコイン','ガチャを1回まわすのに1まい使います。敵を倒すと、5%の確率で手に入ります。'],['水の入った水桶','育てている花にあげられます。花壇の前で使ってください。'],['水桶','井戸で水をくめます。くんだ水は、育てている花にあげられます。'],['いちご','食べると、体力を最大体力の10%回復します。'],['肥料','育っている植物の前でボタンを押すと使えます。成長が2分早くなります。1つの植物に1回だけ使えます。'],
+  ['ゴーレムレンガ','ゴーレムを倒すと手に入る素材です。ネオシティの高価買取店で3000Gで売れます。交換所でも使えます。'],['ゴーレム砂岩','めずらしい素材です。ネオシティの高価買取店で5000Gで売れます。交換所でも使えます。'],['ぶどう','食べられますが、効果はありません。'],['アオカの実・改','体力を全回復します。'],['暗黒の宝玉','持っているだけで、攻撃力が2倍になります。使ってもなくなりません。']];
+const plain=h=>{const e=document.createElement('div');e.innerHTML=String(h).split('<br>')[0];return e.textContent.trim()};
+function itemInfo(x){
+  if(!x)return null;
+  const full=plain(x.t),lines=[];let name=full,text='',key=x.info||'';
+  if(!key&&!/^(とじる|やめる|もどる)/.test(full)){ // お店などは、名前から見つける
+    const t=full.split('→').pop(),hitBy=(list,f)=>list.filter(q=>t.includes(f(q))).sort((a,b)=>f(b).length-f(a).length)[0];
+    const n=hitBy(DETAIL_NAME,q=>q[0]),i=hitBy(IT,q=>q.n),a=hitBy(Object.entries(ACC),q=>q[1][0]),m=hitBy(Object.entries(ITEMS),q=>q[1][0].replace(/^\S+ /,'')),h=hitBy(HATS,q=>q.n);
+    const c=[n&&[n[0].length,'',n],i&&[i.n.length,'it:'+i.id],a&&[a[1][0].length,'acc:'+a[0]],m&&[m[1][0].replace(/^\S+ /,'').length+.5,'item:'+m[0]],h&&[h.n.length,'hat:'+h.id]].filter(Boolean).sort((p,q)=>q[0]-p[0])[0];
+    if(!c)for(const [d] of DRINKS)if(t.includes(d))return {name:'☕ '+d,text:'飲むと、体力を全回復します。',lines:[]};
+    if(!c){const fl=Object.values(FLOWERS).find(f=>t.includes(f.n));return fl?{name:'💐 '+fl.n,text:'花です。花屋さんで、花壇のまわりにかざれます。強さは変わりません。',lines:[]}:null}
+    if(c[2])return {name:c[2][0],text:c[2][1],lines:[]};key=c[1];
+  }
+  const [k,id]=key.split(':');
+  if(k==='it'){const i=IT.find(q=>q.id===id);if(!i)return null;name=i.n;text=DETAIL[key]||i.d;
+    if(i.h&&!DETAIL[key])text='食べると、体力を'+(i.h>=1?'全回復':'最大体力の'+Math.round(i.h*100)+'%回復')+'します。体力がまんたんのときは使えません。';
+    if(i.h&&S)lines.push('いまの自分なら：'+(i.h>=1?mh():Math.min(mh(),Math.ceil(mh()*i.h)))+' 回復');
+    if(i.tm&&id!=='c3'&&S.it[id]>0)lines.push('のこり時間：'+Math.ceil((S.rem[id]??i.tm)/60)+'分');
+    lines.push('持っている数：'+(S.it[id]||0));
+    lines.push('やられたとき：'+(i.keep?'なくなりません':SC.includes(id)||id==='sp'?'必ず消えます':i.tm?'乗っていると なくなります':'落とすことがあります'))}
+  else if(k==='item'){const q=ITEMS[id];if(!q)return null;name=q[0];text=DETAIL[key]||q[1]+'。';lines.push('持っている数：'+(gc().items[id]||0));if(HAND_ITEMS.includes(id))lines.push('手に持つものは、1つだけ そうびできます')}
+  else if(k==='acc'){const q=ACC[id];if(!q)return null;name='🎀 '+q[0].replace(/（(?!パンダ).*）$/,'');text=DETAIL[key]||'見た目を変えるアクセサリーです。強さは変わりません。';lines.push('つける場所：'+SLOT_NAME[q[1]]+'（同じ場所には1つだけ）');if(!gc().own[id])lines.push('まだ持っていません')}
+  else if(k==='hat'){const h=HATS.find(q=>q.id===+id);if(!h)return null;name='🎩 '+h.n;text='見た目を変えるぼうし・かざりです。強さは変わりません。';lines.push('ダイヤショップで そうびできます')}
+  else return null;
+  return {name,text,lines};
+}
+let lookMode=false,infoEl=null;
+function infoClose(){if(infoEl){infoEl.remove();infoEl=null}}
+function infoOpen(x){
+  const v=itemInfo(x);if(!v){toast('これには くわしい説明が ないよ',1500);return}
+  infoClose();infoEl=document.createElement('div');infoEl.id='iteminfo';
+  infoEl.style.cssText='position:fixed;inset:0;z-index:60;background:#0007;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box';
+  const b=document.createElement('div');b.style.cssText='width:min(380px,100%);max-height:82vh;overflow:auto;background:var(--pn);color:var(--fg);border:3px solid var(--ac);border-radius:14px;padding:16px;box-sizing:border-box;line-height:1.7;box-shadow:0 8px 30px #0005';b.setAttribute('role','dialog');b.setAttribute('aria-label',v.name);
+  el(b,'div','🔍 アイテムの説明','font-size:12px;opacity:.75');el(b,'div',v.name,'font-size:18px;font-weight:bold;margin:2px 0 8px;overflow-wrap:anywhere');el(b,'div',v.text,'font-size:14px;white-space:pre-line');
+  if(v.lines.length){const u=el(b,'div',null,'margin-top:10px;padding-top:8px;border-top:2px dashed var(--ac);font-size:13px');for(const t of v.lines)el(u,'div','・'+t)}
+  el(b,'div','見るだけなので、アイテムは減りません','font-size:11px;opacity:.7;margin-top:8px');
+  const c=btn(b,TOUCH?'とじる':'とじる（Yキー）',infoClose,';display:block;margin:12px auto 0');
+  infoEl.appendChild(b);infoEl.onclick=e=>{if(e.target===infoEl)infoClose()};document.body.appendChild(infoEl);c.focus({preventScroll:true});
+}
+addEventListener('keydown',e=>{
+  if(infoEl){e.stopImmediatePropagation();if(['KeyY','Escape','Space','Enter','KeyX'].includes(e.code)){e.preventDefault();if(!e.repeat)infoClose()}return}
+  if(e.code!=='KeyY'||e.repeat||!mn||!mn.L||e.ctrlKey||e.metaKey||/INPUT|TEXTAREA/.test(e.target.tagName||''))return;
+  e.preventDefault();e.stopImmediatePropagation();infoOpen(mn.L[mi]);
+},true);
+// マウスを乗せた行にもカーソルを合わせる
+$('menu').addEventListener('mousemove',e=>{
+  if(TOUCH||!mn)return;const d=e.target.closest('div[data-i]');if(!d||+d.dataset.i===mi)return;
+  mi=+d.dataset.i;for(const q of $('menu').querySelectorAll('div[data-i]'))q.classList.toggle('on',q===d);
+});
+// 🔍：押してからアイテムをタップすると、使わずに説明を見る
+function lookToggle(){
+  if(!S||mode!=='play')return;
+  if(!mn){lookMode=true;bag()}else{lookMode=!lookMode;rM()}
+}
+const lookM=rM;
+rM=function(){
+  lookM();if(!mn)return;
+  const isBag=mn.title==='どうぐ';
+  if(!TOUCH){if(isBag)$('menu').querySelector('h3').insertAdjacentHTML('afterend','<small>Yキー：くわしい説明を見る</small>');return}
+  if(!isBag&&!lookMode)return;
+  const b=document.createElement('button');b.type='button';b.textContent=lookMode?'🔍 しらべる：ON（タップしても使いません）':'🔍 しらべる：OFF';b.setAttribute('aria-pressed',lookMode);
+  b.style.cssText='font:inherit;font-size:13px;margin:2px 0 6px;padding:8px 12px;border:2px solid var(--ac);border-radius:999px;color:'+(lookMode?'#fff':'var(--fg)')+';background:'+(lookMode?'var(--ac)':'var(--pn)');
+  b.onclick=e=>{e.stopPropagation();lookToggle()};$('menu').querySelector('h3').after(b);
+};
+const lookC=cM;
+cM=function(){lookMode=false;lookC()};
+const lookPick=pick;
+pick=function(){
+  const x=mn&&mn.L[mi];
+  if(lookMode&&x&&!/^(とじる|やめる|もどる)/.test(plain(x.t))){rM();infoOpen(x);return}
+  lookPick();
+};
+{const b=document.createElement('button');b.type='button';b.textContent='🔍';b.setAttribute('aria-label','アイテムをしらべる');
+  b.style.cssText='width:38px;height:38px;border-radius:50%;border:2px solid var(--ac);background:var(--pn);font-size:17px;padding:0;opacity:.75;touch-action:manipulation;display:none';
+  b.addEventListener('click',e=>{e.stopPropagation();b.blur();lookToggle()});for(const ev of ['pointerdown','touchstart'])b.addEventListener(ev,e=>e.stopPropagation(),{passive:true});
+  $('camb').prepend(b);setInterval(()=>{const v=TOUCH?'block':'none';if(b.style.display!==v)b.style.display=v},500)}
 // 1か所でエラーが出ても、ゲーム全体が止まらないようにする
 let errN=0;const errLog=(w,e)=>{if(errN++<20)console.error(w,e)};
 let goodX=0,goodY=0;
