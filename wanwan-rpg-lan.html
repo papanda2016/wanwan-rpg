@@ -53,7 +53,7 @@ body.nf canvas{border:0;border-radius:0}
 <div id="w"><canvas id="c"></canvas>
 <div id="title" class="ov" style="display:flex"><h2>ワンワンRPG</h2><p>ワンワンシティから、ぼうけんに でかけよう！<br>まず ユーザーめいを ひらがなで いれてね</p><input id="nm" maxlength="8" placeholder="ひらがなで 8もじまで" style="width:min(70%,240px);font:inherit;padding:6px;border:2px solid var(--ac);border-radius:8px;background:var(--pn);color:var(--fg);text-align:center"><p>だれで あそぶ？</p><div class="cards" id="cards"></div><div style="margin-top:12px"><input id="cd" placeholder="セーブコードをいれてね" style="width:min(80%,320px);font:inherit;padding:6px;border:2px solid var(--ac);border-radius:8px;background:var(--pn);color:var(--fg)"> <button id="ld" style="font:inherit;padding:6px 10px;border:2px solid var(--ac);border-radius:8px;background:var(--ac);color:#fff;cursor:pointer">つづきから</button> <button id="st" style="font:inherit;padding:6px 10px;border:2px solid var(--ac);border-radius:8px;background:var(--pn);color:var(--fg);cursor:pointer">せってい</button> <button id="tt" style="font:inherit;padding:6px 10px;border:2px solid var(--ac);border-radius:8px;background:var(--pn);color:var(--fg);cursor:pointer"></button><p id="le" style="margin:6px"></p></div></div>
 <div id="ov" class="ov"></div><div id="pty" style="display:none;position:absolute;left:8px;bottom:46px;z-index:7;padding:6px 8px;border:2px solid var(--ac);border-radius:10px;background:var(--pn);color:var(--fg);font-size:12px;line-height:1.5"></div><div id="pm" style="display:none;position:absolute;z-index:9;min-width:150px;padding:8px;border:2px solid var(--ac);border-radius:10px;background:var(--pn);color:var(--fg);font-size:13px;text-align:center"></div><div id="pinv" style="display:none;position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:9;width:min(86%,260px);padding:10px;border:2px solid var(--ac);border-radius:10px;background:var(--pn);color:var(--fg);font-size:13px;text-align:center"></div><div id="frinv" style="display:none;position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:10;width:min(86%,260px);padding:10px;border:2px solid #e99a32;border-radius:10px;background:var(--pn);color:var(--fg);font-size:13px;text-align:center"></div><div id="giftPick" style="display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:12;width:min(88%,300px);max-height:75%;overflow:auto;padding:10px;border:2px solid var(--ac);border-radius:12px;background:var(--pn);color:var(--fg);font-size:13px;text-align:center;box-shadow:0 5px 24px #0006"></div><div id="giftOffer" style="display:none;position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:13;width:min(88%,300px);padding:10px;border:2px solid #e8a52b;border-radius:12px;background:var(--pn);color:var(--fg);font-size:13px;text-align:center;box-shadow:0 5px 24px #0006"></div><div id="menu"></div><div id="toast"><span id="ts"></span></div><div id="feed"></div><div id="chat" style="display:none;position:absolute;left:8px;bottom:8px;gap:4px;z-index:6"><input id="ci" maxlength="30" placeholder="ひとこと（右上に表示）" style="width:min(46vw,230px);font:inherit;font-size:13px;padding:4px 6px;border:2px solid var(--ac);border-radius:8px;background:var(--pn);color:var(--fg)"><button id="cb" style="font:inherit;font-size:13px;padding:4px 10px;border:2px solid #fff;border-radius:8px;background:var(--ac);color:#fff;cursor:pointer">投稿</button></div><button id="sk" style="display:none;position:absolute;right:10px;bottom:10px;font:inherit;font-size:14px;padding:6px 14px;border:2px solid #fff;border-radius:10px;background:var(--ac);color:#fff;cursor:pointer">スキップ（スペース）</button></div>
-<div class="k" id="kk" style="display:none">矢印キー：いどう　スペース：けん　Z：ゆみや　X：どうぐ　C：くるま　F：同乗/降りる　Q：クエスト　G：グランドバトル　1：ダンス　2：ガーン…　3：すいみん　4：ありがとう　5：たすけて！　6：ついてきて　7：そっちはあぶないよ！　8：こんにちは！　9：おはよう！　0：ジャンプ　M：ずかん　E：せってい　Y：アイテムの説明（どうぐを開いて）　P：しゃしん（長押しでアルバム）　D：どうが（長押しのあいだ）　L：フレンドの場所　V：さいきょう技　S：セーブ　H：自宅の模様替え　A：ポーズ</div></div><aside id="questPanel" aria-live="polite"><h3>📜 クエスト <span class="qcount" id="qPanelCount"></span></h3><div class="qactive" id="qPanelActive"></div><div class="qitems" id="qPanelItems"></div></aside></div>
+<div class="k" id="kk" style="display:none">矢印キー：いどう　スペース：けん　Z：ゆみや　X：どうぐ　C：くるま　F：同乗/降りる　Q：クエスト　G：グランドバトル　1：ダンス　2：ガーン…　3：すいみん　4：ありがとう　5：たすけて！　6：ついてきて　7：そっちはあぶないよ！　8：こんにちは！　9：おはよう！　0：ジャンプ　M：ずかん　E：せってい　Y：アイテムの説明（どうぐを開いて）　P：しゃしん（長押しでアルバム）　L：フレンドの場所　V：さいきょう技　S：セーブ　H：自宅の模様替え　A：ポーズ</div></div><aside id="questPanel" aria-live="polite"><h3>📜 クエスト <span class="qcount" id="qPanelCount"></span></h3><div class="qactive" id="qPanelActive"></div><div class="qitems" id="qPanelItems"></div></aside></div>
 <div id="tc"><div id="tcl"><button id="tcm">☰<br>メニュー</button><button id="tce">エモート</button></div><button id="thome" type="button">🏠 模様替え</button><div id="tcr"><button data-h="Digit0">ジャンプ</button><button data-h="KeyZ">ゆみ</button><button data-h="Space" class="big">けん<br>はなす</button></div><div id="tmenu"></div></div><div id="joy"><i></i></div>
 <script>
 const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');cv.width=640;cv.height=480;g.scale(2,2);
@@ -801,7 +801,7 @@ function applyUi(){
   uiStyle.textContent='#onl,#hud,#kk,#questPanel,#menu,#toast,#feed,#chat,#sk,#zoomb,#camb,#pty,#pinv,#frinv,#giftPick,#giftOffer,#floc,#dmbox,#bought,#pm>*,#tc button{zoom:'+UIS[uiI][0]+'}#menu{z-index:20;max-height:98%}#toast{z-index:30}body,#gameLayout{align-items:safe center;justify-content:safe center}#gameLayout{max-height:none}';
 }
 applyUi();
-function setM(){openM('せってい',()=>[hdItem(),{t:'画面演出レベル：<b>'+FXN[fxl]+'</b><br><small>'+FXD[fxl]+'</small>',k:1,f:()=>{fxl=(fxl+1)%3;try{localStorage.setItem('wwfx',fxl)}catch(e){}}},...(S?[{t:'キャラの色：<b>'+COLORS[S.k][myCol(S.k)][0]+'</b>',k:1,f:()=>{colSaved[S.k]=(myCol(S.k)+1)%COLORS[S.k].length;try{localStorage.setItem('ww_colors',JSON.stringify(colSaved))}catch(_){}}}]:[]),{t:'フレンドのオンライン通知：<b>'+(pushToken?'ON':'OFF')+'</b><br><small>'+pushNote+'</small>',k:1,f:togglePush},{t:'自分がオンラインになったら通知を送る：<b>'+(sendNotice?'ON':'OFF')+'</b><br><small>通知をONにしているフレンドに知らせる</small>',k:1,f:()=>{sendNotice=!sendNotice;try{localStorage.setItem('ww_sendnotice',sendNotice?'1':'0')}catch(_){}syncFriends()}},{t:'他の人の名前・レベル：<b>'+(showNames?'ON':'OFF')+'</b>',k:1,f:()=>{showNames=!showNames;saveJ('ww_shownames',showNames)}},{t:'名前・レベルの高さ：<b>'+nameH+'</b><br><small>0〜10（0がいつもの高さ）</small>',k:1,f:()=>{nameH=(nameH+1)%11;saveJ('ww_nameh',nameH)}},{t:'UIのサイズ：<b>'+UIS[uiI][1]+'（'+Math.round(UIS[uiI][0]*100)+'%）</b><br><small>文字・ボタン・メニューの大きさ</small>',k:1,f:()=>{uiI=(uiI+1)%UIS.length;try{localStorage.setItem('ww_uisize',uiI)}catch(_){}applyUi()}},{t:'ゲーム画面のわく線：<b>'+(frameOn?'ON':'OFF')+'</b><br><small>画面のまわりの線を 出す／消す</small>',k:1,f:()=>{frameOn=!frameOn;try{localStorage.setItem('wwframe',frameOn?'1':'0')}catch(e){}applyFrame()}},...(S&&mode==='play'?[{t:'プレイヤー名を変える<br><small>いま：'+S.name+'</small>',f:()=>{cM();renamePlayer()}}]:[]),...(raidNow?[{t:'レイドから出る',f:()=>{cM();warp(raidArea(raidNow.z))}}]:[]),{t:'とじる'}],()=>'えらぶたびに 重量→普通→軽量 とかわるよ')}
+function setM(){openM('せってい',()=>[...(vidDay()?[hdItem()]:[]),{t:'画面演出レベル：<b>'+FXN[fxl]+'</b><br><small>'+FXD[fxl]+'</small>',k:1,f:()=>{fxl=(fxl+1)%3;try{localStorage.setItem('wwfx',fxl)}catch(e){}}},...(S?[{t:'キャラの色：<b>'+COLORS[S.k][myCol(S.k)][0]+'</b>',k:1,f:()=>{colSaved[S.k]=(myCol(S.k)+1)%COLORS[S.k].length;try{localStorage.setItem('ww_colors',JSON.stringify(colSaved))}catch(_){}}}]:[]),{t:'フレンドのオンライン通知：<b>'+(pushToken?'ON':'OFF')+'</b><br><small>'+pushNote+'</small>',k:1,f:togglePush},{t:'自分がオンラインになったら通知を送る：<b>'+(sendNotice?'ON':'OFF')+'</b><br><small>通知をONにしているフレンドに知らせる</small>',k:1,f:()=>{sendNotice=!sendNotice;try{localStorage.setItem('ww_sendnotice',sendNotice?'1':'0')}catch(_){}syncFriends()}},{t:'他の人の名前・レベル：<b>'+(showNames?'ON':'OFF')+'</b>',k:1,f:()=>{showNames=!showNames;saveJ('ww_shownames',showNames)}},{t:'名前・レベルの高さ：<b>'+nameH+'</b><br><small>0〜10（0がいつもの高さ）</small>',k:1,f:()=>{nameH=(nameH+1)%11;saveJ('ww_nameh',nameH)}},{t:'UIのサイズ：<b>'+UIS[uiI][1]+'（'+Math.round(UIS[uiI][0]*100)+'%）</b><br><small>文字・ボタン・メニューの大きさ</small>',k:1,f:()=>{uiI=(uiI+1)%UIS.length;try{localStorage.setItem('ww_uisize',uiI)}catch(_){}applyUi()}},{t:'ゲーム画面のわく線：<b>'+(frameOn?'ON':'OFF')+'</b><br><small>画面のまわりの線を 出す／消す</small>',k:1,f:()=>{frameOn=!frameOn;try{localStorage.setItem('wwframe',frameOn?'1':'0')}catch(e){}applyFrame()}},...(S&&mode==='play'?[{t:'プレイヤー名を変える<br><small>いま：'+S.name+'</small>',f:()=>{cM();renamePlayer()}}]:[]),...(raidNow?[{t:'レイドから出る',f:()=>{cM();warp(raidArea(raidNow.z))}}]:[]),{t:'とじる'}],()=>'えらぶたびに 重量→普通→軽量 とかわるよ')}
 $('st').onclick=setM;
 function web(x,y,d,s){g.globalAlpha=.9;const c='#f4f4ff';for(let i=0;i<s;i++){R(c,x+d*i,y,1,1);R(c,x,y+i,1,1);R(c,x+d*i,y+i,1,1);R(c,x+d*i,y+Math.round(i/2),1,1);R(c,x+d*Math.round(i/2),y+i,1,1)}for(const r of[s*.4,s*.7])for(let a=0;a<=90;a+=12){const rad=a*Math.PI/180;R(c,x+d*Math.round(r*Math.cos(rad)),y+Math.round(r*Math.sin(rad)),1,1)}g.globalAlpha=1}
 function nb(x,y,w,h,pl){return pl&&!gb&&npcs.some(n=>ov([x,y,w,h],[n.x+3,n.y+7,10,8]))}
@@ -3013,7 +3013,7 @@ function renderPhoto(q,p,img){
 function openAlbum(){
   if(!S||mode!=='play')return;
   const box=panel('album','アルバム'),list=photos();
-  el(box,'div',list.length?'写真をえらぶと、デコレーションやダウンロードができます（'+list.length+'/'+PHOTO_MAX+'）':'まだ写真がありません。Pキーか 📷ボタンで撮ってね（動画は Dキーか 🎥ボタンを 長おし）','font-size:13px;margin-bottom:8px');
+  el(box,'div',list.length?'写真をえらぶと、デコレーションやダウンロードができます（'+list.length+'/'+PHOTO_MAX+'）':'まだ写真がありません。Pキーか 📷ボタンで撮ってね'+(vidDay()?'（動画は Dキーか 🎥ボタンを 長おし）':''),'font-size:13px;margin-bottom:8px');
   const grid=el(box,'div',null,'display:flex;flex-wrap:wrap;gap:8px;justify-content:center');
   [...list].reverse().forEach(p=>{const c=el(grid,'canvas',null,'width:150px;height:auto;border:2px solid var(--ac);border-radius:8px;cursor:pointer;background:#000');c.width=640;c.height=480;c.tabIndex=0;c.setAttribute('role','button');c.setAttribute('aria-label',p.video?'動画':'写真');
     const img=new Image();img.onload=()=>{const q=c.getContext('2d');renderPhoto(q,p,img);if(p.video){q.fillStyle='#000a';q.beginPath();q.arc(320,240,70,0,7);q.fill();q.fillStyle='#fff';q.beginPath();q.moveTo(295,200);q.lineTo(365,240);q.lineTo(295,280);q.fill()}};img.src=p.src;c.onclick=()=>openPhoto(p.id)});
@@ -5226,6 +5226,7 @@ setInterval(()=>{
 },200);
 // ===== 動画：Dキー（🎥ボタン）を押しているあいだ撮る。こまは IndexedDB、一覧は写真と同じアルバム =====
 const vidMem=new Map();
+const vidDay=()=>['01-01','10-31','12-31'].includes(new Date(Date.now()+324e5).toISOString().slice(5,10));
 let vidHd=false;try{vidHd=localStorage.getItem('ww_hdvid')==='1'}catch(_){}
 function hdItem(){return{t:'高度な動画：<b>'+(vidHd?'ON':'OFF')+'</b><br><small>'+(vidHd?'最長60秒・きれいな画質':'最長15秒・ふつうの画質')+'</small>',k:1,f:()=>{
   if(!vidHd&&!confirm('高度な動画をONにしますか？動きが重くなる場合があります。'))return;
@@ -5240,7 +5241,7 @@ const vidGet=id=>vidMem.has(id)?Promise.resolve(vidMem.get(id)):vidDB('readonly'
 const vidDel=id=>{vidMem.delete(id);vidDB('readwrite',s=>s.delete(id)).catch(()=>{})};
 const vidOK=()=>S&&!panelName&&['play','dex','intro','dead'].includes(mode);
 function vidStart(){
-  if(vidRec)return;
+  if(vidRec||!vidDay())return;
   if(!vidOK()){toast('いまは 動画を とれないよ',2000);return}
   if(photos().length>=PHOTO_MAX){toast('アルバムが いっぱいだよ（'+PHOTO_MAX+'こ）。いらない写真や動画を けしてね',3500);return}
   const hd=vidHd,max=hd?60:15,fps=hd?12:8,c=cvs(hd?640:320,hd?480:240),q=c.getContext('2d'),th=cvs(320,240),tag=document.createElement('div');
@@ -5248,7 +5249,7 @@ function vidStart(){
   cv.parentElement.appendChild(tag);
   const r=vidRec={frames:[],tag,t0:Date.now()};
   const shot=()=>{
-    if(!vidOK()||Date.now()-r.t0>=max*1000){vidStop();return}
+    if(!vidDay()||!vidOK()||Date.now()-r.t0>=max*1000){vidStop();return}
     q.drawImage(cv,0,0,c.width,c.height);r.frames.push(c.toDataURL('image/jpeg',hd?.92:.7));if(!r.thumb){th.getContext('2d').drawImage(cv,0,0,320,240);r.thumb=th.toDataURL('image/jpeg',.8)}
     tag.textContent='🔴 録画中 '+Math.floor((Date.now()-r.t0)/1000)+'/'+max+'秒';
   };
@@ -5264,8 +5265,8 @@ function vidStop(){
   vidDB('readwrite',s=>s.put(data,id)).then(add,()=>{vidMem.set(id,data);add();toast('このブラウザでは 動画は ページを閉じると 消えるよ',4000)});
 }
 const vidCancel=()=>{clearTimeout(vidWait);vidWait=0;vidStop()};
-const vidPress=()=>{if(!vidWait&&!vidRec)vidWait=setTimeout(()=>{vidWait=0;vidStart()},300)};
-addEventListener('keydown',e=>{if(e.code!=='KeyD'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA/.test(e.target.tagName)||!S||panelName)return;e.preventDefault();vidPress()});
+const vidPress=()=>{if(vidDay()&&!vidWait&&!vidRec)vidWait=setTimeout(()=>{vidWait=0;vidStart()},300)};
+addEventListener('keydown',e=>{if(e.code!=='KeyD'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA/.test(e.target.tagName)||!S||panelName||!vidDay())return;e.preventDefault();vidPress()});
 addEventListener('keyup',e=>{if(e.code==='KeyD')vidCancel()});
 addEventListener('blur',vidCancel);document.addEventListener('visibilitychange',()=>{if(document.hidden)vidCancel()});
 {
@@ -5276,6 +5277,11 @@ addEventListener('blur',vidCancel);document.addEventListener('visibilitychange',
   b.addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
   b.addEventListener('click',e=>{e.stopPropagation();b.blur()});b.addEventListener('contextmenu',e=>e.preventDefault());
   box.appendChild(b);
+  const help=' 　D：どうが（長押しのあいだ）'.slice(1),show=()=>{const on=vidDay();b.style.display=on?'':'none';
+    const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+    for(let n;(n=w.nextNode());){const t=n.nodeValue;if(!t.includes('P：しゃしん（長押しでアルバム）')||n.parentElement.tagName==='SCRIPT')continue;
+      const has=t.includes(help);if(on&&!has)n.nodeValue=t.replace('P：しゃしん（長押しでアルバム）','P：しゃしん（長押しでアルバム）'+help);else if(!on&&has)n.nodeValue=t.replace(help,'')}};
+  show();setInterval(show,1000);
 }
 // ---- 動画の再生とデコレーション（フレームと画面フィルターだけ） ----
 function openVideo(p){
