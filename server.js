@@ -396,17 +396,31 @@ function broadcastRoom(roomKey, obj, excludeWs = null) {
 }
 
 function findClientById(playerId) {
+  // 再読み込みの直後は、切れかけの古い接続が残っていることがあるので、新しい方を使う
+  let found = null;
   for (const [ws, info] of clients.entries()) {
-    if (info.id === playerId && ws.readyState === WebSocket.OPEN) {
-      return { ws, info };
-    }
+    if (info.id === playerId && ws.readyState === WebSocket.OPEN) found = { ws, info };
   }
-  return null;
+  return found;
+}
+
+// オンライン人数：同じ人の接続が2つ残っていても1人と数える
+function onlineCount() {
+  return new Set([...clients.values()].map((c) => c.id).filter(Boolean)).size;
+}
+
+// 同じIDの古い接続に返事があるか確かめて、なければ切る（別のタブで本当に遊んでいる場合は残す）
+function dropStale(newWs, playerId) {
+  for (const [ws, info] of clients) {
+    if (ws === newWs || info.id !== playerId) continue;
+    ws.isAlive = false;
+    try { ws.ping(); } catch (_) {}
+    setTimeout(() => { if (!ws.isAlive) ws.terminate(); }, 4000);
+  }
 }
 
 function broadcastOnlineCount() {
-  const activeCount = [...clients.values()].filter((c) => !!c.id).length;
-  broadcastAll({ type: 'online_count', n: activeCount });
+  broadcastAll({ type: 'online_count', n: onlineCount() });
 }
 
 function electRoomHost(roomKey) {
@@ -527,7 +541,7 @@ function formatTimeHHMM(ts) {
 }
 
 wss.on('connection', (ws) => {
-  safeSend(ws, { type: 'online_count', n: [...clients.values()].filter((c) => !!c.id).length });
+  safeSend(ws, { type: 'online_count', n: onlineCount() });
   ws.isAlive = true;
   ws.on('pong', () => {
     ws.isAlive = true;
@@ -607,7 +621,7 @@ wss.on('connection', (ws) => {
       if (typeof msg.lv === 'number' && Number.isFinite(msg.lv)) info.lv = Math.max(1, Math.min(9999, Math.floor(msg.lv)));
       info.z = Number.isFinite(Number(msg.z)) ? Math.max(0, Math.min(999, Math.floor(Number(msg.z)))) : 0;
       info.dg = msg.dg ? 1 : 0;
-      info.acc = msg.acc && typeof msg.acc === 'object' ? { face: String(msg.acc.face || '').slice(0, 8), neck: String(msg.acc.neck || '').slice(0, 8), back: String(msg.acc.back || '').slice(0, 8), head: String(msg.acc.head || '').slice(0, 8), hand: String(msg.acc.hand || '').slice(0, 8), seat: String(msg.acc.seat || '').slice(0, 3), bal: String(msg.acc.bal || '').slice(0, 2), balf: Number(msg.acc.balf) || 0, pen: Number(msg.acc.pen) || 0 } : null;
+      info.acc = msg.acc && typeof msg.acc === 'object' ? { face: String(msg.acc.face || '').slice(0, 8), neck: String(msg.acc.neck || '').slice(0, 8), back: String(msg.acc.back || '').slice(0, 8), head: String(msg.acc.head || '').slice(0, 8), hand: String(msg.acc.hand || '').slice(0, 8), body: String(msg.acc.body || '').slice(0, 8), mark: String(msg.acc.mark || '').slice(0, 8), seat: String(msg.acc.seat || '').slice(0, 3), bal: String(msg.acc.bal || '').slice(0, 2), balf: Number(msg.acc.balf) || 0, pen: Number(msg.acc.pen) || 0 } : null;
       info.col = Math.max(0, Math.min(9, Math.floor(Number(msg.col) || 0)));
       if (info.id) board.seen[info.id] = Date.now();
       if (firstJoin) for (const owner of info.tokens?.keys() || []) setImmediate(notifyOnline, ws, info, owner);
@@ -680,6 +694,7 @@ wss.on('connection', (ws) => {
       info.ridingWith = msg.ridingWith && typeof msg.ridingWith === 'string' ? msg.ridingWith.slice(0, 32) : null;
 
       if (firstJoin) {
+        dropStale(ws, info.id);
         broadcastOnlineCount();
         const removed = pendingFriendRemovals.get(info.id);
         if (removed && removed.size) {
@@ -804,6 +819,7 @@ wss.on('connection', (ws) => {
           type: 'enemy_state',
           room: roomKey,
           enemy,
+          fz: msg.fz ? 1 : 0, // 氷の紋章：1秒動けなくする
         });
       }
       return;
@@ -953,7 +969,7 @@ wss.on('connection', (ws) => {
     }
 
     if (msg.type === 'online_list') {
-      const players = [...clients.values()].filter((c) => !!c.id)
+      const players = [...new Map([...clients.values()].filter((c) => !!c.id).map((c) => [c.id, c])).values()]
         .map((c) => ({ name: c.name, lv: c.lv, z: parseInt(c.room, 10), me: c.id === info.id }));
       safeSend(ws, { type: 'online_list', players });
       return;
@@ -1079,8 +1095,7 @@ wss.on('connection', (ws) => {
     if (String(msg.type).startsWith('admin_') && !checkAdmin(ws, msg.password)) return;
 
     if (msg.type === 'admin_list_players') {
-      const list = [...clients.values()]
-        .filter((c) => !!c.id)
+      const list = [...new Map([...clients.values()].filter((c) => !!c.id).map((c) => [c.id, c])).values()]
         .map((c) => ({ id: c.id, name: c.name, lv: c.lv }));
       safeSend(ws, { type: 'admin_player_list', players: list });
       return;
@@ -1131,7 +1146,9 @@ wss.on('connection', (ws) => {
     leaveRaidQueues(ws);
 
     if (info) {
-      if (info.id) {
+      // 同じ人の新しい接続があるときは、パーティーなどを片付けない（再読み込みで古い接続が切れただけ）
+      const rejoined = [...clients.values()].some((c) => c.id === info.id);
+      if (info.id && !rejoined) {
         // 切断したプレイヤーが関係する未処理のフレンド申請を片付ける。
         pendingFriendRequests.delete(info.id);
         for (const [targetId, requests] of pendingFriendRequests) {
