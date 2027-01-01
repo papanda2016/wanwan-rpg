@@ -3008,7 +3008,7 @@ function renderPhoto(q,p,img){
   q.clearRect(0,0,640,480);q.drawImage(img,0,0,640,480);
   if(p.mono){const d=q.getImageData(0,0,640,480),a=d.data;for(let i=0;i<a.length;i+=4){const v=a[i]*.3+a[i+1]*.59+a[i+2]*.11;a[i]=a[i+1]=a[i+2]=v}q.putImageData(d,0,0)}
   photoFilter(q,p,img);
-  drawFrame(q,p.frame,p);for(const s of p.stamps)drawStamp(q,s.t,s.x,s.y,s.s);
+  drawFrame(q,p.frame,p);for(const s of p.stamps){if(s.t==='draw')stroke(q,s);else if(s.t==='neon'){q.save();q.translate(s.x,s.y);neonText(q,s.s||'ネオン',s.col||'#ff3fd0');q.restore()}else drawStamp(q,s.t,s.x,s.y,s.s)}
 }
 function openAlbum(){
   if(!S||mode!=='play')return;
@@ -3030,9 +3030,10 @@ function openPhoto(id){
   const fr=myFrames(p);pick(row('フレーム'),fr.map(i=>FRAMES[i]),fr.indexOf(p.frame),i=>{p.frame=fr[i];save();redraw()});
   const fl=myFilters(p);pick(row('画面'),['ノーマル','モノクロ',...fl.map(f=>f[1])],p.filter?2+fl.findIndex(f=>f[0]===p.filter):p.mono?1:0,i=>{p.mono=i===1;p.filter=i>1?fl[i-2][0]:'';if(needsMask(p.filter)&&!p.mask)toast('この写真は ぼかせないよ。新しく撮った写真で使ってね',3000);save();redraw()});
   const sr=row('スタンプ・シール（えらんでから写真をタップ）');
-  const sts=myStamps();pick(sr,sts.map(v=>v[1]),-1,i=>{stamp=sts[i][0];if(isTextStamp(stamp)){stampText=askStampText();if(!stampText){stamp='';toast('文字を かいてから 写真をタップしてね',2000)}}});
-  c.onclick=e=>{if(!stamp){toast('スタンプを えらんでね',1500);return}if(p.stamps.length>=30){toast('スタンプは 30こまでだよ',1500);return}
-    const r=c.getBoundingClientRect();const sx=Math.round((e.clientX-r.left)*640/r.width),sy=Math.round((e.clientY-r.top)*480/r.height),text=isTextStamp(stamp);p.stamps.push({t:stamp,x:text?textX(stamp,stampText,sx):sx,y:sy,...(text?{s:stampText}:{})});save();redraw()};
+  const sts=myStamps();let opt;pick(sr,sts.map(v=>v[1]),-1,i=>{stamp=sts[i][0];stampOpt(opt,c,stamp);if(isTextStamp(stamp)){stampText=askStampText();if(!stampText){stamp='';toast('文字を かいてから 写真をタップしてね',2000)}}});
+  opt=el(sr,'div');drawPad(c,p,()=>stamp==='draw',save,redraw);
+  c.onclick=e=>{if(stamp==='draw')return;if(!stamp){toast('スタンプを えらんでね',1500);return}if(p.stamps.filter(s=>s.t!=='draw').length>=30){toast('スタンプは 30こまでだよ',1500);return}
+    const r=c.getBoundingClientRect();const sx=Math.round((e.clientX-r.left)*640/r.width),sy=Math.round((e.clientY-r.top)*480/r.height),text=isTextStamp(stamp);p.stamps.push({t:stamp,x:text?textX(stamp,stampText,sx):sx,y:sy,...(text?{s:stampText}:{}),...(stamp==='neon'?{col:pen.neon}:{})});save();redraw();if(stamp==='brush'&&document.fonts)document.fonts.load(TEXT_FONT.brush,stampText).then(redraw,()=>{})};
   btn(sr,'↩ 1つ戻す',()=>{p.stamps.pop();save();redraw()});btn(sr,'ぜんぶ消す',()=>{p.stamps=[];save();redraw()});
   const act=el(box,'div',null,'margin-top:14px');
   btn(act,'⬇ ダウンロード（png）',()=>c.toBlob(b=>{const a=document.createElement('a'),url=URL.createObjectURL(b);a.href=url;a.download='wanwan-'+id+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000)},'image/png'),';background:var(--ac);font-weight:bold');
@@ -3719,7 +3720,7 @@ FILTERS.push(['illust','イラスト風'],['invert','色反転'],['bblur','明�
 const FILTER_1000=['bblur','monoinv','illmono'];
 SHOP_STAMPS.push(['oni','🍙 おにぎり'],['sun','☀ 太陽'],['moon','🌙 月'],['earth','🌏 地球'],['txt','🔤 文字（自由入力）'],['dragon','🐉 ドラゴン'],['txtC','⚡ かっこいい文字（自由入力）'],['txtK','🎀 かわいい文字（自由入力）'],['maou','👿 魔王']);
 const STAMP_PRICE={dragon:300,txtC:300,txtK:300,maou:500};
-const isTextStamp=t=>t==='txt'||t==='txtC'||t==='txtK';
+const isTextStamp=t=>['txt','txtC','txtK','neon','brush'].includes(t);
 const TEXT_MAX=12;
 function askStampText(){
   const v=prompt('写真に入れる文字を かいてね（'+TEXT_MAX+'文字まで）','');
@@ -3768,7 +3769,7 @@ drawStamp=function(q,t,x,y,s){
 };
 // ---- フィルター ----
 const FX={bblur:['blur','bright'],monoinv:['mono','invert'],illmono:['illust','mono']};
-const needsMask=f=>f==='blur'||f==='bblur';
+const needsMask=f=>f==='blur'||f==='bblur'||f==='darkblur';
 const oneFilter=photoFilter;
 photoFilter=function(q,p,img){for(const f of FX[p.filter]||[p.filter])if(f&&fxOne(q,p,img,f)===false)return};
 function fxOne(q,p,img,f){
@@ -3951,8 +3952,9 @@ function photoShop(){
     const d=el(grid,'div',null,'width:138px;border:2px solid var(--ac);border-radius:10px;padding:6px;box-sizing:border-box');
     const c=el(d,'canvas',null,'display:block;margin:0 auto;width:'+w+'px;height:auto;border:0;border-radius:6px;background:'+(w<100?'var(--ac)':'#000'));c.width=w<100?80:640;c.height=w<100?80:480;paint(c.getContext('2d'));
     el(d,'div',name,'font-size:13px;margin-top:4px');
-    const b=btn(d,psHas(id)?'もっている':price+'Gで買う',()=>{if(psHas(id))return;if(S.gold<price){toast('おかねがたりないよ',2000);return}S.gold-=price;psAdd(id);autoSave();b.textContent='もっている';b.disabled=true;b.style.opacity=.6;show();toast(name+'を 買った！',1800)},';padding:6px 8px;font-size:13px');
+    const b=btn(d,psHas(id)?'もっている':price+'Gで買う',()=>{if(psHas(id)||(SEASON[id]&&!SEASON[id].ok()))return;if(S.gold<price){toast('おかねがたりないよ',2000);return}S.gold-=price;psAdd(id);autoSave();b.textContent='もっている';b.disabled=true;b.style.opacity=.6;show();toast(name+'を 買った！',1800)},';padding:6px 8px;font-size:13px');
     if(psHas(id)){b.disabled=true;b.style.opacity=.6}
+    const se=SEASON[id];if(se&&!psHas(id)){el(d,'div',se.t,'font-size:11px;color:#d0203c');if(!se.ok()){b.textContent='いまは買えない';b.disabled=true;b.style.opacity=.5;b.onclick=null}}
   };
   const sec=t=>{el(box,'h3',t,'margin:16px 0 6px');return el(box,'div',null,'display:flex;flex-wrap:wrap;gap:8px;justify-content:center')};
   const frames=(price,ids)=>{const s=sec('フレーム（'+price+'G）');for(const i of ids)card(s,FRAMES[i],price,'f'+i,q=>renderPhoto(q,{frame:i,stamps:[]},shot),120,90)};
@@ -5327,6 +5329,121 @@ function openVideo(p){
     },';background:var(--ac);font-weight:bold');
     const link=el(box,'div');
   });
+}
+// ===== 写真ショップの追加商品（フレーム・フィルター・シール） =====
+const F19=FRAMES.length;
+FRAMES.push('かっこいい','ベリーキュート','ビリビリ電流','あけましておめでとう','メリークリスマス');
+NEW_FRAMES[0][1].push(F19,F19+1,F19+2);NEW_FRAMES[1][1].push(F19+3,F19+4);
+const jstMD=()=>new Date(Date.now()+324e5).toISOString().slice(5,10);
+const SEASON={['f'+(F19+3)]:{t:'お正月（1/1〜1/3）だけ買えるよ',ok:()=>['01-01','01-02','01-03'].includes(jstMD())},['f'+(F19+4)]:{t:'クリスマス（12/24・25）だけ買えるよ',ok:()=>['12-24','12-25'].includes(jstMD())}};
+const addFrame=drawFrame;
+drawFrame=function(q,n,p){
+  if(!(n>=F19))return addFrame(q,n,p);
+  const W=640,H=480,k=n-F19,band=(c,B)=>{q.fillStyle=c;q.beginPath();q.rect(0,0,W,H);q.rect(B,B,W-B*2,H-B*2);q.fill('evenodd')},line=(c,w,d)=>{q.strokeStyle=c;q.lineWidth=w;q.strokeRect(d,d,W-d*2,H-d*2)};
+  const poly=(c,a)=>{q.fillStyle=c;q.beginPath();a.forEach(([x,y],i)=>i?q.lineTo(x,y):q.moveTo(x,y));q.closePath();q.fill()};
+  const dot=(c,x,y,r)=>{q.fillStyle=c;q.beginPath();q.arc(x,y,r,0,7);q.fill()};
+  const star=(c,x,y,r,m=5,in2=.45)=>poly(c,[...Array(m*2)].map((_,i)=>{const a=i*Math.PI/m-Math.PI/2,d=i&1?r*in2:r;return[x+Math.cos(a)*d,y+Math.sin(a)*d]}));
+  const edge=(step,d,f)=>{let i=0;for(let x=step/2;x<W;x+=step){f(x,d,i++);f(x,H-d,i++)}for(let y=d+step;y<H-d-step/2;y+=step){f(d,y,i++);f(W-d,y,i++)}};
+  const title=(s,y,c,o)=>{q.font='900 34px sans-serif';q.textAlign='center';q.textBaseline='middle';q.lineJoin='round';q.lineWidth=9;q.strokeStyle=o;q.strokeText(s,W/2,y);q.fillStyle=c;q.fillText(s,W/2,y)};
+  q.save();
+  if(k===0){band('#0c0e18',38);
+    for(const [sx,sy] of [[1,1],[-1,-1],[1,-1],[-1,1]]){q.save();q.translate(sx>0?0:W,sy>0?0:H);q.scale(sx,sy);poly('#e0203c',[[0,0],[190,0],[150,22],[60,22],[22,60],[22,140],[0,170]]);poly('#2a7aff',[[0,0],[110,0],[90,10],[10,10],[10,90],[0,110]]);star('#fff',36,36,22,4,.25);q.restore()}
+    line('#cfd8e8',4,38);line('#e0203c',2,32)}
+  if(k===1){band('#ffd3e6',42);line('#ff5a9a',5,42);edge(22,42,(x,y)=>dot('#fff',x,y,6));
+    edge(74,19,(x,y,i)=>{if(i%2){poly('#ff2f5e',[[x-13,y-7],[x,y-11],[x+13,y-7],[x+7,y+9],[x,y+15],[x-7,y+9]]);poly('#3fae55',[[x-10,y-10],[x-3,y-9],[x,y-16],[x+3,y-9],[x+10,y-10],[x,y-5]]);for(const [a,b] of [[-6,-2],[5,0],[0,6]])dot('#ffe58a',x+a,y+b,1.6)}else{dot('#ff6aa8',x-6,y-3,8);dot('#ff6aa8',x+6,y-3,8);poly('#ff6aa8',[[x-14,y],[x+14,y],[x,y+14]]);dot('#fff',x-7,y-6,2.5)}})}
+  if(k===2){band('#0b1240',36);
+    const bolt=(x0,y0,x1,y1,seed,c,w)=>{const L=Math.hypot(x1-x0,y1-y0),m=Math.round(L/18),nx=-(y1-y0)/L,ny=(x1-x0)/L;q.strokeStyle=c;q.lineWidth=w;q.beginPath();for(let i=0;i<=m;i++){const o=i&&i<m?((i&1?1:-1)*(5+(i*seed)%9)):0;q.lineTo(x0+(x1-x0)*i/m+nx*o,y0+(y1-y0)*i/m+ny*o)}q.stroke()};
+    q.lineJoin='miter';for(const [c,w] of [['#3fd8ff66',12],['#ffe23f',5],['#fff',2]])for(const [a,b,e,f,sd] of [[18,18,622,18,7],[18,462,622,462,11],[18,18,18,462,5],[622,18,622,462,13]])bolt(a,b,e,f,sd,c,w);
+    for(const [x,y] of [[36,36],[604,36],[36,444],[604,444]]){dot('#3fd8ff55',x,y,30);poly('#ffe23f',[[x+6,y-26],[x-14,y+4],[x-2,y+4],[x-8,y+26],[x+15,y-6],[x+2,y-6]])}}
+  if(k===3){band('#c81e32',44);line('#ffd54a',5,44);line('#ffd54a',3,6);
+    edge(64,23,(x,y,i)=>{if(y>400&&x>100&&x<540)return;for(let j=0;j<5;j++){const a=j*1.257;dot(i%3?'#fff':'#ffb6c8',x+Math.cos(a)*9,y+Math.sin(a)*9,7)}dot('#ffd54a',x,y,5)});
+    for(const x of [52,588]){for(const [a,h] of [[-16,66],[0,88],[16,52]]){q.fillStyle='#3f9a4a';q.fillRect(x+a-7,H-14-h,14,h);poly('#c8f0a8',[[x+a-7,H-14-h],[x+a+7,H-22-h],[x+a+7,H-14-h]])}q.fillStyle='#d8a050';q.fillRect(x-30,H-40,60,34);q.fillStyle='#8a5a20';for(const b of [-32,-18])q.fillRect(x-30,H+b,60,4)}
+    title('あけましておめでとう',H-26,'#fff','#8a0f1e')}
+  if(k===4){band('#0f6a3a',44);line('#e0203c',8,44);line('#fff',2,38);
+    edge(47,20,(x,y,i)=>{if(y>400&&x>120&&x<520)return;if(i%3===0){dot('#e0203c',x,y,11);dot('#ffd54a',x,y-12,4)}else{q.strokeStyle='#fff';q.lineWidth=2.5;q.beginPath();for(let j=0;j<3;j++){const a=j*1.047;q.moveTo(x-Math.cos(a)*11,y-Math.sin(a)*11);q.lineTo(x+Math.cos(a)*11,y+Math.sin(a)*11)}q.stroke()}});
+    for(const x of [54,586]){q.fillStyle='#8a5a2b';q.fillRect(x-7,H-26,14,18);for(let j=0;j<3;j++)poly('#2fae5a',[[x,H-112+j*24],[x-26-j*9,H-70+j*22],[x+26+j*9,H-70+j*22]]);star('#ffd54a',x,H-114,13);for(const [a,b,c] of [[-10,-66,'#ff4a6a'],[12,-50,'#ffd54a'],[-18,-36,'#5ac8ff']])dot(c,x+a,H+b,4)}
+    title('メリークリスマス',H-26,'#fff','#b0102a')}
+  q.restore();
+};
+// ---- フィルター ----
+const TINT={cRed:['赤',[255,60,60]],cBlue:['青',[60,110,255]],cYellow:['黄',[255,220,40]],cGreen:['緑',[50,200,80]],cPurple:['紫',[165,70,235]]};
+for(const id in TINT)FILTERS.push([id,TINT[id][0]]);
+FILTERS.push(['illinv','イラスト風&色反転'],['pasdark','パステルカラー&暗め'],['darkblur','暗め&背景ぼかし']);
+FILTER_1000.push('illinv','pasdark','darkblur');
+Object.assign(FX,{illinv:['illust','invert'],pasdark:['pastel','dark'],darkblur:['blur','dark']});
+const tintOne=fxOne;
+fxOne=function(q,p,img,f){
+  const c=TINT[f];if(!c)return tintOne(q,p,img,f);
+  const d=q.getImageData(0,0,640,480),v=d.data;
+  for(let i=0;i<v.length;i+=4){const l=(v[i]*.3+v[i+1]*.59+v[i+2]*.11)/255*.85+.3;for(let j=0;j<3;j++)v[i+j]=v[i+j]*.4+c[1][j]*l*.6}
+  q.putImageData(d,0,0);
+};
+// ---- シール ----
+const NPC_ST={npcR:['赤色の服','#e23b3b'],npcB:['青色の服','#2f6fe0'],npcY:['黄色の服','#f2c81e'],npcG:['緑色の服','#3fae55'],npcP:['紫色の服','#9a55d0']};
+for(const id in NPC_ST)SHOP_STAMPS.push([id,'🧍 NPC・'+NPC_ST[id][0]]);
+SHOP_STAMPS.push(['neon','💡 ネオン文字（自由入力・色）'],['brush','🖌 筆文字（自由入力）'],['draw','✏️ 手書きイラスト'],['npcHero','🗡 NPC・元勇者']);
+Object.assign(STAMP_PRICE,{neon:300,brush:300,draw:300,npcHero:500});
+TEXT_FONT.neon='bold 42px "Hiragino Maru Gothic ProN","Zen Maru Gothic","Noto Sans JP",sans-serif';
+TEXT_FONT.brush='52px "Yuji Syuku","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif';
+{const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Yuji+Syuku&display=swap';document.head.appendChild(l)}
+function npcStamp(q,id){
+  const hero=id==='npcHero',sh=hero?'#3a5a9a':NPC_ST[id][1],hr=hero?'#d8d8e0':'#6b4a2b',r=[];
+  if(hero)r.push(['#c8283c',1,8,14,7]);
+  r.push(['#5a4a6a',4,14,3,2],['#5a4a6a',9,14,3,2],[sh,3,8,10,6],['#ffd9b5',4,1,8,7],[hr,3,0,10,3],[hr,3,2,1,3],[hr,12,2,1,3],['#222222',5,5,2,2],['#222222',9,5,2,2],['#ffd9b5',1,9,2,4],['#ffd9b5',13,9,2,4]);
+  if(hero)r.push(['#ffd36a',3,2,10,1],['#e23b3b',7,2,2,1],['#d84a4a',3,8,10,2],['#f4f4f4',6,7,4,2],['#eef2fa',15,0,2,9],['#ffd36a',13,9,6,1],['#8a5a2b',15,10,2,3]);
+  pixStamp(q,r,5,8,8);
+}
+const addStamp=drawStamp;
+drawStamp=function(q,t,x,y,s){
+  const own=NPC_ST[t]||t==='npcHero'||t==='neon'||t==='draw';
+  if(!own&&t!=='brush')return addStamp(q,t,x,y,s);
+  q.save();q.translate(x,y);
+  if(NPC_ST[t]||t==='npcHero')npcStamp(q,t);
+  else if(t==='neon')neonText(q,s||'ネオン','#ff3fd0');
+  else if(t==='brush')drawText(q,t,s||'筆');
+  else{q.lineCap=q.lineJoin='round';for(const [c,w] of [['#fff',13],['#ff5a9a',6]]){q.strokeStyle=c;q.lineWidth=w;q.beginPath();q.moveTo(-34,14);q.bezierCurveTo(-18,-40,0,30,10,-8);q.bezierCurveTo(16,-30,30,-16,34,10);q.stroke()}}
+  q.restore();
+};
+function neonText(q,s,col){
+  q.save();q.font=TEXT_FONT.neon;q.textAlign='center';q.textBaseline='middle';q.lineJoin='round';
+  q.lineWidth=14;q.strokeStyle='rgba(8,6,24,.6)';q.strokeText(s,0,0);
+  q.shadowColor=col;q.strokeStyle=col;q.lineWidth=7;for(const b of [28,14,6]){q.shadowBlur=b;q.strokeText(s,0,0)}
+  q.shadowBlur=4;q.fillStyle='#fff';q.fillText(s,0,0);q.restore();
+}
+const addText=drawText;
+drawText=function(q,t,s){
+  if(t!=='brush')return addText(q,t,s);
+  q.font=TEXT_FONT.brush;q.textAlign='center';q.textBaseline='middle';q.lineJoin='round';
+  q.rotate(-.04);q.lineWidth=11;q.strokeStyle='#fffaf0';q.strokeText(s,0,0);q.fillStyle='#14100e';q.fillText(s,0,0);q.lineWidth=1.6;q.strokeStyle='#14100e';q.strokeText(s,0,0);
+  const w=q.measureText(s).width/2;q.fillStyle='#c8283c';q.fillRect(w+4,8,16,16);q.fillStyle='#fff';q.fillRect(w+9,13,6,6);
+};
+function stroke(q,s,from=0){
+  q.save();q.lineCap=q.lineJoin='round';q.strokeStyle=q.fillStyle=s.col;q.lineWidth=s.w;const a=s.pts;
+  if(a.length===1){q.beginPath();q.arc(a[0][0],a[0][1],s.w/2,0,7);q.fill()}else{q.beginPath();for(let i=from;i<a.length;i++)i>from?q.lineTo(a[i][0],a[i][1]):q.moveTo(a[i][0],a[i][1]);q.stroke()}
+  q.restore();
+}
+// アルバムで使う：色えらびと、指（マウス）で描く
+const pen={neon:'#ff3fd0',col:'#ff3b5c',w:8};
+function stampOpt(box,c,stamp){
+  box.replaceChildren();c.style.touchAction=stamp==='draw'?'none':'manipulation';
+  if(stamp!=='neon'&&stamp!=='draw')return;
+  const key=stamp==='neon'?'neon':'col';
+  el(box,'div',stamp==='neon'?'ネオンの色（えらんでから写真をタップ）':'ペンの色と太さ（写真の上を なぞって描いてね）','font-size:13px;margin-top:6px');
+  const inp=el(box,'input',null,'width:52px;height:34px;border:2px solid var(--ac);border-radius:8px;vertical-align:middle;margin:4px');inp.type='color';inp.value=pen[key];inp.setAttribute('aria-label','色');inp.oninput=()=>pen[key]=inp.value;
+  for(const v of ['#ff3b5c','#ff9a2a','#ffe23f','#3fd86a','#3fd8ff','#3a6aff','#b45aff','#ff3fd0','#ffffff','#111111']){const b=el(box,'button','',`width:28px;height:28px;border-radius:50%;border:2px solid #8888;background:${v};margin:3px;vertical-align:middle;padding:0`);b.type='button';b.setAttribute('aria-label','色 '+v);b.onclick=()=>{pen[key]=inp.value=v}}
+  if(stamp==='draw'){const d=el(box,'div');const bs=[[4,'細い'],[8,'ふつう'],[16,'太い']].map(([w,n])=>{const b=btn(d,n,()=>{pen.w=w;mk()});b._w=w;return b});const mk=()=>bs.forEach(b=>b.style.background=b._w===pen.w?'var(--ac)':'var(--pn)');mk()}
+}
+function drawPad(c,p,isDraw,save,redraw){
+  const q=c.getContext('2d');let cur=null;
+  const pos=e=>{const r=c.getBoundingClientRect();return[Math.round((e.clientX-r.left)*640/r.width),Math.round((e.clientY-r.top)*480/r.height)]};
+  c.addEventListener('pointerdown',e=>{
+    if(!isDraw())return;e.preventDefault();
+    if(p.stamps.filter(s=>s.t==='draw').length>=100){toast('手書きは 100本までだよ',1500);return}
+    try{c.setPointerCapture(e.pointerId)}catch(_){}cur={t:'draw',col:pen.col,w:pen.w,pts:[pos(e)]};p.stamps.push(cur);stroke(q,cur);
+  });
+  c.addEventListener('pointermove',e=>{if(!cur)return;const a=pos(e),b=cur.pts.at(-1);if(Math.hypot(a[0]-b[0],a[1]-b[1])<4||cur.pts.length>=400)return;cur.pts.push(a);stroke(q,cur,cur.pts.length-2)});
+  const end=()=>{if(!cur)return;cur=null;save();redraw()};
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(ev,end);
 }
 // 1か所でエラーが出ても、ゲーム全体が止まらないようにする
 let errN=0;const errLog=(w,e)=>{if(errN++<20)console.error(w,e)};
