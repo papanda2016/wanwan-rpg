@@ -480,7 +480,9 @@ else if(k=='autumn'){pick(1,1,150,(x,y)=>L.push({t:'lf',x,y,c:['#e8751a','#c43a1
 else{pick(1,1,140,(x,y)=>L.push({t:'sp',x,y,w:6+(r()*12|0),h:3+(r()*4|0)}));pick(2,2,6,(x,y)=>L.push({t:'sm',x,y}))}
 return L}
 function seaGround(){if(ins||dg||z!==0)return;const d=nowD(),k=seaKind(d);if(decoKey!==k){decoKey=k;decoItems=decoBuild(k)}
+const wx_=weather();
 for(const q of decoItems){const x=Math.round(q.x-cx),y=Math.round(q.y-cy);if(x<-70||x>330||y<-50||y>250)continue;
+if((q.t=='pd'&&wx_!=='rain')||((q.t=='sp'||q.t=='sm')&&wx_!=='snow'))continue;
 if(q.t=='st'){R('#0002',x+4,y+34,24,4);R('#7a4a22',x+13,y+22,6,16);R('#ff9ec4',x+8,y+14,16,10);R('#ffb3d1',x+2,y+6,28,16);R('#ffc9de',x+6,y,20,12);R('#fff',x+8,y+6,3,3);R('#fff',x+20,y+10,3,3);R('#ff7fb0',x+14,y+4,3,3)}
 else if(q.t=='pt')R(q.c,x,y,2,2);
 else if(q.t=='pd'){g.globalAlpha=.6;R('#8fb8e8',x,y+4,q.w,4);R('#cfe6ff',x+2,y+5,Math.max(2,q.w-6),1);g.globalAlpha=1}
@@ -494,9 +496,7 @@ if(tr&&d.m==12&&d.d==31){const rem=Math.max(0,(24-d.h)*3600-d.mi*60-d.s),x=tr.x*
 function seaSky(){if(ins)return;const d=nowD();
 if(!dg){const h=d.h;if(h>=6&&h<11)R('rgba(255,255,225,.11)',0,0,320,240);else if(h>=18||h<6)R('rgba(12,18,72,.36)',0,0,320,240)}
 if(dg||z!==0)return;const k=seaKind(d),ms=Date.now();
-if(k=='rain'){R('rgba(25,40,80,.3)',0,0,320,240);g.globalAlpha=.7;for(let i=0;i<150;i++)R('#d6e8ff',((i*37.7+ms*.06)%340)-10,((i*91.3+ms*.5)%250)-10,1,7);g.globalAlpha=1}
-else if(k=='snow'){R('rgba(235,245,255,.14)',0,0,320,240);for(let i=0;i<90;i++){const s=i%3?2:3;R('#fff',((i*53.1+Math.sin(ms/900+i)*8+ms*.01)%330)-5,((i*71.7+ms*.03)%250)-5,s,s)}}
-else if(k=='sakura'){for(let i=0;i<70;i++)R(i%2?'#ffc0dc':'#ff9ecb',((i*47.3+Math.sin(ms/700+i)*10+ms*.02)%335)-8,((i*83.1+ms*.025)%250)-5,2,2)}
+if(k=='sakura'){for(let i=0;i<70;i++)R(i%2?'#ffc0dc':'#ff9ecb',((i*47.3+Math.sin(ms/700+i)*10+ms*.02)%335)-8,((i*83.1+ms*.025)%250)-5,2,2)}
 else if(k=='autumn'){for(let i=0;i<50;i++)R(['#e8751a','#c43a1a','#e8b01a'][i%3],((i*61.7+Math.sin(ms/800+i)*12+ms*.012)%335)-8,((i*77.3+ms*.03)%250)-5,3,2)}
 const fwOn=!window.__nyRun&&((d.m==1&&d.d==1&&d.h==0&&d.mi<10&&window.__nyDone)||window.__fw);
 if(d.m==12&&d.d==31&&d.h==23&&d.mi==59&&d.s>=50)TX(String(60-d.s),160,86,'#ffe066',40,'center');
@@ -2331,6 +2331,7 @@ function boardFill(){
   const d=new Date(Date.now()+324e5),wd=d.getUTCDay();
   const sec=t=>{const s=el(box,'div',null,'margin:10px auto;max-width:340px;border:2px solid var(--ac);border-radius:12px;padding:8px');el(s,'b',t);return s};
   el(sec('今日の日付'),'div',d.getUTCFullYear()+'年'+(d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日（'+'日月火水木金土'[wd]+'）');
+  el(sec('お天気'),'div','今日：'+wxLabel(weather())+'　／　明日：'+wxLabel(weather(1)));
   const r=sec('今日開催中のレイド（8:00〜20:00）');
   for(const [k,v] of Object.entries(RAIDS))if(v[0].includes(wd)&&!isSuper(k))el(r,'div',ZD[raidArea(+k)][0]+'：Lv'+v[1]+' '+v[2],'font-size:13px');
   const r2=sec('スーパーボスレイド（いつでも開催）');for(const [k,v] of Object.entries(SUPERS))el(r2,'div',ZD[raidArea(+k)][0]+'：Lv'+v.lv+' '+v.n,'font-size:13px');
@@ -5539,6 +5540,68 @@ drawStamp=function(q,t,x,y,s){
   const C=['#ff4a6a','#ffd23f','#3fae55','#3fa8ff'];
   for(let i=0;i<4;i++){q.save();q.rotate(i*Math.PI/2);q.beginPath();q.moveTo(0,0);q.lineTo(0,-36);q.quadraticCurveTo(24,-34,24,-22);q.closePath();q.strokeStyle='#fff';q.lineWidth=6;q.stroke();q.fillStyle=C[i];q.fill();q.restore()}
   q.fillStyle='#fff';q.beginPath();q.arc(0,0,6,0,7);q.fill();q.fillStyle='#555';q.beginPath();q.arc(0,0,3,0,7);q.fill();q.restore();
+};
+// ===== 日替わりの天気と、時間帯で変わる家の窓 =====
+const WX_NAME={sunny:'晴れ',clear:'快晴',cloudy:'曇り',rain:'雨',snow:'雪'},WX_ICON={sunny:'🌤',clear:'☀️',cloudy:'☁️',rain:'☔',snow:'⛄'};
+// 日付だけで決まるので、みんな同じ天気になる。冬（12〜2月）と6月は雨（冬は雪）が多い
+function weatherOf(y,m,d){
+  let h=y*10000+m*100+d;h=Math.imul(h^(h>>>16),0x45d9f3b);h=Math.imul(h^(h>>>16),0x45d9f3b);h=(h^(h>>>16))>>>0;
+  const n=h%100,winter=m===12||m<=2,wet=winter||m===6;
+  const [a,b,c]=wet?[20,30,45]:[40,65,85];
+  return n<a?'sunny':n<b?'clear':n<c?'cloudy':winter?'snow':'rain';
+}
+const weather=(add=0)=>{const n=nowD(),q=new Date(n.y,n.m-1,n.d+add,12);return weatherOf(q.getFullYear(),q.getMonth()+1,q.getDate())};
+const wxLabel=w=>WX_ICON[w]+' '+WX_NAME[w];
+// 天気が出ないところ（塔・洞窟・建物の中・異次元）
+const noSky=i=>i===11||(i>=24&&i<=30)||(i>=34&&i<=41)||(i>=57&&i<=60);
+function wxDraw(){
+  if(dg||noSky(z))return;
+  const w=weather(),ms=Date.now(),h=nowD().h,day=h>=6&&h<18;
+  if(w==='clear'){if(day){R('rgba(255,250,190,.17)',0,0,320,240);const sun=g.createRadialGradient(0,0,0,0,0,130);sun.addColorStop(0,'rgba(255,255,255,.55)');sun.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=sun;g.fillRect(0,0,130,130);g.globalAlpha=.8;for(let i=0;i<9;i++)if((ms/400+i*2.3|0)%5===0)R('#fff',(i*113+37)%310,(i*71+29)%225,2,2);g.globalAlpha=1}}
+  else if(w==='cloudy'){R('rgba(55,62,82,.22)',0,0,320,240);g.globalAlpha=.1;for(let i=0;i<4;i++){const x=((i*131+ms*.008)%520)-140,y=(i*67)%200;g.fillStyle='#223';g.beginPath();g.ellipse(x+55,y+18,62,22,0,0,7);g.ellipse(x+48,y+6,34,24,0,0,7);g.fill()}g.globalAlpha=1}
+  else if(w==='rain'){R('rgba(20,32,70,.34)',0,0,320,240);g.globalAlpha=.7;for(let i=0;i<150;i++)R('#d6e8ff',((i*37.7+ms*.06)%340)-10,((i*91.3+ms*.5)%250)-10,1,7);g.globalAlpha=1}
+  else if(w==='snow'){R('rgba(40,55,95,.2)',0,0,320,240);for(let i=0;i<110;i++){const s=i%3?2:3;R('#fff',((i*53.1+Math.sin(ms/900+i)*8+ms*.01)%330)-5,((i*71.7+ms*.03)%250)-5,s,s)}}
+}
+// 20:01〜21:00 は明かり、21:01〜5:00 は消灯、5:01〜20:00 はいつも通り
+function lightMode(){const n=nowD(),t=n.h*60+n.mi;return t>=1201&&t<=1260?'on':t>=1261||t<=300?'off':''}
+// 天気予報お姉さんの家：ワンワンシティで、中心からいちばん はなれた家
+function wxHouse(){if(z!==0||dg)return -1;let best=-1,bd=-1;hs.forEach((h,i)=>{if(h.m)return;const d=Math.hypot(h.x+h.w/2-MW/2,h.y+h.h/2-MH/2);if(d>bd){bd=d;best=i}});return best}
+function houseWindows(h,x,y){
+  const w=h.w*T,hh=h.h*T;
+  if(dg)return [];
+  if(isNeo(z))return [[x+5,y+18,w-10,5]];
+  const L=[[x+5,y+T*1.5,8,8],[x+w-13,y+T*1.5,8,8]];
+  if(h.m)for(let q=0;q<4;q++){const wx=x+22+q*((w-52)/3);L.push([wx,y+T*1.6,10,12]);if(q==0||q==3)L.push([wx,y+T*3.3,10,12])}
+  return L;
+}
+function houseNight(){
+  const mode_=lightMode(),wi=wxHouse();
+  if(!mode_&&wi<0)return;
+  if(raidNow||arena)return;
+  const ocx=cx,ocy=cy;zoomCam();g.save();g.scale(zoom,zoom);
+  hs.forEach((h,i)=>{
+    const x=h.x*T-cx,y=h.y*T-cy;if(x>VW||x+h.w*T<0||y>VH+20||y+h.h*T<0)return;
+    if(mode_)for(const [a,b,c,d] of houseWindows(h,x,y)){
+      if(mode_==='on'){g.globalAlpha=.28;R('#ffd850',a-4,b-4,c+8,d+8);g.globalAlpha=1;R('#ffe680',a,b,c,d);R('#fffbe0',a+1,b+1,c-2,2);if(d>6)R('#a0673a',a+(c>>1)-1,b,1,d)}
+      else{R('#141a2e',a,b,c,d);if(d>6)R('#39415c',a+(c>>1)-1,b,1,d)}
+    }
+    if(i===wi)TX('☀ 天気予報お姉さんの家',x+h.w*T/2,y-4,'#fff',8,'center');
+  });
+  g.restore();cx=ocx;cy=ocy;VW=320;VH=240;
+}
+const wxSky=seaSky;
+seaSky=function(){wxSky();if(ins)return;wxDraw();houseNight()};
+function forecastTalk(){
+  const a=weather(),b=weather(1),tip_={sunny:'おでかけ びよりだね！',clear:'まぶしいくらいの いいお天気！',cloudy:'ちょっと うす暗いから 気をつけてね。',rain:'かさを わすれないでね！',snow:'あたたかくして おでかけしてね！'};
+  talk({name:'天気予報お姉さん',obj:1,lines:['こんにちは！ 天気予報の お時間です。','今日の天気は「'+wxLabel(a)+'」。'+tip_[a],'明日の天気は「'+wxLabel(b)+'」に なりそうだよ。'],get after(){return null}});
+}
+const wxEnter=enterHouse;
+enterHouse=function(i){
+  const here=i===wxHouse();wxEnter(i);
+  if(!here||!ins)return;
+  ins.npc={x:152,y:104,d:0,sit:0,c:['#ffd9b5','#7a4a2a','#4ac0e8'],name:'天気予報お姉さん',lines:[''],fn:forecastTalk};ins.npc2=null;
+  ins.f=ins.f.filter(f=>!(f[0]<176&&f[0]+f[2]>144&&f[1]<124&&f[1]+f[3]>96));
+  toast('天気予報お姉さんの家に おじゃまします…',2200);
 };
 // 1か所でエラーが出ても、ゲーム全体が止まらないようにする
 let errN=0;const errLog=(w,e)=>{if(errN++<20)console.error(w,e)};
