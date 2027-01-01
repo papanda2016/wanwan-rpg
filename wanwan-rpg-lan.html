@@ -1244,7 +1244,7 @@ upd=function(dt){
   cv.parentElement.appendChild(box);
   addEventListener('keydown',e=>{
     if(mode!=='play'||/INPUT|TEXTAREA/.test(e.target.tagName))return;
-    if(['Equal','Semicolon','NumpadAdd'].includes(e.code))setZoom(1);
+    if(['Equal','Semicolon','NumpadAdd'].includes(e.code)&&e.key!==':')setZoom(1);
     if(['Minus','NumpadSubtract'].includes(e.code))setZoom(-1);
   });
   let base=0;const gap=e=>Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
@@ -3308,7 +3308,7 @@ function chalkCross(a,b,c,d){
 const inPoly=(x,y,p)=>{let r=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i].y>y)!==(p[j].y>y)&&x<(p[j].x-p[i].x)*(y-p[i].y)/(p[j].y-p[i].y)+p[i].x)r=!r;return r};
 function chalkTick(){
   if(chalkFlash&&Date.now()>chalkFlash.until)chalkFlash=null;
-  if(!handOn('chalk')||ins||mode!=='play'){chalkPts=[];return}
+  if(!chalkId()||ins||mode!=='play'){chalkPts=[];return}
   if(chalkRoom!==rk()){chalkRoom=rk();chalkPts=[]}
   const now=Date.now(),p={x:S.x+8,y:S.y+14,t:now},last=chalkPts.at(-1);
   chalkPts=chalkPts.filter(q=>now-q.t<12000);
@@ -3329,8 +3329,8 @@ function chalkTick(){
   const inside=foes().filter(e=>inPoly(e.x+8*e.u,e.y+8*e.u,loop)&&!(S.pk>0&&e.lv>=S.lv));
   if(!inside.length)return;
   const power=patk()*15;for(const e of inside){hurt(e,power,S.d);fxs.push({x:e.x+8*e.u,y:e.y+8*e.u,t:.4,k:'b'})}
-  const G=gc();G.items.chalk--;if(!(G.items.chalk>0))G.wear.hand='';gcSave();
-  toast('円の中の敵'+inside.length+'体に 大ダメージ！ チョークは消えた',3000);
+  const G=gc(),cid=chalkId();G.items[cid]--;if(!(G.items[cid]>0))G.wear.hand='';gcSave();
+  toast('円の中の敵'+inside.length+'体に 大ダメージ！ '+(cid==='lpen'?'ライトペン':'チョーク')+'は消えた',3000);
 }
 function chalkLine(pts,c,w){if(pts.length<2)return;g.lineJoin='round';g.lineCap='round';g.beginPath();pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](p.x-cx,p.y-cy));g.strokeStyle=c;g.lineWidth=w;g.stroke()}
 // ---- 使う・そうびする ----
@@ -3382,6 +3382,7 @@ accDraw=function(a,k,x,y,d,after){
   const px=x+(d===2?-5:15);
   if(a.hand==='axe'){R('#8a5a2a',px+1,y+4,2,12);R('#8a8f98',px+(d===2?-3:0),y+3,6,5);R('#b8bec8',px+(d===2?-3:4),y+3,2,5);R('#d8b080',px,y+7,4,1)}
   if(a.hand==='torch'){const f=(Date.now()/110|0)%3;R('#8a5a2a',px+1,y+7,2,9);R('#5a3a1a',px,y+6,4,2);R('#ff6a1a',px-1,y+1,6,5);R('#ffb020',px,y-1+f%2,4,5);R('#fff08a',px+1,y+2,2,3);R('#ff8a2a',px+f,y-3,1,2)}
+  if(a.hand==='lpen'){R('#5af0ff',px+1,y+7,2,3);R('#eef',px+1,y+10,2,5);R('#ff4ad8',px+1,y+15,2,2)}
   if(a.hand==='chalk'){R('#fff',px+1,y+9,2,6);R('#8af0ff',px+1,y+14,2,2);R('#ff9ad5',px+1,y+9,2,2)}
 };
 const arcChr=chr;
@@ -3980,10 +3981,12 @@ const CR_COL=[['#ff5a9a','#c03a72'],['#5a7af0','#2a4ab0'],['#3ab07a','#1f7a50']]
 const PRIZE_SETS=[[['axe','石の斧'],['gsK','オシャレグラサン・黒'],['rhat','レインボーぼうし'],['turban','ターバン'],['afro','レインボーアフロ'],['fpH','フェイスペイント・ハート'],['frame','写真フレーム・ゲームセンター']],
   [['s_crane','シール・クレーン'],['s_aoka','シール・アオカ'],['ghost','お化け仮装マント'],['shPow','超パワーアップ薬'],['shBar','バリア'],['shBeam','スーパービーム'],['shTwin','分身']],
   [['s_skull','シール・ドクロ'],['s_obake','シール・おばけ'],['mFire','炎の紋章'],['mIce','氷の紋章'],['mWind','風の紋章'],['mWater','水の紋章'],['mGrass','草の紋章']]];
-const psPrize=id=>id==='frame'?'f13':id.startsWith('s_')?id:'',stackPrize=id=>id==='axe'||!!SHOOT_ITEMS[id];
-const prizeHas=id=>psPrize(id)?psHas(psPrize(id)):stackPrize(id)?gc().items[id]>0:!!gc().own[id];
+const psPrize=id=>id==='frame'?'f13':id==='fr_future'?'f'+F20:id==='fr_gourmet'?'f'+(F20+1):id.startsWith('s_')?id:'',stackPrize=id=>id==='axe'||id==='lpen'||!!SHOOT_ITEMS[id];
+const itemPrize=id=>id.startsWith('em_')||id==='sk_roll';
+const prizeHas=id=>itemPrize(id)?gc().items[id]>0:psPrize(id)?psHas(psPrize(id)):stackPrize(id)?gc().items[id]>0:!!gc().own[id];
 function prizeGive(id){
-  if(psPrize(id))psAdd(psPrize(id));else{const G=gc();if(stackPrize(id))G.items[id]=(G.items[id]||0)+1;else G.own[id]=1;gcSave()}
+  if(itemPrize(id)){const G=gc();G.items[id]=1;G.wear['eq_'+id]=1;gcSave()}
+  else if(psPrize(id))psAdd(psPrize(id));else{const G=gc();if(stackPrize(id))G.items[id]=(G.items[id]||0)+1;else G.own[id]=1;gcSave()}
   autoSave();
 }
 function crane(set=0){
@@ -3996,6 +3999,11 @@ function crane(set=0){
   const fill=()=>{const ids=PRIZES.map(p=>p[0]).sort(()=>Math.random()-.5);items=ids.map((id,i)=>({id,x:92+i*33+Math.random()*6-3,y:FLOOR}))};fill();
   const head=()=>{info.textContent='お金：'+S.gold+'G　'+msg};head();
   const icon=(id,x,y)=>{ // x=中心, y=下のはし
+    if(id==='fr_future'){B('#0a1440',x-14,y-22,28,22);B('#3ff0ff',x-12,y-20,24,18);B('#1a1050',x-10,y-18,20,14);B('#ff4ad8',x-6,y-12,12,2);B('#fff',x-2,y-15,4,8)}
+    if(id==='fr_gourmet'){B('#e8603a',x-14,y-22,28,22);B('#fff3d8',x-12,y-20,24,18);B('#fff',x-7,y-14,14,10);B('#222',x-4,y-9,8,5);B('#3a8a4a',x+5,y-18,4,4)}
+    if(id==='em_makase'||id==='em_nice'){B(id==='em_nice'?'#2a7ad8':'#d0203c',x-13,y-24,26,19);B('#fff',x-11,y-22,22,15);B(id==='em_nice'?'#2a7ad8':'#d0203c',x-4,y-5,6,4);B('#ffd9b5',x-6,y-16,11,8);B('#ffd9b5',x-2,y-21,4,6)}
+    if(id==='sk_roll'){B('#8a5af0',x-12,y-24,24,24);B('#fff',x-6,y-20,12,3);B('#fff',x+5,y-18,3,11);B('#fff',x-6,y-7,12,3);B('#fff',x-8,y-15,3,9);B('#ffe066',x-11,y-18,7,3)}
+    if(id==='lpen'){B('#5af0ff',x-3,y-24,7,5);B('#eef',x-3,y-19,7,14);B('#ff4ad8',x-3,y-13,7,3);B('#555',x-1,y-5,3,5);B('#fff',x-1,y-23,2,3)}
     if(id==='axe'){B('#8a5a2a',x-1,y-24,4,24);B('#8a8f98',x-11,y-24,16,11);B('#b8bec8',x-11,y-24,3,11)}
     if(id==='gsK'){B('#111',x-13,y-11,11,8);B('#111',x+2,y-11,11,8);B('#111',x-13,y-11,26,3);B('#fff',x-11,y-9,3,2);B('#fff',x+4,y-9,3,2)}
     if(id==='rhat'){RB.forEach((k,i)=>{const h=[10,14,17,17,14,10][i];B(k,x-12+i*4,y-3-h,4,h)});B('#fff',x-14,y-5,28,5);B('#fff',x-3,y-25,6,5)}
@@ -4105,6 +4113,7 @@ const DETAIL={
   'item:homing':'そうび中は、矢とファイアボールが近くの敵を追いかけます。ピエロの爆弾は、敵が集まっている場所へ動きます。石の斧などと一緒に使えます。使ってもなくなりません。','item:mobegg':'倒したことがある敵の中から1体が、近くにあらわれます。ボスは出ません。あらわれた敵は、自分にだけ見えます。',
   'item:axe':'そうび中は、攻撃力が1.1倍になります。使ってもなくなりません。','item:torch':'そうび中は、自分のまわりが明るくなります。夜やダンジョン、真っ暗な街で便利です。使ってもなくなりません。',
   'item:potS':'使うと3分間、移動するスピードが1.2倍になります。研究所で買えます。','item:potJ':'使うと3分間、ジャンプの高さが2倍になります。研究所で買えます。','item:potH':'使うと3分間、受けるダメージが2割へります。研究所で買えます。',
+  'item:lpen':'そうびして歩くと、光る線をかきます。線で輪を作ると、中の敵全員に攻撃力の15倍のダメージを与えます。敵に当たるとライトペンは1本消えます。','item:em_makase':'クレーン4の限定エモートです。つけている間、¥キー（スマホはエモート）で使えます。','item:em_nice':'クレーン4の限定エモートです。つけている間、@キー（スマホはエモート）で使えます。','item:sk_roll':'つけている間、:キー（スマホはメニュー）で、向いている方向へ ころがって高速移動します。',
   'item:shPow':'wanwan-shootingを始めるときに使えます。最初から、たまが5方向・威力2倍になります。ダメージを受けると1段階ずつ弱くなり、Pを取ると戻ります。','item:shBar':'wanwan-shootingを始めるときに使えます。始まってから30秒間、ぜったいにダメージを受けません。','item:shBeam':'wanwan-shootingを始めるときに使えます。プレイ中に1回だけ、Zキー（スマホはビームボタン）でスーパービームをうてます。敵のたまも消せます。','item:shTwin':'wanwan-shootingを始めるときに使えます。自機のコピーが、いっしょに戦ってくれます。3発当たると壊れます。',
   'acc:cape':'つけると、ジャンプがふだんの2倍以上高くなります。','acc:kabuto':'つけると、最大体力が1.2倍になります。','acc:clear':'つけているあいだ、ほかのプレイヤーからも敵からも見えなくなります。自分の画面では、うすく見えます。敵は追いかけてきませんが、ぶつかるとダメージを受けます。大魔王には見やぶられます。','acc:icerobe':'つけると、自分の画面が うすい水色の膜におおわれます。強さは変わりません。','acc:ghost':'つけるだけで、お化けになれます。強さは変わりません。',
   'acc:mFire':'つけると、攻撃力が1.2倍になります。','acc:mIce':'攻撃した敵を、1秒間動けなくします。攻撃し続けると、止め続けられます。ボスにも効きますが、大魔王には効きません。','acc:mWind':'敵が近づくと、自動で突風が出て、まわりの敵を吹き飛ばします。3秒に1回出ます。','acc:mWater':'攻撃すると、向いている方向に波が飛びます。波は敵を通りぬけて、攻撃力の0.7倍のダメージを与えます。','acc:mGrass':'Oキー（スマホは🌿ボタン）で、草のブーメランを投げます。行きと帰りで1回ずつ当たり、それぞれ攻撃力の0.9倍のダメージを与えます。2個まで同時に投げられます。',
@@ -5445,6 +5454,92 @@ function drawPad(c,p,isDraw,save,redraw){
   const end=()=>{if(!cur)return;cur=null;save();redraw()};
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(ev,end);
 }
+// ===== クレーンゲーム4（クレーン3の上） =====
+const F20=FRAMES.length;FRAMES.push('未来','グルメ');
+LIMIT_STAMPS.push(['pinwheel','🎡 かざぐるま']);
+ARC_C.push({x:608,y:96,set:3});CR_COL.push(['#8a5af0','#5a30b0']);
+PRIZE_SETS.push([['fr_future','写真フレーム・未来'],['fr_gourmet','写真フレーム・グルメ'],['s_pinwheel','シール・かざぐるま'],['em_makase','エモート・任せて！'],['em_nice','エモート・ナイス！'],['sk_roll','スキル・ローリング'],['lpen','ライトペン']]);
+const C4_USE={em_makase:['💪 エモート「任せて！」','¥キーで 任せて！のエモート'],em_nice:['👍 エモート「ナイス！」','@キーで ナイス！のエモート'],sk_roll:['🌀 スキル「ローリング」',':キーで ころがって高速移動']};
+for(const id in C4_USE)ITEMS[id]=C4_USE[id];
+ITEMS.lpen=['🖊 ライトペン','そうびして歩くと光る線。円でかこんだ敵に大ダメージ（当たると消える）'];
+HAND_ITEMS.push('lpen');
+const eqOn=id=>!!S&&gc().items[id]>0&&!!gc().wear['eq_'+id];
+const c4Use=useGacha;
+useGacha=function(id){
+  if(!C4_USE[id])return c4Use(id);
+  const G=gc();if(!(G.items[id]>0))return;G.wear['eq_'+id]=G.wear['eq_'+id]?'':1;gcSave();
+  toast(C4_USE[id][0].replace(/^\S+ /,'')+(G.wear['eq_'+id]?'を つけた！（'+C4_USE[id][1]+'）':'を はずした'),2600);
+};
+// ライトペン：マジックチョークと同じ効果
+const chalkId=()=>handOn('chalk')?'chalk':handOn('lpen')?'lpen':'';
+// ---- エモート ----
+const c4ChrE=chrE;
+chrE=function(k,x,y,d,fr,em,t0,hat){
+  if(rollT>0&&S&&k===S.k&&Math.abs(x-(S.x-cx))<2){g.save();g.translate(Math.round(x)+8,Math.round(y)+9);g.rotate((1-rollT/ROLL_T)*Math.PI*4*(rollX<0?-1:1));chr(g,k,-8,-9,d,0);g.restore();return}
+  if((em!==10&&em!==11)||!t0||Date.now()-t0>4500)return c4ChrE(k,x,y,d,fr,em,t0,hat);
+  const te=Date.now()-t0;
+  if(em===10){chr(g,k,x,y+((te/300|0)%2?-1:0),1,0);emoBub(x,y,'任せて！','#d0203c',50);const p=(te/250|0)%2;R('#ffd9b5',x+16,y+6-p,5,5,g);R('#ffd9b5',x+19,y+2-p,3,5,g);R('#ffe066',x-5,y+1+p,3,3,g);R('#ffe066',x+23,y-1,2,2,g)}
+  else{const j=-Math.round(Math.abs(Math.sin(te/180))*4);chr(g,k,x,y+j,1,0);emoBub(x,y,'ナイス！','#2a7ad8',50);R('#fff',x+17,y+6+j,6,6,g);R('#ffd9b5',x+18,y+7+j,4,4,g);R('#ffd9b5',x+19,y+3+j,2,4,g);for(let i=0;i<3;i++)R('#ffe066',x-6+i*13,y-2+((te/120+i)%3|0),2,2,g)}
+};
+const c4Hat=drawHat;
+drawHat=function(x,y,h,d,...a){if(rollT>0&&S&&Math.abs(x-(S.x-cx))<2&&!ins)return;return c4Hat(x,y,h,d,...a)};
+// ---- ローリング ----
+const ROLL_T=.32;let rollT=0,rollCd=0,rollX=0,rollY=0;
+function roll(){
+  if(!eqOn('sk_roll')||mode!=='play'||paused||mn||panelName)return;
+  if(ins||S.ride||ridingWith){toast('ここではローリングできないよ',1500);return}
+  if(rollT>0||rollCd>0)return;
+  let dx=(K.ArrowRight?1:0)-(K.ArrowLeft?1:0),dy=(K.ArrowDown?1:0)-(K.ArrowUp?1:0);
+  if(!dx&&!dy)[dx,dy]=[[0,-1],[0,1],[-1,0],[1,0]][S.d]||[0,1];
+  const l=Math.hypot(dx,dy);rollX=dx/l;rollY=dy/l;rollT=ROLL_T;rollCd=1.2;myEmo=null;
+}
+const c4Upd=upd;
+upd=function(dt){
+  c4Upd(dt);if(!S)return;if(rollCd>0)rollCd-=dt;
+  if(rollT>0){if(mode!=='play'||ins||paused){rollT=0;return}
+    const step=Math.min(dt,rollT)*300;rollT-=dt;for(let i=0;i<4;i++)mv(S,rollX*step/4,rollY*step/4,1)}
+};
+addEventListener('keydown',e=>{
+  if(!S||/INPUT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
+  const yen=e.code==='IntlYen'||e.key==='¥'||e.key==='\\',at=e.key==='@'||e.code==='BracketLeft',colon=e.key===':'||e.code==='Quote';
+  const id=yen?'em_makase':at?'em_nice':colon?'sk_roll':'';
+  if(!id||!eqOn(id)||mode!=='play'||paused||mn||panelName)return;
+  e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;
+  if(id==='sk_roll')roll();else emote(id==='em_makase'?10:11);
+},true);
+// スマホ：つけているときだけ「メニュー」「エモート」に出す
+const C4_TP=[['m','ローリング','Quote','sk_roll'],['e','任せて！','IntlYen','em_makase'],['e','ナイス！','BracketLeft','em_nice']];
+const c4Tp=tpShow;
+tpShow=function(k){
+  for(const [m,n,c,id] of C4_TP){const a=TP[m],i=a.findIndex(v=>v[1]===c);if(eqOn(id)){if(i<0)a.push([n,c])}else if(i>=0)a.splice(i,1)}
+  return c4Tp(k);
+};
+// ---- 限定フレーム・シール ----
+const c4Frame=drawFrame;
+drawFrame=function(q,n,p){
+  if(!(n>=F20))return c4Frame(q,n,p);
+  const W=640,H=480,band=(c,B)=>{q.fillStyle=c;q.beginPath();q.rect(0,0,W,H);q.rect(B,B,W-B*2,H-B*2);q.fill('evenodd')},line=(c,w,d)=>{q.strokeStyle=c;q.lineWidth=w;q.strokeRect(d,d,W-d*2,H-d*2)};
+  const dot=(c,x,y,r)=>{q.fillStyle=c;q.beginPath();q.arc(x,y,r,0,7);q.fill()};
+  q.save();
+  if(n===F20){const G=q.createLinearGradient(0,0,W,H);['#0a1440','#2a1a6a','#0a3a6a','#1a1050'].forEach((c,i)=>G.addColorStop(i/3,c));band(G,40);
+    q.strokeStyle='#3ff0ff55';q.lineWidth=1.5;q.beginPath();for(let x=0;x<=W;x+=32){q.moveTo(x,0);q.lineTo(x,40);q.moveTo(x,H-40);q.lineTo(x,H)}for(let y=40;y<H-40;y+=32){q.moveTo(0,y);q.lineTo(40,y);q.moveTo(W-40,y);q.lineTo(W,y)}q.stroke();
+    line('#3ff0ff',4,40);line('#ff4ad8',2,32);
+    for(const [x,y,sx,sy] of [[8,8,1,1],[632,8,-1,1],[8,472,1,-1],[632,472,-1,-1]]){q.strokeStyle='#fff';q.lineWidth=5;q.beginPath();q.moveTo(x,y+sy*80);q.lineTo(x,y);q.lineTo(x+sx*80,y);q.stroke();dot('#3ff0ff',x+sx*20,y+sy*20,8);dot('#fff',x+sx*20,y+sy*20,3)}
+    for(let i=0;i<14;i++){dot(i%2?'#ff4ad8':'#3ff0ff',60+i*40,20,3);dot(i%2?'#3ff0ff':'#ff4ad8',60+i*40,460,3)}
+    q.font='bold 20px monospace';q.textAlign='center';q.fillStyle='#3ff0ff';q.fillText('— FUTURE —',W/2,H-12)}
+  else{band('#fff3d8',46);q.fillStyle='#ffd0a0';for(let x=0;x<W;x+=46){q.fillRect(x,0,23,10);q.fillRect(x,H-10,23,10)}line('#e8603a',5,46);
+    q.font='30px sans-serif';q.textAlign='center';q.textBaseline='middle';const F=['🍙','🍔','🍰','🍣','🍜','🍩','🍓','🍕','🍦','🍤'];let i=0;
+    for(let x=28;x<W;x+=58){q.fillText(F[i++%10],x,27);q.fillText(F[(i+4)%10],x,H-26)}for(let y=84;y<H-60;y+=52){q.fillText(F[i++%10],23,y);q.fillText(F[(i+4)%10],W-23,y)}}
+  q.restore();
+};
+const c4Stamp=drawStamp;
+drawStamp=function(q,t,x,y,s){
+  if(t!=='pinwheel')return c4Stamp(q,t,x,y,s);
+  q.save();q.translate(x,y);q.lineJoin='round';q.fillStyle='#fff';q.fillRect(-6,-2,12,44);q.fillStyle='#c89050';q.fillRect(-3,0,6,40);
+  const C=['#ff4a6a','#ffd23f','#3fae55','#3fa8ff'];
+  for(let i=0;i<4;i++){q.save();q.rotate(i*Math.PI/2);q.beginPath();q.moveTo(0,0);q.lineTo(0,-36);q.quadraticCurveTo(24,-34,24,-22);q.closePath();q.strokeStyle='#fff';q.lineWidth=6;q.stroke();q.fillStyle=C[i];q.fill();q.restore()}
+  q.fillStyle='#fff';q.beginPath();q.arc(0,0,6,0,7);q.fill();q.fillStyle='#555';q.beginPath();q.arc(0,0,3,0,7);q.fill();q.restore();
+};
 // 1か所でエラーが出ても、ゲーム全体が止まらないようにする
 let errN=0;const errLog=(w,e)=>{if(errN++<20)console.error(w,e)};
 let goodX=0,goodY=0;
