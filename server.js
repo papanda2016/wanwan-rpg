@@ -190,7 +190,35 @@ app.get('/push-key', (req, res) => res.json({
   key: pushReady ? VAPID_PUBLIC : null,
   reason: !webpush ? 'package.jsonを差し替えて再デプロイしてください' : !pushReady ? 'RenderのEnvironmentに通知の鍵を2つ追加してください' : '',
 }));
-app.get('/sw.js', (req, res) => res.type('application/javascript').send(`
+app.get('/sw.js', (req, res) => res.type('application/javascript').set('Cache-Control', 'no-cache').send(`
+// ゲーム画面を端末に保存して、サーバーが休んでいる間は保存した画面で始める（Renderの起動待ち画面を出さない）
+const CACHE = 'wanwan-page-v1';
+// 本物のゲームだけを保存する（Renderの起動待ち画面やエラー画面は保存しない）
+async function fetchGame() {
+  const res = await fetch('/', { cache: 'no-store' });
+  if (!res.ok || !(await res.clone().text()).includes('<title>ワンワンRPG</title>')) return { res, game: false };
+  await (await caches.open(CACHE)).put('/', res.clone());
+  return { res, game: true };
+}
+self.addEventListener('install', (e) => {
+  self.skipWaiting();
+  e.waitUntil(fetchGame().catch(() => {}));
+});
+self.addEventListener('activate', (e) => e.waitUntil(clients.claim()));
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.mode !== 'navigate' || url.origin !== self.location.origin || url.pathname !== '/') return;
+  const net = fetchGame();
+  e.waitUntil(net.catch(() => {}));
+  e.respondWith((async () => {
+    const saved = await (await caches.open(CACHE)).match('/');
+    if (!saved) return (await net).res;
+    // 起きているサーバーからは最新版を使う。4秒で来なければ保存した画面
+    const late = new Promise((ok) => setTimeout(ok, 4000));
+    const got = await Promise.race([net.catch(() => null), late]);
+    return got && got.game ? got.res : saved;
+  })());
+});
 self.addEventListener('push', (e) => {
   const d = e.data ? e.data.json() : {};
   e.waitUntil(self.registration.showNotification('ワンワンRPG', { body: d.body || '', tag: 'friend-' + d.from }));

@@ -74,7 +74,8 @@ let nwToldAt=0,nwTimer=null,nwDismissed=false;
 function showNetWait(){if(S&&mode!=='title'){if(!nwToldAt||Date.now()-nwToldAt>60000){nwToldAt=Date.now();toast('通信が切れたよ。つなぎ直しているあいだも そのまま遊べるよ',3000)}return}if(nwDismissed||arenaOffline||!wsUrl||(ws&&ws.readyState===1))return;const el=$('netWait');if(el)el.style.display='flex'}
 function hideNetWait(){clearTimeout(nwTimer);nwTimer=null;const el=$('netWait');if(el)el.style.display='none'}
 function initNetWait(){const b=$('nwSkip');if(b)b.onclick=()=>{nwDismissed=true;hideNetWait()};if(wsUrl&&!nwDismissed){clearTimeout(nwTimer);nwTimer=setTimeout(()=>{if(!ws||ws.readyState!==1)showNetWait()},400)}}
-function connectWs(){if(!wsUrl)return;initNetWait();try{ws=new WebSocket(wsUrl)}catch(e){ws=dummyWs();return}bindWs()}
+let wsWait=0;
+function connectWs(){if(!wsUrl||(ws&&ws.readyState<2))return;initNetWait();try{ws=new WebSocket(wsUrl)}catch(e){ws=dummyWs();return}bindWs()}
 const rk=()=>raidNow?'raid:'+raidNow.id:z+':'+(dg?1:0);
 function wsSend(o){if(o.type==='pos'&&raidNow)o.rd=raidNow.id;if(o.type==='pos'&&S){o.fx=fieldOut();if(z===OMEGA_Z&&(!omegaWon()||rematch))o.om=1;if(flute)o.fu=1;if(sbHere())o.sb=[SB.g,Math.round(SB.hp*10)/10,SB.brk?Date.now()-SB.brk:-1,SB.n,SB.k,SB.dir];if(ins||mn||paused||mode!=='play'||document.hidden)o.bz=1}if(ws.readyState===1)ws.send(JSON.stringify(o))}
 // ===== 敵と弾の同期：弾幕が激しくてもサーバーの上限をこえないように、小さくして送る =====
@@ -122,7 +123,7 @@ function applyShared(m){
 let lastRx=Date.now();
 function bindWs(){lastRx=Date.now();
 ws.onopen=()=>{wsEverOpen=true;syncFriends();sendFriendTokens();wsSend({type:'deco_sync',deco:sharedDeco});hideNetWait();$('netStatus').textContent='サーバーにつながったよ（ゲーム開始で参加）'};
-ws.onclose=()=>{for(const key of [...giftReservations.keys()])giftRestore(key);for(const id in peers)delete peers[id];localPeerRoom='';raidWait=null;if(raidNow)warp(raidArea(raidNow.z));if(!arenaOffline)showNetWait();$('netStatus').textContent='未接続（再接続をこころみ中…）';netHost=false;onlineN=0;ridingWith=null;party=null;partyRender();if(wsEverOpen&&!arenaOffline)setTimeout(connectWs,2000);else $('netStatus').textContent=arenaOffline?'闘技場：オフライン':'未接続（オフライン）'};
+ws.onclose=()=>{for(const key of [...giftReservations.keys()])giftRestore(key);for(const id in peers)delete peers[id];localPeerRoom='';raidWait=null;if(raidNow)warp(raidArea(raidNow.z));if(!arenaOffline)showNetWait();$('netStatus').textContent='未接続（再接続をこころみ中…）';netHost=false;onlineN=0;ridingWith=null;party=null;partyRender();if(wsEverOpen&&!arenaOffline)setTimeout(connectWs,2000);else{$('netStatus').textContent=arenaOffline?'闘技場：オフライン':'未接続（オフライン）';if(!wsEverOpen&&!arenaOffline&&!kickedOnce&&!globalFrozen&&wsWait++<40)setTimeout(connectWs,3000)}};
 ws.onerror=()=>{if(!arenaOffline)showNetWait();$('netStatus').textContent='接続エラー'};
 ws.onmessage=ev=>{lastRx=Date.now();try{const m=JSON.parse(ev.data);if(!m)return;
   if(m.type==='admin_denied'){adminPass='';if(partyOwner){partyEv=null;partyOwner=false;partyVenue=null;partyVenueMap=null}toast('作者パスワードがちがうか、使えません');return}
@@ -5603,6 +5604,8 @@ enterHouse=function(i){
   ins.f=ins.f.filter(f=>!(f[0]<176&&f[0]+f[2]>144&&f[1]<124&&f[1]+f[3]>96));
   toast('天気予報お姉さんの家に おじゃまします…',2200);
 };
+// 次に開くときのために、ゲーム画面を保存する係（sw.js）を登録
+if(wsUrl&&'serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 // 1か所でエラーが出ても、ゲーム全体が止まらないようにする
 let errN=0;const errLog=(w,e)=>{if(errN++<20)console.error(w,e)};
 let goodX=0,goodY=0;
