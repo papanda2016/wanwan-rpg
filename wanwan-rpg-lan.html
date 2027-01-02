@@ -173,8 +173,8 @@ ws.onmessage=ev=>{lastRx=Date.now();try{const m=JSON.parse(ev.data);if(!m)return
   if(m.type==='friend_note')toast(m.text||'フレンドのお知らせ',3000);
   if(m.type==='gift_offer')giftOffer(m);
   if(m.type==='gift_result'){if(m.clientGiftId)giftRestore(m.clientGiftId);toast(m.reason||'プレゼントは成立しなかったよ',3200)}
-  if(m.type==='gift_complete'){if(m.clientGiftId)giftReservations.delete(m.clientGiftId);if(m.itemId==='bm'||m.itemId==='gs'){try{localStorage.setItem('ww_item_'+m.itemId,S?.it?.[m.itemId]||0)}catch(_){}}toast(m.name+'さんに '+giftItemName(m.itemId)+'をプレゼントしたよ！',4200)}
-  if(m.type==='gift_deliver'){if(S&&giftItem(m.itemId)){S.it[m.itemId]=(S.it[m.itemId]||0)+1;const gc=IT.find(i=>i.id===m.itemId);if(gc&&gc.tm&&!(S.rem[gc.id]>0))S.rem[gc.id]=gc.tm;if(m.itemId==='bm'||m.itemId==='gs'){try{localStorage.setItem('ww_item_'+m.itemId,S.it[m.itemId])}catch(_){}}toast(m.fromName+'さんから '+giftItemName(m.itemId)+'をもらったよ！',4200)}}
+  if(m.type==='gift_complete'){if(m.clientGiftId){giftReservations.delete(m.clientGiftId);giftOutClear(m.clientGiftId);setTimeout(autoSave)}if(m.itemId==='bm'||m.itemId==='gs'){try{localStorage.setItem('ww_item_'+m.itemId,S?.it?.[m.itemId]||0)}catch(_){}}toast(m.name+'さんに '+giftItemName(m.itemId)+'をプレゼントしたよ！',4200)}
+  if(m.type==='gift_deliver'){const ga=giftAcc(m.itemId);if(S&&ga){giftAccPut(ga);autoSave();toast(m.fromName+'さんから '+ga.n+'をもらったよ！（'+(ga.k==='hat'?'ダイヤショップ':'どうぐ')+'で つけられるよ）',4800)}else if(S&&giftItem(m.itemId)){S.it[m.itemId]=(S.it[m.itemId]||0)+1;const gc=IT.find(i=>i.id===m.itemId);if(gc&&gc.tm&&!(S.rem[gc.id]>0))S.rem[gc.id]=gc.tm;if(m.itemId==='bm'||m.itemId==='gs'){try{localStorage.setItem('ww_item_'+m.itemId,S.it[m.itemId])}catch(_){}}toast(m.fromName+'さんから '+giftItemName(m.itemId)+'をもらったよ！',4200)}}
   if(m.type==='gift_note')toast(m.text||'プレゼントのお知らせ',3000);
   if(m.type==='net_role'){if(m.max>0)netMax=m.max*.9;netHost=!!m.host;netRoom=m.room||'';$('netStatus').textContent=netHost?'オンライン・敵管理役':'オンライン・協力プレイヤー';}
   if(m.room&&m.room!==rk()&&(m.type.startsWith('enemy_')||m.type==='bullet_removed'||m.type==='boss_respawn'))return;
@@ -399,28 +399,30 @@ function openPm(p,ev){const m=$('pm'),par=m.offsetParent||document.body,pr=par.g
 const inMine=party&&party.members.some(q=>q.id===p.id),amLeader=party&&party.leader===myId;
 if(inMine){if(amLeader){m.appendChild(pBtn('リーダーをゆずる',()=>{wsSend({type:'party_leader',to:p.id});closePm()}));m.appendChild(pBtn('ついほうする',()=>{wsSend({type:'party_kick',to:p.id});closePm()},1))}else{const d=document.createElement('div');d.textContent='パーティーのなかま';d.style.margin='4px 0';m.appendChild(d)}}
 else m.appendChild(pBtn('パーティーにさそう',()=>{wsSend({type:'party_invite',to:p.id});closePm()}));
-if(p.id!==myId){if(isFriend(p.id))m.appendChild(pBtn('フレンドを解除',()=>{if(confirm(p.name+'さんとのフレンドを解除する？')){removeFriendLocal(p.id);wsSend({type:'friend_remove',to:p.id});toast(p.name+'さんとのフレンドを解除したよ');closePm()}},1));else m.appendChild(pBtn('フレンド申請',()=>{wsSend({type:'friend_request',to:p.id});closePm()}));m.appendChild(pBtn('🎁 プレゼントする',()=>{closePm();openGiftPicker(p)}))}
+if(p.id!==myId){if(isFriend(p.id))m.appendChild(pBtn('フレンドを解除',()=>{if(confirm(p.name+'さんとのフレンドを解除する？')){removeFriendLocal(p.id);wsSend({type:'friend_remove',to:p.id});toast(p.name+'さんとのフレンドを解除したよ');closePm()}},1));else m.appendChild(pBtn('フレンド申請',()=>{wsSend({type:'friend_request',to:p.id});closePm()}));if(isFriend(p.id))m.appendChild(pBtn('🎁 プレゼントする',()=>{closePm();openGiftPicker(p)}));else{const d=document.createElement('div');d.textContent='🎁 プレゼントは フレンドになると 送れるよ';d.style.cssText='font-size:11px;margin:4px 0';m.appendChild(d)}}
 if(p.id!==myId)m.appendChild(pBtn('✉ DMを送る',()=>{closePm();openDm(p.id,p.name)}));
 m.appendChild(pBtn('やめる',closePm,1));m.style.display='block';
 m.style.left=Math.max(4,Math.min(pr.width-m.offsetWidth-4,ev.clientX-pr.left+6))+'px';m.style.top=Math.max(4,Math.min(pr.height-m.offsetHeight-4,ev.clientY-pr.top+6))+'px'}
 const giftItem=id=>IT.find(i=>i.id===id)||null;
-const giftItemName=id=>giftItem(id)?.n||'アイテム';
-function giftRestore(clientGiftId){const itemId=giftReservations.get(clientGiftId);if(!itemId)return;giftReservations.delete(clientGiftId);if(S){S.it[itemId]=(S.it[itemId]||0)+1;toast(giftItemName(itemId)+'がもどってきたよ',2600)}}
+const giftItemName=id=>(giftItem(id)||giftAcc(id))?.n||'アイテム';
+function giftRestore(clientGiftId){const itemId=giftReservations.get(clientGiftId);if(!itemId)return;giftReservations.delete(clientGiftId);if(S){const a=giftAcc(itemId);if(a){giftAccPut(a);giftOutClear(clientGiftId)}else S.it[itemId]=(S.it[itemId]||0)+1;toast(giftItemName(itemId)+'がもどってきたよ',2600)}}
 function giftPanel(id){const el=$(id);el.style.display='none';el.replaceChildren()}
 function openGiftPicker(target){
  if(!S||ws.readyState!==1){toast('オンライン接続中だけプレゼントできるよ');return}
+ if(!isFriend(target.id)){toast('プレゼントは フレンドだけに 送れるよ',2600);return}
  const el=$('giftPick');el.replaceChildren();const title=document.createElement('b');title.textContent=target.name+'さんにプレゼント';el.append(title);
- const hint=document.createElement('div');hint.textContent='アイテム欄から渡すものをえらんでね';hint.style.margin='6px 0';el.append(hint);
- const list=IT.filter(i=>(S.it[i.id]||0)>0);
- if(!list.length){const none=document.createElement('div');none.textContent='プレゼントできるアイテムをもっていないよ';el.append(none)}
+ const hint=document.createElement('div');hint.textContent='渡すものをえらんでね';hint.style.margin='6px 0';el.append(hint);
+ const list=IT.filter(i=>(S.it[i.id]||0)>0),accN=giftAccList(el,target);
+ if(!list.length&&!accN){const none=document.createElement('div');none.textContent='プレゼントできるアイテムをもっていないよ';el.append(none)}
  for(const item of list){const b=pBtn(item.n+' ×'+S.it[item.id],()=>{if(!S||!(S.it[item.id]>0)){toast('そのアイテムはもうないよ');giftPanel('giftPick');return}if(S.ride===item.id){toast('乗っているくるまはプレゼントできないよ');return}const clientGiftId=myId+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);S.it[item.id]--;giftReservations.set(clientGiftId,item.id);if(S.eq&&S.eq.sc===item.id)S.eq.sc='';if(item.id==='rs'&&S.eq)S.eq.sh=0;wsSend({type:'gift_send',to:target.id,itemId:item.id,clientGiftId});giftPanel('giftPick');toast(target.name+'さんに '+item.n+'をプレゼント申請したよ！',3200)});el.append(b)}
  el.append(pBtn('キャンセル',()=>giftPanel('giftPick'),1));el.style.display='block';
 }
 let giftOfferToken=null,giftOfferTimer=0;
 function giftOffer(m){
- if(!S||!giftItem(m.itemId)||!m.token)return;
+ const ga=giftAcc(m.itemId);if(!S||!(giftItem(m.itemId)||ga)||!m.token)return;
+ if(ga&&giftAccHas(ga)){wsSend({type:'gift_reply',token:m.token,accept:false,have:true});toast(m.fromName+'さんから '+ga.n+'が とどいたけど、もう もっているので お返ししたよ',4000);return}
  const el=$('giftOffer');el.replaceChildren();giftOfferToken=m.token;const t=document.createElement('div');t.textContent=m.fromName+'さんから '+giftItemName(m.itemId)+'のプレゼント！';t.style.fontWeight='bold';t.style.marginBottom='8px';el.append(t);
- el.append(pBtn('受け取る',()=>{if(giftOfferToken!==m.token)return;wsSend({type:'gift_reply',token:m.token,accept:true});giftOfferToken=null;giftPanel('giftOffer') }));
+ el.append(pBtn('受け取る',()=>{if(giftOfferToken!==m.token)return;const have=ga&&giftAccHas(ga);wsSend({type:'gift_reply',token:m.token,accept:!have,have});if(have)toast('もう もっているので お返ししたよ',3000);giftOfferToken=null;giftPanel('giftOffer') }));
  el.append(pBtn('ことわる',()=>{if(giftOfferToken!==m.token)return;wsSend({type:'gift_reply',token:m.token,accept:false});giftOfferToken=null;giftPanel('giftOffer')},1));
  el.style.display='block';clearTimeout(giftOfferTimer);giftOfferTimer=setTimeout(()=>{if(giftOfferToken===m.token){giftOfferToken=null;giftPanel('giftOffer')}},60000);
 }
@@ -5695,6 +5697,33 @@ photoView=function(){
   const i=skyIdx();R('rgba(20,10,30,.8)',0,0,320,240);R('#c9a24a',20,14,280,204);R('#fff',24,18,272,196);skyScene(32,26,256,160,i);
   TX('空の絶景「'+SKIES[i]+'」',160,202,'#5a3a4a',11,'center');TX('スペース（はなすボタン）か移動で とじる',160,230,'#fff',8,'center');
 };
+// ===== アクセサリのプレゼント：'acc:◯◯'（ガチャなどのアクセサリ）と 'hat:番号'（ダイヤショップのぼうし） =====
+const giftAcc=id=>{const q=/^(acc|hat):(\w+)$/.exec(String(id));if(!q)return null;
+  if(q[1]==='acc')return Object.hasOwn(ACC,q[2])?{k:'acc',id:q[2],n:ACC[q[2]][0]}:null;
+  const h=HATS.find(v=>v.id===+q[2]);return h?{k:'hat',id:h.id,n:h.n}:null};
+const giftAccHas=a=>a.k==='acc'?!!gc().own[a.id]:!!((S.hats||0)&(1<<a.id));
+function giftAccPut(a){if(a.k==='acc'){gc().own[a.id]=1;gcSave()}else S.hats=(S.hats||0)|(1<<a.id)}
+// 返事を待つ間は手元から外し、途中で画面を閉じても戻せるように控えを残す
+function giftAccTake(a,cid){
+  if(a.k==='hat'){S.hats&=~(1<<a.id);if(S.hat===a.id)S.hat=-1;return}
+  const G=gc();delete G.own[a.id];for(const s in G.wear)if(G.wear[s]===a.id)G.wear[s]='';
+  (G.giftOut=G.giftOut||{})[cid]=a.id;gcSave();
+}
+function giftOutClear(cid){const G=S&&gc();if(G&&G.giftOut&&G.giftOut[cid]){delete G.giftOut[cid];gcSave()}}
+setInterval(()=>{if(!S||mode==='title')return;const G=gc();for(const cid in G.giftOut||{})if(!giftReservations.has(cid)){G.own[G.giftOut[cid]]=1;delete G.giftOut[cid];gcSave()}},2000);
+function giftAccList(el,target){
+  const mine=[...Object.keys(ACC).filter(k=>gc().own[k]).map(k=>'acc:'+k),...HATS.filter(h=>(S.hats||0)&(1<<h.id)).map(h=>'hat:'+h.id)];
+  const head=t=>{const d=document.createElement('div');d.textContent=t;d.style.cssText='font-weight:bold;margin:10px 0 2px';el.append(d)};
+  if(mine.length)head('👒 アクセサリ');
+  for(const id of mine){const a=giftAcc(id);el.append(pBtn(a.n,()=>{
+    if(!giftAccHas(a)){toast('そのアクセサリは もうないよ');giftPanel('giftPick');return}
+    if(!confirm('「'+a.n+'」を '+target.name+'さんに プレゼントする？\n受け取ってもらうと、自分の分は なくなります。'))return;
+    const cid=myId+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
+    giftReservations.set(cid,id);giftAccTake(a,cid);wsSend({type:'gift_send',to:target.id,itemId:id,clientGiftId:cid});
+    giftPanel('giftPick');toast(target.name+'さんに '+a.n+'をプレゼント申請したよ！',3200)}))}
+  if(IT.some(i=>(S.it[i.id]||0)>0))head('🎒 アイテム');
+  return mine.length;
+}
 // 1か所でエラーが出ても、ゲーム全体が止まらないようにする
 let errN=0;const errLog=(w,e)=>{if(errN++<20)console.error(w,e)};
 let goodX=0,goodY=0;

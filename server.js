@@ -73,6 +73,10 @@ const RAID_DAYS = {
   5901: [0,1,2,3,4,5,6], 5902: [0,1,2,3,4,5,6], 5903: [0,1,2,3,4,5,6],
 };
 const raidArea = (k) => (k > 100 ? Math.floor(k / 100) : k);
+// プレゼントできるアクセサリ：acc:◯◯（アクセサリ）、hat:番号（ぼうし）
+const GIFT_ACC = /^(acc:[A-Za-z0-9]{1,12}|hat:\d{1,2})$/;
+// プレゼントは、おたがいにフレンド登録している相手だけ
+const mutualFriends = (a, b) => !!(a.id && b.id && a.friends?.has(b.id) && b.friends?.has(a.id));
 const raidQueues = new Map(); // エリア番号 -> 待機中のwsのSet
 
 const SUPER_RAIDS = new Set([650, 1350, 2350, 4950, 6150]);
@@ -900,13 +904,17 @@ wss.on('connection', (ws) => {
     if (msg.type === 'gift_send') {
       const itemId = typeof msg.itemId === 'string' ? msg.itemId : '';
       const targetId = typeof msg.to === 'string' ? msg.to : '';
-      if (!info.id || !targetId || targetId === info.id || !GIFTABLE_ITEMS.has(itemId)) {
+      if (!info.id || !targetId || targetId === info.id || !(GIFTABLE_ITEMS.has(itemId) || GIFT_ACC.test(itemId))) {
         safeSend(ws, { type: 'gift_result', clientGiftId: typeof msg.clientGiftId === 'string' ? msg.clientGiftId.slice(0, 80) : '', reason: 'このプレゼントは送れません' });
         return;
       }
       const target = findClientById(targetId);
       if (!target || !info.room || target.info.room !== info.room) {
         safeSend(ws, { type: 'gift_result', clientGiftId: typeof msg.clientGiftId === 'string' ? msg.clientGiftId.slice(0, 80) : '', reason: '相手が見つからないか、同じエリアにいません' });
+        return;
+      }
+      if (!mutualFriends(info, target.info)) {
+        safeSend(ws, { type: 'gift_result', clientGiftId: typeof msg.clientGiftId === 'string' ? msg.clientGiftId.slice(0, 80) : '', reason: 'プレゼントは、おたがいにフレンドの人にだけ送れるよ' });
         return;
       }
       const alreadyPending = [...pendingGifts.values()].some((g) => g.fromId === info.id && g.toId === targetId);
@@ -940,7 +948,7 @@ wss.on('connection', (ws) => {
       pendingGifts.delete(token);
       const sender = findClientById(gift.fromId);
       if (!msg.accept) {
-        if (sender) safeSend(sender.ws, { type: 'gift_result', clientGiftId: gift.clientGiftId, reason: `${info.name}さんにプレゼントをことわられたよ` });
+        if (sender) safeSend(sender.ws, { type: 'gift_result', clientGiftId: gift.clientGiftId, reason: msg.have ? `${info.name}さんは、もうそれを持っているよ` : `${info.name}さんにプレゼントをことわられたよ` });
         return;
       }
       if (!sender || !sender.info.room || sender.info.room !== info.room) {
