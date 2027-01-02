@@ -402,7 +402,10 @@ function cleanHome(d) {
       .filter((q) => Array.isArray(q) && typeof q[0] === 'string' && /^\w{1,16}$/.test(q[0]))
       .map((q) => {
         let x2 = 0;
-        if (Array.isArray(q[7]?.words)) x2 = { words: q[7].words.slice(0, 30).filter((w) => typeof w === 'string').map((w) => w.slice(0, 20)).filter((w) => !isBadText(w)) };
+        if (q[0] === 'hook') x2 = { c: q[7]?.c && Object.keys(q[7].c).length ? { x: 1 } : {} };
+        else if (Number.isFinite(q[7]?.sw)) x2 = { sw: inRange(q[7].sw, 8, 256), sh: inRange(q[7].sh, 8, 136) };
+        else if (typeof q[7]?.tr === 'string' && /^[.hvabcd]{24}$/.test(q[7].tr)) x2 = { tr: q[7].tr };
+        else if (Array.isArray(q[7]?.words)) x2 = { words: q[7].words.slice(0, 30).filter((w) => typeof w === 'string').map((w) => w.slice(0, 20)).filter((w) => !isBadText(w)) };
         else if (Number.isFinite(q[7]?.w)) x2 = { w: q[7].w };
         return [q[0], inRange(q[1], 0, 320), inRange(q[2], 0, 240), inRange(q[3], 0, 3), q[4] ? 1 : 0, inRange(q[5], 0, 99), q[6] ? 1 : 0, x2];
       });
