@@ -4,16 +4,28 @@ const WebSocket = require('ws');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 
 const app = express();
 const server = http.createServer(app);
 // 弾幕が激しいときの敵・弾の同期データも受け取れる大きさ（小さすぎると接続が切れる）
 const MAX_PAYLOAD = 256 * 1024;
-const wss = new WebSocket.Server({ server, maxPayload: MAX_PAYLOAD });
+// 通信量を節約：送るデータを圧縮する（前に送った内容との差が小さいほど、よく縮む）
+const wss = new WebSocket.Server({
+  server,
+  maxPayload: MAX_PAYLOAD,
+  perMessageDeflate: {
+    threshold: 100,
+    serverMaxWindowBits: 13,
+    zlibDeflateOptions: { level: 3, memLevel: 6 },
+    concurrencyLimit: 8,
+  },
+});
 
 // server.js と同じフォルダにある wanwan-rpg-lan.html を配信
 const HTML_PATH = path.join(__dirname, 'wanwan-rpg-lan.html');
 
+let pageTime = 0, pageRaw, pageGz;
 app.get('/', (req, res) => {
   if (!fs.existsSync(HTML_PATH)) {
     res
@@ -21,7 +33,17 @@ app.get('/', (req, res) => {
       .send('ゲームHTMLを読み込めません。server.jsとwanwan-rpg-lan.htmlを同じフォルダに置いてください。');
     return;
   }
-  res.sendFile(HTML_PATH);
+  // ゲーム本体も圧縮して送る。前と同じなら「変わっていない」とだけ返す
+  const mtime = fs.statSync(HTML_PATH).mtimeMs;
+  if (mtime !== pageTime) {
+    const raw = fs.readFileSync(HTML_PATH);
+    pageRaw = raw;
+    pageGz = zlib.gzipSync(raw, { level: 9 });
+    pageTime = mtime;
+  }
+  res.type('html').set({ 'Cache-Control': 'no-cache', Vary: 'Accept-Encoding' });
+  if (req.acceptsEncodings('gzip') === 'gzip') res.set('Content-Encoding', 'gzip').send(pageGz);
+  else res.send(pageRaw);
 });
 
 // server.js などのソースは公開しない（HTMLだけを配信）
@@ -195,7 +217,7 @@ app.get('/sw.js', (req, res) => res.type('application/javascript').set('Cache-Co
 const CACHE = 'wanwan-page-v1';
 // 本物のゲームだけを保存する（Renderの起動待ち画面やエラー画面は保存しない）
 async function fetchGame() {
-  const res = await fetch('/', { cache: 'no-store' });
+  const res = await fetch('/', { cache: 'no-cache' });
   if (!res.ok || !(await res.clone().text()).includes('<title>ワンワンRPG</title>')) return { res, game: false };
   await (await caches.open(CACHE)).put('/', res.clone());
   return { res, game: true };
