@@ -388,6 +388,110 @@ function handleGrass(ws, msg) {
   for (const w of clients.keys()) if (w !== ws) safeSend(w, { type: 'grass', z: msg.z, i: msg.i });
 }
 
+// ===== 自宅の公開と訪問（公開中の家の情報は、持ち主がつながっている間だけサーバーが覚える） =====
+const HOME_AUD = new Set(['friends', 'party', 'fp', 'world']);
+const HOME_GUEST_MAX = 8;
+const inRange = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)));
+// 受け取った模様替えは、決まった形だけを残す
+function cleanHome(d) {
+  if (!d || typeof d !== 'object') return null;
+  const list = (a) => (Array.isArray(a) ? a.slice(0, 4).map((v) => inRange(v, 0, 30)) : []);
+  const put = {};
+  for (const n of [1, 2, 3, 4]) {
+    put[n] = (Array.isArray(d.put?.[n]) ? d.put[n] : []).slice(0, 60)
+      .filter((q) => Array.isArray(q) && typeof q[0] === 'string' && /^\w{1,16}$/.test(q[0]))
+      .map((q) => {
+        let x2 = 0;
+        if (Array.isArray(q[7]?.words)) x2 = { words: q[7].words.slice(0, 30).filter((w) => typeof w === 'string').map((w) => w.slice(0, 20)).filter((w) => !isBadText(w)) };
+        else if (Number.isFinite(q[7]?.w)) x2 = { w: q[7].w };
+        return [q[0], inRange(q[1], 0, 320), inRange(q[2], 0, 240), inRange(q[3], 0, 3), q[4] ? 1 : 0, inRange(q[5], 0, 99), q[6] ? 1 : 0, x2];
+      });
+  }
+  return { fl: inRange(d.fl, 2, 4), w: list(d.w), f: list(d.f), put };
+}
+function canVisit(host, guest) {
+  if (!host.homePub || !host.id || !guest.id || host.id === guest.id) return false;
+  const aud = host.homePub.aud;
+  if (aud === 'world') return true;
+  const friend = mutualFriends(host, guest);
+  const party = playerParty.has(host.id) && playerParty.get(host.id) === playerParty.get(guest.id);
+  return (aud === 'friends' && friend) || (aud === 'party' && party) || (aud === 'fp' && (friend || party));
+}
+const guestsOf = (hostId) => [...clients.values()].filter((c) => c.homeAt === hostId);
+// 同じ家にいる人（持ち主とお客さん）にだけ送る
+function sendHome(hostId, obj, except) {
+  for (const c of clients.values()) if (c !== except && (c.homeAt === hostId || c.id === hostId)) safeSend(c.ws, obj);
+}
+function kickGuest(c, text) {
+  const hostId = c.homeAt;
+  c.homeAt = null;
+  safeSend(c.ws, { type: 'home_kick', text });
+  sendHome(hostId, { type: 'home_gone', id: c.id }, c);
+}
+function leaveHome(info) {
+  if (info.homeAt) {
+    sendHome(info.homeAt, { type: 'home_gone', id: info.id }, info);
+    info.homeAt = null;
+  } else if (info.id) {
+    for (const c of guestsOf(info.id)) safeSend(c.ws, { type: 'home_gone', id: info.id });
+  }
+}
+function handleHome(ws, info, msg) {
+  if (msg.type === 'home_publish') {
+    const data = HOME_AUD.has(msg.aud) ? cleanHome(msg.data) : null;
+    info.homePub = data ? { aud: msg.aud, data } : null;
+    if (!info.id) return;
+    for (const c of guestsOf(info.id)) {
+      if (!canVisit(info, c)) kickGuest(c, '家の公開が変わったので、外に出たよ');
+      else safeSend(c.ws, { type: 'home_data', id: info.id, data });
+    }
+    return;
+  }
+  if (!info.id) return;
+  if (msg.type === 'home_list') {
+    const byId = new Map();
+    for (const c of clients.values()) if (c.id && c.ws.readyState === WebSocket.OPEN && canVisit(c, info)) byId.set(c.id, c);
+    const list = [...byId.values()].slice(0, 60).map((c) => ({ id: c.id, name: c.name, lv: c.lv, aud: c.homePub.aud, n: guestsOf(c.id).length }));
+    return safeSend(ws, { type: 'home_list', list });
+  }
+  if (msg.type === 'home_visit') {
+    const host = findClientById(typeof msg.to === 'string' ? msg.to.slice(0, 64) : '')?.info;
+    if (!host || !canVisit(host, info)) return safeSend(ws, { type: 'home_deny', text: 'その家には いま入れないよ' });
+    if (guestsOf(host.id).length >= HOME_GUEST_MAX) return safeSend(ws, { type: 'home_deny', text: 'お客さんがいっぱいだよ' });
+    leaveHome(info);
+    info.homeAt = host.id;
+    safeSend(ws, { type: 'home_enter', id: host.id, name: host.name, data: host.homePub.data });
+    // 同じ人が出たり入ったりをくり返しても、通知は1分に1回まで
+    const key = `${host.id}<${info.id}`;
+    if (Date.now() - (guestToldAt.get(key) || 0) > 60 * 1000) {
+      guestToldAt.set(key, Date.now());
+      safeSend(host.ws, { type: 'home_guest', id: info.id, name: info.name });
+    }
+    return;
+  }
+  if (msg.type === 'home_leave') return leaveHome(info);
+  // home_pos：家の中での位置
+  const hostId = msg.own ? info.id : info.homeAt;
+  if (!hostId) return;
+  if (!msg.own) {
+    const host = findClientById(hostId)?.info;
+    if (!host || !canVisit(host, info)) return kickGuest(info, 'この家には いられなくなったよ');
+  } else if (info.homeAt) {
+    leaveHome(info);
+  }
+  const acc = {};
+  if (msg.acc && typeof msg.acc === 'object') {
+    for (const [k, v] of Object.entries(msg.acc).slice(0, 14)) acc[k] = typeof v === 'number' ? v : String(v).slice(0, 8);
+  }
+  sendHome(hostId, {
+    type: 'home_pos', hm: hostId, id: info.id, name: info.name,
+    fl: inRange(msg.fl, 1, 4), x: inRange(msg.x, 0, 320), y: inRange(msg.y, 0, 240), d: inRange(msg.d, 0, 3),
+    an: inRange(msg.an, 0, 1e9), k: typeof msg.k === 'number' ? msg.k : String(msg.k).slice(0, 12),
+    hat: inRange(msg.hat, -1, 99), col: inRange(msg.col, 0, 9), acc, sit: msg.sit ? 1 : 0,
+  }, info);
+}
+const guestToldAt = new Map();
+
 // 一斉凍結状態
 let globalFreezeUntil = 0;
 
@@ -639,6 +743,7 @@ wss.on('connection', (ws) => {
     if (!info) return;
 
     if (msg.type === 'name_claim') return handleName(ws, msg);
+    if (String(msg.type).startsWith('home_')) return handleHome(ws, info, msg);
 
     // 駅の行き先を選んだ運転手から、同乗者をその場に残して自動で降ろす。
     if (msg.type === 'ride_dismount_all') {
@@ -1229,6 +1334,9 @@ wss.on('connection', (ws) => {
         }
         if (info.room) broadcastRoom(info.room, { type: 'peer_left', id: info.id, room: info.room }, ws);
         leaveParty(info.id);
+        // 持ち主がいなくなった家のお客さんは外へ
+        for (const c of guestsOf(info.id)) kickGuest(c, '持ち主がゲームをやめたので、外に出たよ');
+        leaveHome(info);
       }
       if (info.room && rooms.has(info.room)) {
         const room = rooms.get(info.room);

@@ -133,7 +133,7 @@ function bindWs(){lastRx=Date.now();
 ws.onopen=()=>{wsEverOpen=true;syncFriends();sendFriendTokens();wsSend({type:'deco_sync',deco:sharedDeco});hideNetWait();$('netStatus').textContent='サーバーにつながったよ（ゲーム開始で参加）'};
 ws.onclose=()=>{for(const key of [...giftReservations.keys()])giftRestore(key);for(const id in peers)delete peers[id];localPeerRoom='';raidWait=null;if(raidNow)warp(raidArea(raidNow.z));if(!arenaOffline)showNetWait();$('netStatus').textContent='未接続（再接続をこころみ中…）';netHost=false;onlineN=0;ridingWith=null;party=null;partyRender();if(wsEverOpen&&!arenaOffline)setTimeout(connectWs,2000);else{$('netStatus').textContent=arenaOffline?'闘技場：オフライン':'未接続（オフライン）';if(!wsEverOpen&&!arenaOffline&&!kickedOnce&&!globalFrozen&&wsWait++<40)setTimeout(connectWs,3000)}};
 ws.onerror=()=>{if(!arenaOffline)showNetWait();$('netStatus').textContent='接続エラー'};
-ws.onmessage=ev=>{lastRx=Date.now();try{const m=JSON.parse(ev.data);if(!m)return;
+ws.onmessage=ev=>{lastRx=Date.now();try{const m=JSON.parse(ev.data);if(!m)return;if(String(m.type).startsWith('home_')){homeNet(m);return}
   if(m.type==='admin_denied'){adminPass='';if(partyOwner){partyEv=null;partyOwner=false;partyVenue=null;partyVenueMap=null}toast('作者パスワードがちがうか、使えません');return}
    if(m.type==='admin_player_list'){const list=Array.isArray(m.players)?m.players:[];if(!list.length){toast('現在プレイ中の人はいません');return}const lines=list.map((p,i)=>(i+1)+'. '+p.name+'（Lv'+p.lv+'）'+(p.id===myId?'【自分】':''));const a=prompt('凍結するプレイヤーの番号を入力してね。\n'+lines.join('\n'));if(a===null)return;const idx=Number(a)-1;if(!Number.isInteger(idx)||idx<0||idx>=list.length){toast('番号が正しくありません');return}if(list[idx].id===myId){toast('自分自身はこの方法では凍結できません');return}wsSend({type:'admin_freeze_player',targetId:list[idx].id,password:adminPass});toast(list[idx].name+'を一度だけ退出させました');return}
   if(m.type==='forced_freeze'){kickedOnce=true;globalFrozen=true;$('authorFreeze').style.display='flex';try{ws.close()}catch(_){}return}
@@ -5763,7 +5763,7 @@ let hData=null,hName='';
 function hd(){
   if(hData&&hName===S.name)return hData;
   hName=S.name;const d=loadJ('ww_far_home_'+S.name,null);
-  if(d&&d.put)hData={w:d.w||[0,4],f:d.f||[0,4],own:d.own||{},stash:d.stash||{},fl:Math.max(2,Math.min(4,d.fl|0||2)),put:{1:[],2:[],3:[],4:[]}};
+  if(d&&d.put)hData={w:d.w||[0,4],f:d.f||[0,4],own:d.own||{},stash:d.stash||{},fl:Math.max(2,Math.min(4,d.fl|0||2)),pub:d.pub||'',ntf:!!d.ntf,put:{1:[],2:[],3:[],4:[]}};
   else{ // はじめて：今までの部屋をそのまま引きつぐ
     hData={w:[S.homeW||0,4],f:[S.homeF||0,4],stash:{},fl:2,own:{table2:1,pot3:2,tank8:1,bed5:1,piano6:1,mat7:1},put:{1:[newPiece('table2',116,116),newPiece('pot3',40,176),newPiece('tank8',44,80)],2:[newPiece('bed5',40,76),newPiece('piano6',110,76),newPiece('mat7',190,110),newPiece('pot3',40,150)],3:[],4:[]}};
     HOME_FURN.forEach((q,i)=>{hData.own['hf'+i]=1;if((S.homeItems||0)&(1<<i))hData.put[1].push(newPiece('hf'+i,q[2],q[3]))});
@@ -5777,7 +5777,7 @@ function hd(){
 function hdSave(){
   const H=hd(),pack=p=>[p.k,Math.round(p.x),Math.round(p.y),p.r,p.m,p.st.form,p.st.on?1:0,p.x2||0];
   S.homeW=Math.min(3,H.w[0]);S.homeF=Math.min(3,H.f[0]);S.homeItems=HOME_FURN.reduce((a,_,i)=>a|(H.put[1].some(p=>p.k==='hf'+i)?1<<i:0),0);
-  saveJ('ww_far_home_'+S.name,{w:H.w,f:H.f,own:H.own,stash:H.stash,fl:H.fl,put:{1:H.put[1].map(pack),2:H.put[2].map(pack),3:H.put[3].map(pack),4:H.put[4].map(pack)}});
+  saveJ('ww_far_home_'+S.name,{w:H.w,f:H.f,own:H.own,stash:H.stash,fl:H.fl,pub:H.pub||'',ntf:!!H.ntf,put:{1:H.put[1].map(pack),2:H.put[2].map(pack),3:H.put[3].map(pack),4:H.put[4].map(pack)}});
 }
 const oldSaveHome=saveHomeDesign;
 saveHomeDesign=function(){if(!S)return;if(hData||ins&&ins.home)hdSave();oldSaveHome()};
@@ -6568,6 +6568,143 @@ furnShop=function(){
 };
 const shopEnter=enterHouse;
 enterHouse=function(i){sitP=null;shopEnter(i);if(ins&&ins.sign==='家具ショップ'&&SHOPS[z])ins.sign=SHOPS[z]};
+// ===== 自宅の公開と訪問 =====
+const PUB=[['friends','👫 フレンドに公開'],['party','🎉 パーティーに公開'],['fp','👫🎉 フレンド&パーティーに公開'],['world','🌍 世界に公開']];
+const pubName=a=>{const p=PUB.find(q=>q[0]===a);return p?p[1]:'🔒 非公開'};
+let visit=null,guests={},homeList_=null,hpSent='',hpAt=0,inOwn=false,pubKey='',pubWs=null,pubOn=false;
+const netOpen=()=>ws.readyState===1;
+const homeSend=o=>{if(netOpen())ws.send(JSON.stringify(o))};
+// 公開中の自宅：よその人に見せるのは置き場所だけ（入れ物の中身・ボード・写真は送らない）
+function pubSnapshot(d){
+  const put={};for(const n of [1,2,3,4])put[n]=((d.put||{})[n]||[]).map(q=>{const x2=q[7];return [q[0],q[1],q[2],q[3],q[4],q[5]||0,q[6]?1:0,x2&&x2.words?{words:x2.words}:x2&&typeof x2.w==='number'?{w:x2.w}:0]});
+  return {fl:d.fl||2,w:d.w||[0,4],f:d.f||[0,4],put};
+}
+function pubSync(){
+  if(!S||!netOpen()||mode==='title')return;
+  const d=loadJ('ww_far_home_'+S.name,null),aud=d&&d.pub||'',msg={type:'home_publish',aud,data:aud?pubSnapshot(d):null},key=JSON.stringify(msg);
+  pubOn=!!aud;if(pubWs===ws&&pubKey===key)return;
+  if(aud||(pubWs===ws&&pubKey))homeSend(msg);pubWs=ws;pubKey=key;
+}
+setInterval(()=>{try{pubSync()}catch(e){errLog('公開',e)}},1000);
+// ---- 家の中にいる人どうしの位置 ----
+function homeBeat(){
+  if(!S)return;const inside=!!(ins&&ins.home);
+  if(visit&&(!inside||!netOpen())){const gone=!netOpen();visit=null;guests={};sitP=null;homeSend({type:'home_leave'});if(gone&&inside){leaveHouse();toast('通信が切れたので、外に出たよ',2500)}return}
+  if(!inside&&inOwn){inOwn=false;guests={};homeSend({type:'home_leave'});return}
+  if(!inside||(!visit&&!pubOn))return;
+  if(!visit)inOwn=true;
+  const p=sitOn(),o={type:'home_pos',own:visit?0:1,fl:ins.fl||1,x:Math.round(p?p.x+6:S.x),y:Math.round(p?p.y+6:S.y),d:p?1:S.d,an:S.an|0,k:S.k,hat:S.hat??-1,col:myCol(S.k),acc:myAcc(),sit:p?1:0},s=JSON.stringify(o),now=Date.now();
+  if(s===hpSent&&now-hpAt<1000)return;hpSent=s;hpAt=now;homeSend(o);
+}
+setInterval(()=>{try{homeBeat()}catch(e){errLog('来客',e)}},120);
+const liveGuests=()=>{const host=visit?visit.id:myId,now=Date.now();return Object.values(guests).filter(q=>q.hm===host&&now-q.last<4000&&q.fl===(ins.fl||1))};
+// ---- 訪問中は、家の持ち主のデータを表示する（書きかえはしない） ----
+const ownHd=hd;hd=function(){return visit&&ins&&ins.home?visit.H:ownHd()};
+const ownSave=hdSave;hdSave=function(){if(visit)return;ownSave()};
+const ownFloors=homeFloors;homeFloors=function(){return visit&&ins&&ins.home?visit.H.fl:ownFloors()};
+function visitData(d){
+  const H={w:[0,4,2,3],f:[0,4,2,1],own:{},stash:{},fl:Math.max(2,Math.min(4,d.fl|0||2)),pub:'',ntf:false,put:{1:[],2:[],3:[],4:[]}};
+  for(let i=0;i<4;i++){if(HWALL[d.w&&d.w[i]])H.w[i]=d.w[i];if(HFLOOR[d.f&&d.f[i]])H.f[i]=d.f[i]}
+  for(const n of [1,2,3,4])for(const q of (d.put&&d.put[n])||[]){
+    if(!Object.prototype.hasOwnProperty.call(FK,q[0]))continue;
+    const p=newPiece(q[0],Number(q[1])||0,Number(q[2])||0,q[3]&3);p.m=q[4]?1:0;p.st.form=q[5]|0;p.st.on=!!q[6];
+    if(q[7]&&typeof q[7]==='object')p.x2=q[7];H.put[n].push(p);
+  }
+  return H;
+}
+function enterVisit(m){
+  if(!S||z!==0||dg||ins||heroH<0){homeSend({type:'home_leave'});return}
+  panelClose();cM();visit={id:m.id,name:m.name,H:visitData(m.data)};guests={};sitP=null;
+  homeBase(heroH);
+  ins.npc=ins.npc2=null;for(const n in ins.fd){ins.fd[n].n1=ins.fd[n].n2=null}ins.list=null;ins.toys=null;
+  ins.sign=m.name+'さんの家';homeApply();toast(m.name+'さんの家に おじゃまします！',2500);
+}
+const pubLeave=leaveHouse;
+leaveHouse=function(){if(visit){visit=null;guests={};sitP=null;homeSend({type:'home_leave'})}pubLeave()};
+// ---- サーバーからのお知らせ ----
+function homeNet(m){
+  if(m.type==='home_pos'){guests[m.id]={...m,last:Date.now()}}
+  else if(m.type==='home_gone')delete guests[m.id];
+  else if(m.type==='home_list'){if(homeList_)homeList_(Array.isArray(m.list)?m.list:[])}
+  else if(m.type==='home_enter')enterVisit(m);
+  else if(m.type==='home_data'){if(visit&&m.id===visit.id&&ins){visit.H=visitData(m.data);if((ins.fl||1)>visit.H.fl){ins.fl=1;swapFloor();ins.npc=ins.npc2=null}homeApply()}}
+  else if(m.type==='home_deny')toast(m.text||'入れなかったよ',2800);
+  else if(m.type==='home_kick'){if(visit){leaveHouse();toast(m.text||'家の公開が終わったので、外に出たよ',3000)}}
+  else if(m.type==='home_guest')guestNotice(m);
+}
+function guestNotice(m){
+  const d=S&&loadJ('ww_far_home_'+S.name,null);if(!d||!d.ntf)return;
+  const t='🏠 '+m.name+'さんが あなたの家に来たよ！';toast(t,4000);feedAddLocal(t,true);
+  // 画面を見ていないときは、通知を許可している端末にはOSの通知も出す
+  if(document.hidden&&window.Notification&&Notification.permission==='granted'&&navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.showNotification('ワンワンRPG',{body:t,tag:'home-guest'})).catch(()=>{});
+}
+// ---- 入口：自宅に入る／公開された家に入る ----
+const homeBase=enterHouse;
+enterHouse=function(i){
+  if(z===0&&!dg&&i===heroH&&mode==='play'){
+    for(const k in K)K[k]=0;
+    openM('🏠 自宅',()=>[{t:'🏠 自宅に入る',f:()=>homeBase(heroH)},{t:'🌐 公開された家に入る',f:homeVisitList},{t:'とじる'}],()=>'どちらに入る？');return;
+  }
+  homeBase(i);
+};
+function homeVisitList(){
+  const box=panel('homes','🌐 公開された家'),note=el(box,'div','','margin:8px 0;font-size:13px'),list=el(box,'div',null,'display:flex;flex-direction:column;gap:8px;max-width:420px;margin:0 auto');
+  const ask=()=>{if(!netOpen()){note.textContent='サーバーにつながっていないと使えないよ';return}note.textContent='さがしているよ…';homeSend({type:'friend_sync',friends:[...friendIds],quiet:!sendNotice});homeSend({type:'home_list'})};
+  homeList_=L=>{
+    if(!list.isConnected)return;list.textContent='';
+    note.textContent=L.length?'入りたい家を えらんでね':'いま入れる家は ないよ（持ち主がゲーム中で、公開している家が出るよ）';
+    for(const h of L)btn(list,'🏠 '+h.name+'さんの家（Lv'+(h.lv|0)+'）　'+pubName(h.aud).replace(/に公開$/,'まで')+(h.n?'　お客さん'+(h.n|0)+'人':''),()=>homeSend({type:'home_visit',to:h.id}),'padding:12px;text-align:left');
+  };
+  btn(box,'🔄 さがし直す',ask,'padding:8px 16px;margin-top:12px');ask();
+}
+// ---- 訪問中にできること ----
+const visitToy=homeToyAct;
+homeToyAct=function(){
+  if(!visit)return visitToy();
+  if(sitOn()){sitP=null;return true}
+  let best=null,bd=30;for(const p of hd().put[ins.fl||1]){if(!FK[p.k].toy)continue;const d=distTo(p);if(d<bd){bd=d;best=p}}
+  if(!best||!FK[best.k].neo)return visitToy();
+  if(best.k==='toilet'){sitP=best;S.d=1;toast('ちょこんと すわった',1500)}
+  else if(best.k==='parrot')toast('インコ「'+parrotSay(best)+'」',2500);
+  else toast('よその家のものは さわれないよ',1800);
+  return true;
+};
+const visitNear=nearTV;nearTV=function(){return visit?null:visitNear()};
+const visitShoot=bagShoot;bagShoot=function(){return visit?false:visitShoot()};
+const visitTv=tvScreen;
+tvScreen=function(p,x,y,w,h,retro){
+  if(!visit)return visitTv(p,x,y,w,h,retro);
+  R('#15181f',x,y,w,h);if(p.st.on){['#fff','#ff0','#0ff','#0f0','#f0f','#f00','#00f'].forEach((c,i)=>R(c,x+i*w/7,y,w/7+.5,h*.7));R('#333',x,y+h*.7,w,h*.3)}
+};
+// ---- お客さんを描く ----
+const guestDraw=drawIn;
+drawIn=function(){
+  guestDraw();if(!ins||!ins.home||ins.view)return;
+  for(const q of liveGuests().sort((a,b)=>a.y-b.y)){
+    const fr=(q.an/6|0)%2;R('#0002',q.x+2,q.y+13,12,3);
+    tint=q.col||0;curAcc=q.acc||{};try{chr(g,q.k,q.x,q.y,q.d,fr);drawHat(q.x,q.y+fr,q.hat,q.d)}finally{tint=null;curAcc=null}
+    if(q.sit){g.save();g.translate(q.x-6,q.y-6);bowlFront();g.restore()}
+    TX(q.name,q.x+8,q.y-4,'#fff',7,'center');
+  }
+};
+// ---- 模様替えの画面：公開と通知の設定 ----
+const pubMenu=homeMenu;
+homeMenu=function(){
+  if(!ins||!ins.home)return;
+  if(visit){toast('よその家は 模様替えできないよ',1800);return}
+  pubMenu();if(!panelEl)return;
+  const H=hd(),box=el(panelEl,'div',null,'margin:6px auto 10px;max-width:420px;border-bottom:2px dashed var(--ac);padding-bottom:8px'),state=el(box,'div','','font-weight:bold;margin-bottom:6px');
+  const row=el(box,'div',null,'display:flex;flex-wrap:wrap;justify-content:center;gap:6px'),ask=el(box,'div',null,'display:none;flex-direction:column;gap:6px;margin-top:8px');
+  panelEl.insertBefore(box,panelEl.children[1]||null);
+  const css='padding:8px 12px;font-size:13px';
+  const open=btn(row,'🌐 公開する',()=>{ask.style.display=ask.style.display==='none'?'flex':'none'},css),shut=btn(row,'🔒 非公開にする',()=>{H.pub='';save()},css),bell=btn(row,'',()=>{H.ntf=!H.ntf;save()},css);
+  el(ask,'div','誰に公開する？','font-weight:bold');
+  for(const [a,t] of PUB)btn(ask,t,()=>{if(a==='world'&&!confirm('世界に公開すると、だれでも あなたの家に入れるようになります。公開しますか？'))return;H.pub=a;ask.style.display='none';save()},css);
+  el(ask,'div','公開した家には、あなたがゲームを開いている間だけ お客さんが入れるよ。お客さんには 家具の場所・壁紙・床・インコの言葉が見えるよ。写真・テレビの中身・ボード・入れ物の中身は見えないよ。','font-size:11px;margin-top:8px;line-height:1.4');
+  const save=()=>{hdSave();autoSave();show();pubSync()};
+  const show=()=>{state.textContent='いまの状態：'+pubName(H.pub)+(H.pub&&!wsUrl?'（通信できる環境で有効）':'');open.textContent=H.pub?'🌐 公開する相手を変える':'🌐 公開する';shut.style.display=H.pub?'':'none';bell.textContent='🔔 客が来たら通知：'+(H.ntf?'ON':'OFF')};
+  show();
+};
 // 1か所でエラーが出ても、ゲーム全体が止まらないようにする
 let errN=0;const errLog=(w,e)=>{if(errN++<20)console.error(w,e)};
 let goodX=0,goodY=0;
