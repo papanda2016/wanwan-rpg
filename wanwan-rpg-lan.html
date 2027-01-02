@@ -5495,7 +5495,7 @@ const c4Hat=drawHat;
 drawHat=function(x,y,h,d,...a){if(rollT>0&&S&&Math.abs(x-(S.x-cx))<2&&!ins)return;return c4Hat(x,y,h,d,...a)};
 // ---- ローリング ----
 const ROLL_T=.32;let rollT=0,rollCd=0,rollX=0,rollY=0;
-function roll(){
+function rollDash(){
   if(!eqOn('sk_roll')||mode!=='play'||paused||mn||panelName)return;
   if(ins||S.ride||ridingWith){toast('ここではローリングできないよ',1500);return}
   if(rollT>0||rollCd>0)return;
@@ -5515,7 +5515,7 @@ addEventListener('keydown',e=>{
   const id=yen?'em_makase':at?'em_nice':colon?'sk_roll':'';
   if(!id||!eqOn(id)||mode!=='play'||paused||mn||panelName)return;
   e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;
-  if(id==='sk_roll')roll();else emote(id==='em_makase'?10:11);
+  if(id==='sk_roll')rollDash();else emote(id==='em_makase'?10:11);
 },true);
 // スマホ：つけているときだけ「メニュー」「エモート」に出す
 const C4_TP=[['m','ローリング','Quote','sk_roll'],['e','任せて！','IntlYen','em_makase'],['e','ナイス！','BracketLeft','em_nice']];
